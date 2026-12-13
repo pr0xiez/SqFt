@@ -19,6 +19,9 @@
 # usability-audit driver output (see .claude/skills/usability-audit)
 /audit-artifacts
 
+# design-canvas capture output (see .claude/skills/design-canvas)
+/design-canvas-out
+
 # next.js
 /.next/
 /out/
