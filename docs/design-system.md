@@ -95,7 +95,7 @@ dark-mode safe by construction.
 | `StatusBadge`, `Tag`, `statusMeta`, `TONE_CLASSES`, `TONE_TEXT` | Every estimate/invoice status renders through `StatusBadge` (tone + icon + label). `Tag` is the same pill for non-status labels. |
 | `SourceBadge`, `CrewAvatar` | Neutral source tag; ink-circle initial avatar. |
 | `ListToolbar`, `SearchInput`, `FilterPill`, `DensityToggle` | List page toolbar. On phones the chips scroll sideways. |
-| `table.ts` | Class recipes for grid lists: `TABLE_SHELL`, `TABLE_HEAD`, `TABLE_HEAD_CELL`, `TABLE_ROW`, `CELL`, `CELL_PRIMARY`, `CELL_SUB`, `CELL_FIGURE`, `CELL_META`. Numeric columns right-align. |
+| `table.ts` | Class recipes for grid lists: `TABLE_SHELL`, `TABLE_HEAD`, `TABLE_HEAD_CELL`, `TABLE_ROW`, `CELL`, `CELL_PRIMARY`, `CELL_SUB`, `CELL_FIGURE`, `CELL_META`. Numeric columns right-align. Size columns to the table, not the window (`@container`, as in `EstimateList`): an open sidebar takes 236px. |
 | `SortableHeader`, `Pagination` | Sortable column header; paginator with the tape ruler. |
 | `EmptyState`, `LoadingRows`, `LoadingLine`, `ErrorState` | Every list/card has loading, empty and error states. `LoadingRows`/`LoadingLine` keep a screen-reader "Loading…" string (e2e waits on it). |
 | `Modal`, `SlidePanel`, `Toast` | Dialog (bottom sheet on phones), right-hand panel, toast. |

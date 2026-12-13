@@ -23,7 +23,6 @@ import {
   CELL_META,
   CELL_PRIMARY,
   CELL_SUB,
-  TABLE_HEAD,
   TABLE_ROW,
   TABLE_SHELL,
 } from "@/components/ui/table";
@@ -47,7 +46,12 @@ const STATUS_FILTERS: { value: EstimateStatusFilter; label: string }[] = [
   })),
 ];
 
-const GRID_COLS = "md:grid-cols-[92px_minmax(0,1fr)_120px_120px_124px_120px]";
+// Sized to the table, not the window: an open sidebar takes 236px of it.
+// Under 560px rows fold to the phone layout; the site measure column needs 700px.
+const GRID_COLS =
+  "@[560px]:grid-cols-[92px_minmax(0,1fr)_104px_124px_120px] @[700px]:grid-cols-[92px_minmax(0,1fr)_120px_120px_124px_120px]";
+const COL = "hidden @[560px]:block";
+const COL_WIDE = "hidden @[700px]:block";
 
 type SortKey =
   | "number"
@@ -173,8 +177,13 @@ export function EstimateListView() {
         }
       />
 
-      <div className={TABLE_SHELL}>
-        <div className={cn(TABLE_HEAD, GRID_COLS)}>
+      <div className={cn(TABLE_SHELL, "@container")}>
+        <div
+          className={cn(
+            "hidden @[560px]:grid border-b border-[var(--line)]",
+            GRID_COLS
+          )}
+        >
           <SortableHeader
             sortKey="number"
             label="#"
@@ -187,12 +196,14 @@ export function EstimateListView() {
             sort={sort}
             onSort={handleSort}
           />
-          <SortableHeader
-            sortKey="siteMeasure"
-            label="Site measure"
-            sort={sort}
-            onSort={handleSort}
-          />
+          <div className={COL_WIDE}>
+            <SortableHeader
+              sortKey="siteMeasure"
+              label="Site measure"
+              sort={sort}
+              onSort={handleSort}
+            />
+          </div>
           <SortableHeader
             sortKey="total"
             label="Total"
@@ -248,7 +259,7 @@ export function EstimateListView() {
                   onClick={() => router.push(`/estimates/${q.id}`)}
                   className={cn(TABLE_ROW, "grid-cols-1", GRID_COLS)}
                 >
-                  <div className={cn(CELL, "hidden md:block", rowPad)}>
+                  <div className={cn(CELL, COL, rowPad)}>
                     <div className="flex flex-col items-start gap-1">
                       <span
                         className={cn(
@@ -271,11 +282,11 @@ export function EstimateListView() {
                   </div>
                   <div className={cn(CELL, "min-w-0", rowPad)}>
                     <div className={CELL_PRIMARY}>{customer?.name ?? "-"}</div>
-                    <div className={cn(CELL_SUB, "hidden md:block")}>
+                    <div className={cn(CELL_SUB, COL)}>
                       {locationAddress ?? ""}
                     </div>
-                    {/* phones: the columns fold into one meta line */}
-                    <div className="md:hidden mt-1.5 flex items-center gap-2 text-[13px] text-[var(--muted)]">
+                    {/* narrow: the columns fold into one meta line */}
+                    <div className="@[560px]:hidden mt-1.5 flex items-center gap-2 text-[13px] text-[var(--muted)]">
                       <span className="type-figure text-[var(--ink-2)]">
                         #{q.estimateNumber}
                       </span>
@@ -283,24 +294,20 @@ export function EstimateListView() {
                       <StatusBadge status={q.status} />
                     </div>
                   </div>
-                  <div className={cn(CELL, "hidden md:block", rowPad)}>
+                  <div className={cn(CELL, COL_WIDE, rowPad)}>
                     <span className={cn(CELL_FIGURE, "text-[var(--ink-2)]")}>
                       {estimateLabel}
                     </span>
                   </div>
-                  <div
-                    className={cn(CELL, "hidden md:block text-right", rowPad)}
-                  >
+                  <div className={cn(CELL, COL, "text-right", rowPad)}>
                     <span className={cn(CELL_FIGURE, "font-[600]")}>
                       {totalLabel}
                     </span>
                   </div>
-                  <div className={cn(CELL, "hidden md:block", rowPad)}>
+                  <div className={cn(CELL, COL, rowPad)}>
                     <StatusBadge status={q.status} />
                   </div>
-                  <div
-                    className={cn(CELL, CELL_META, "hidden md:block", rowPad)}
-                  >
+                  <div className={cn(CELL, CELL_META, COL, rowPad)}>
                     {new Date(q.date).toLocaleDateString("en-US", {
                       month: "short",
                       day: "numeric",
