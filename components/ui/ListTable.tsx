@@ -72,7 +72,7 @@ export function ListTable<Row, SortKey extends string = never>({
           `lt-col-${col.id}`,
           CELL,
           rowPad,
-          "min-w-0 overflow-x-clip",
+          "min-w-0 overflow-x-clip break-words",
           col.align === "right" && "text-right"
         )}
       >

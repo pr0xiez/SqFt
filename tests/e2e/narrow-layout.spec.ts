@@ -9,7 +9,8 @@ import {
 import {
   createCustomer,
   createSiteMeasure,
-  seedApprovedEstimate,
+  getApprovalToken,
+  seedEstimateWithLineItem,
   seedInvoice,
 } from "./fixtures/seed";
 
@@ -58,12 +59,35 @@ test.describe("Narrow windows", () => {
       name: "Konstantinopoulos Flooring Holdings",
     });
     const siteMeasure = await createSiteMeasure(ctx.request, customer.id);
-    const { estimateId } = await seedApprovedEstimate(
+    const { estimateId, lineItemId } = await seedEstimateWithLineItem(
       ctx.request,
       siteMeasure.id
     );
+    const patched = await ctx.request.patch(`/api/estimates/${estimateId}`, {
+      data: {
+        lineItems: [
+          {
+            id: lineItemId,
+            name: "Engineered hardwood",
+            rate: 8.5,
+            qtyMode: "manual",
+            qty: 1452.5,
+            wastePct: 0,
+            unitLabel: "sqft",
+            linkedRoomIds: [],
+            sortOrder: 0,
+          },
+        ],
+      },
+    });
+    expect(patched.ok()).toBeTruthy();
+    const token = await getApprovalToken(ctx.request, estimateId);
+    const approved = await ctx.request.post(
+      `/api/estimate-review/${token}/approve`
+    );
+    expect(approved.ok()).toBeTruthy();
     const { invoiceId } = await seedInvoice(ctx.request, estimateId, {
-      amount: 12_345.67,
+      pct: 1,
     });
 
     await expectNoCollisions(page, [
