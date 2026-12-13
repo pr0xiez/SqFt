@@ -8,6 +8,20 @@ When in doubt, copy the reference screens: `components/estimates/EstimateList.ts
 (list page), `components/dashboard/*` (cards, stats, the tape meter) and
 `app/(auth)/login/page.tsx` (forms).
 
+## Design canvas
+
+Screens are reviewed and edited outside the app in two private Claude artifacts:
+
+- [SqFt Screens](https://claude.ai/artifact/Rv278pv5nyCPypL7NYkYFF): the `Current app`
+  page holds copies of shipped screens at 1280px and 390px, the `Proposals` page
+  holds changes under review.
+- [SqFt Design System](https://claude.ai/artifact/LHRTVbeaotkD6ppPvjTKpF): tokens and
+  the real `components/ui` components, rendered live.
+
+The code stays the source of truth. Approved proposals are built here through a
+PR, and the artifacts are refreshed by hand after the UI or tokens change. The
+boards use the app's own Tailwind classes, so markup maps back directly.
+
 ## Tokens
 
 Always reference tokens as `var(--x)` (e.g. `text-[var(--muted)]`). Never hard-code
@@ -31,10 +45,6 @@ hex values or `text-white` / `bg-black`.
 | `--scrim` | Backdrop behind dialogs and panels. |
 | `--r` (6px) / `--r-in` (4px) | The one radius, and the nested radius for things inside a 6px control. |
 | `--ease` | `cubic-bezier(.16,1,.3,1)`, the only easing curve. |
-
-Legacy names (`--sage`, `--gold`, `--accent-l`, `--accent-d`, `--r-sm`, `--r-lg`)
-still resolve but should not be used in new code: use `--ok`, `--warn`,
-`--accent-hover`, `--accent-ink`, `--r-in`, `--r`.
 
 Dark mode follows the OS by default; `ThemeToggle` stores an explicit choice and
 sets `<html data-theme>`. Every token has a dark value, so styling with tokens is

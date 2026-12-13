@@ -1,6 +1,5 @@
 /**
- * Utility functions ported directly from flooring-prototype-v0_8.html.
- * These are pure functions with no side effects — safe to call on client or server.
+ * Shared utility functions. These are pure functions with no side effects — safe to call on client or server.
  */
 
 // ── Number helpers ────────────────────────────────────────────────────────
