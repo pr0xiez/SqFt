@@ -89,29 +89,33 @@ export function KpiPipeline({ kpis }: Props) {
   const cells = buildCells(kpis);
 
   return (
-    <div className="card grid grid-cols-2 lg:grid-cols-5 overflow-hidden mb-6">
-      {cells.map((cell, i) => {
-        const isLast = i === cells.length - 1;
-        return (
-          <div
-            key={cell.label}
-            className={[
-              "px-5 py-5 md:px-6 md:py-6 border-[var(--line)]",
-              // hairlines between cells: 2 columns on phones, 5 from lg up
-              i % 2 === 0 && !isLast ? "border-r" : "",
-              isLast ? "col-span-2 lg:col-span-1" : "lg:border-r",
-              i >= 2 ? "border-t lg:border-t-0" : "",
-            ].join(" ")}
-          >
-            <Stat
-              label={cell.label}
-              value={cell.value}
-              size="md"
-              sub={<span className={trendColor[cell.trend]}>{cell.delta}</span>}
-            />
-          </div>
-        );
-      })}
+    <div className="@container mb-6">
+      <div className="card grid grid-cols-2 @[700px]:grid-cols-5 overflow-hidden">
+        {cells.map((cell, i) => {
+          const isLast = i === cells.length - 1;
+          return (
+            <div
+              key={cell.label}
+              className={[
+                "px-5 py-5 md:px-6 md:py-6 border-[var(--line)]",
+                // hairlines between cells: 2 columns on phones, 5 when there's room
+                i % 2 === 0 && !isLast ? "border-r" : "",
+                isLast ? "col-span-2 @[700px]:col-span-1" : "@[700px]:border-r",
+                i >= 2 ? "border-t @[700px]:border-t-0" : "",
+              ].join(" ")}
+            >
+              <Stat
+                label={cell.label}
+                value={cell.value}
+                size="md"
+                sub={
+                  <span className={trendColor[cell.trend]}>{cell.delta}</span>
+                }
+              />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

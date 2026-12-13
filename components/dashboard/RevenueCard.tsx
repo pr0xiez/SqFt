@@ -109,13 +109,15 @@ export function RevenueCard({ revenue }: Props) {
         label="Booked revenue toward this month's goal"
       />
 
-      <div
-        className="grid gap-x-4 gap-y-5 pt-5 border-t border-[var(--line)] grid-cols-2 sm:grid-cols-[repeat(var(--weeks),minmax(0,1fr))]"
-        style={{ "--weeks": weeks.length } as React.CSSProperties}
-      >
-        {weeks.map((week) => (
-          <WeekCell key={week.label} week={week} maxAmount={maxAmount} />
-        ))}
+      <div className="@container">
+        <div
+          className="grid gap-x-4 gap-y-5 pt-5 border-t border-[var(--line)] grid-cols-2 @[480px]:grid-cols-[repeat(var(--weeks),minmax(0,1fr))]"
+          style={{ "--weeks": weeks.length } as React.CSSProperties}
+        >
+          {weeks.map((week) => (
+            <WeekCell key={week.label} week={week} maxAmount={maxAmount} />
+          ))}
+        </div>
       </div>
     </Card>
   );

@@ -150,9 +150,9 @@ describe("InvoiceListView", () => {
     const { container } = render(wrap(<InvoiceListView />));
     await waitFor(() => expect(screen.getByText("#1001")).toBeDefined());
 
-    // Query all due-date divs by the dynamically computed text.
-    const allDivs = Array.from(container.querySelectorAll("div"));
-    const dueDateCells = allDivs.filter(
+    // Query all due-date labels by the dynamically computed text.
+    const spans = Array.from(container.querySelectorAll("span"));
+    const dueDateCells = spans.filter(
       (el) => el.textContent?.trim() === expectedDateText
     );
     expect(dueDateCells.length).toBeGreaterThan(0);
@@ -221,8 +221,8 @@ describe("InvoiceListView", () => {
     await waitFor(() => expect(screen.getByText("#2001")).toBeDefined());
 
     const expectedDateText = fmtDate(dueTodayIso);
-    const allDivs = Array.from(container.querySelectorAll("div"));
-    const dueDateCell = allDivs.find(
+    const spans = Array.from(container.querySelectorAll("span"));
+    const dueDateCell = spans.find(
       (el) => el.textContent?.trim() === expectedDateText
     );
     expect(dueDateCell).toBeDefined();
@@ -285,8 +285,8 @@ describe("InvoiceListView", () => {
     await waitFor(() => expect(screen.getByText("#2002")).toBeDefined());
 
     const expectedDateText = fmtDate(dueYesterdayIso);
-    const allDivs = Array.from(container.querySelectorAll("div"));
-    const dueDateCell = allDivs.find(
+    const spans = Array.from(container.querySelectorAll("span"));
+    const dueDateCell = spans.find(
       (el) => el.textContent?.trim() === expectedDateText
     );
     expect(dueDateCell).toBeDefined();

@@ -64,16 +64,18 @@ export function WorkspaceSettingsView({ initial }: Props) {
   return (
     <>
       <Masthead companyName={form.name} licenseNumber={initial.licenseNumber} />
-      <div className="grid grid-cols-1 md:grid-cols-[170px_minmax(0,1fr)] gap-8 lg:gap-12 pb-[120px]">
-        <Toc />
-        <div className="min-w-0">
-          <IdentitySection form={form} onChange={onChange} />
-          <BrandSection
-            form={form}
-            licenseNumber={initial.licenseNumber}
-            onChange={onChange}
-          />
-          <DefaultsSection form={form} onChange={onChange} />
+      <div className="@container">
+        <div className="grid grid-cols-1 @[640px]:grid-cols-[170px_minmax(0,1fr)] gap-8 @[700px]:gap-12 pb-[120px]">
+          <Toc />
+          <div className="min-w-0">
+            <IdentitySection form={form} onChange={onChange} />
+            <BrandSection
+              form={form}
+              licenseNumber={initial.licenseNumber}
+              onChange={onChange}
+            />
+            <DefaultsSection form={form} onChange={onChange} />
+          </div>
         </div>
       </div>
       <SaveBar

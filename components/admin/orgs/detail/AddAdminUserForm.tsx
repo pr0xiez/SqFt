@@ -64,7 +64,7 @@ export function AddAdminUserForm({
 
   if (created) {
     return (
-      <div className="card p-5 md:p-6 grid gap-4">
+      <div className="card @container p-5 md:p-6 grid gap-4">
         <div className="type-heading">
           User created · hand these off out-of-band
         </div>
@@ -205,7 +205,7 @@ function Credentials({
 }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="grid grid-cols-[minmax(0,110px)_minmax(0,1fr)_auto] md:grid-cols-[160px_minmax(0,1fr)_auto] items-center gap-3">
+    <div className="grid grid-cols-[minmax(0,110px)_minmax(0,1fr)_auto] @[520px]:grid-cols-[160px_minmax(0,1fr)_auto] items-center gap-3">
       <div className="type-label">{label}</div>
       <div className={`text-[14px] ${mono ? "type-figure" : ""} break-all`}>
         {value}

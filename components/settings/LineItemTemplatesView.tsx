@@ -16,7 +16,6 @@ import {
   CELL,
   CELL_FIGURE,
   CELL_PRIMARY,
-  TABLE_HEAD,
   TABLE_HEAD_CELL,
   TABLE_SHELL,
 } from "@/components/ui/table";
@@ -30,7 +29,7 @@ import {
 } from "@/lib/hooks/useLineItemTemplates";
 import { fmtDollar } from "@/lib/utils";
 
-const TEMPLATE_GRID = "md:grid-cols-[minmax(0,1fr)_150px_auto]";
+const TEMPLATE_GRID = "@[560px]:grid-cols-[minmax(0,1fr)_150px_auto]";
 
 export function LineItemTemplatesView() {
   const { data: all = [], isLoading } = useLineItemTemplates({
@@ -87,7 +86,7 @@ export function LineItemTemplatesView() {
           />
         </div>
       ) : (
-        <div className={TABLE_SHELL}>
+        <div className={cn(TABLE_SHELL, "@container")}>
           <TemplateTableHead />
           <ul>
             {active.map((t) => (
@@ -114,7 +113,7 @@ export function LineItemTemplatesView() {
             Archived (<span className="type-figure">{archived.length}</span>)
           </Button>
           {showArchived && (
-            <div className={cn(TABLE_SHELL, "mt-2")}>
+            <div className={cn(TABLE_SHELL, "@container mt-2")}>
               <ul>
                 {archived.map((t) => (
                   <TemplateRow key={t.id} template={t} archived />
@@ -130,7 +129,12 @@ export function LineItemTemplatesView() {
 
 function TemplateTableHead() {
   return (
-    <div className={cn(TABLE_HEAD, TEMPLATE_GRID)}>
+    <div
+      className={cn(
+        "hidden @[560px]:grid border-b border-[var(--line)]",
+        TEMPLATE_GRID
+      )}
+    >
       <div className={TABLE_HEAD_CELL}>Template</div>
       <div className={cn(TABLE_HEAD_CELL, "text-right")}>Rate</div>
       <div className={TABLE_HEAD_CELL}>
@@ -156,8 +160,8 @@ type FieldsProps = {
 function TemplateFields(p: FieldsProps) {
   const id = useId();
   return (
-    <div className="grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_140px_110px] gap-3">
-      <div className="col-span-2 md:col-span-1">
+    <div className="grid grid-cols-2 @[480px]:grid-cols-[minmax(0,1fr)_140px_110px] gap-3">
+      <div className="col-span-2 @[480px]:col-span-1">
         <label htmlFor={`${id}-name`} className="field-label">
           Name
         </label>
@@ -205,7 +209,7 @@ function TemplateFields(p: FieldsProps) {
           className="field"
         />
       </div>
-      <div className="col-span-2 md:col-span-3">
+      <div className="col-span-2 @[480px]:col-span-3">
         <label htmlFor={`${id}-description`} className="field-label">
           Description
         </label>
@@ -236,7 +240,7 @@ function AddRow(props: {
   const [rate, setRate] = useState<number | null>(0);
   const [unitLabel, setUnitLabel] = useState("sqft");
   return (
-    <div className="card p-5 md:p-6 mb-4">
+    <div className="card @container p-5 md:p-6 mb-4">
       <h2 className="type-heading mb-4">New template</h2>
       <TemplateFields
         isNew
@@ -364,7 +368,7 @@ function TemplateRow({
         archived && "text-[var(--ink-2)]"
       )}
     >
-      <div className={cn(CELL, "col-span-2 md:col-span-1 min-w-0")}>
+      <div className={cn(CELL, "col-span-2 @[560px]:col-span-1 min-w-0")}>
         <div className={CELL_PRIMARY}>{template.name}</div>
         {template.description && (
           <div className="mt-1 text-[13.5px] text-[var(--muted)] whitespace-pre-wrap">
@@ -372,7 +376,7 @@ function TemplateRow({
           </div>
         )}
       </div>
-      <div className={cn(CELL, "md:text-right whitespace-nowrap")}>
+      <div className={cn(CELL, "@[560px]:text-right whitespace-nowrap")}>
         <span className={cn(CELL_FIGURE, "font-[600]")}>
           {fmtDollar(template.rate)}
         </span>

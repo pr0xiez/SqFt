@@ -222,36 +222,38 @@ export function CustomerDetailView({ customerId }: Props) {
         lastActivity={lastActivity}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
-        <div className="flex flex-col gap-6 min-w-0">
-          <CustomerPipeline
-            siteMeasures={siteMeasures}
-            openCount={estimates.filter(isOpenEstimate).length}
-            onStartSiteMeasure={startSiteMeasure}
-            onOpenSiteMeasure={(id) => router.push(`/site-measures/${id}`)}
-            onOpenEstimate={(qid) => router.push(`/estimates/${qid}`)}
-            isStarting={createSiteMeasure.isPending}
-          />
-          <CustomerInvoicesCard
-            invoices={activity?.invoices}
-            loading={activityLoading}
-          />
-          <CustomerTimeline entries={timeline} loading={activityLoading} />
-        </div>
+      <div className="@container">
+        <div className="grid grid-cols-1 @[780px]:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+          <div className="flex flex-col gap-6 min-w-0">
+            <CustomerPipeline
+              siteMeasures={siteMeasures}
+              openCount={estimates.filter(isOpenEstimate).length}
+              onStartSiteMeasure={startSiteMeasure}
+              onOpenSiteMeasure={(id) => router.push(`/site-measures/${id}`)}
+              onOpenEstimate={(qid) => router.push(`/estimates/${qid}`)}
+              isStarting={createSiteMeasure.isPending}
+            />
+            <CustomerInvoicesCard
+              invoices={activity?.invoices}
+              loading={activityLoading}
+            />
+            <CustomerTimeline entries={timeline} loading={activityLoading} />
+          </div>
 
-        <aside className="flex flex-col gap-6 min-w-0">
-          <CustomerUpcomingCard events={upcoming} loading={activityLoading} />
-          <CustomerContactCard customer={customer} onField={handleField} />
-          <LocationsCard
-            locations={locations}
-            adding={addingLocation}
-            onAddingChange={setAddingLocation}
-            onAddLocation={handleAddLocation}
-            onStartSiteMeasure={handleNewSiteMeasure}
-            isAdding={createLocation.isPending}
-            isStarting={createSiteMeasure.isPending}
-          />
-        </aside>
+          <aside className="flex flex-col gap-6 min-w-0">
+            <CustomerUpcomingCard events={upcoming} loading={activityLoading} />
+            <CustomerContactCard customer={customer} onField={handleField} />
+            <LocationsCard
+              locations={locations}
+              adding={addingLocation}
+              onAddingChange={setAddingLocation}
+              onAddLocation={handleAddLocation}
+              onStartSiteMeasure={handleNewSiteMeasure}
+              isAdding={createLocation.isPending}
+              isStarting={createSiteMeasure.isPending}
+            />
+          </aside>
+        </div>
       </div>
 
       <Modal

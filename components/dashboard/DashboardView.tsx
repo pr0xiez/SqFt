@@ -65,9 +65,11 @@ export function DashboardView() {
         <div className="card h-[130px] mb-6 animate-pulse" aria-hidden="true" />
       )}
 
-      <div className="grid gap-6 mb-6 lg:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] items-start">
-        <ScheduleCard events={events} />
-        <CrewCard events={events} />
+      <div className="@container mb-6">
+        <div className="grid gap-6 @[700px]:grid-cols-[minmax(0,1.75fr)_minmax(0,1fr)] items-start">
+          <ScheduleCard events={events} />
+          <CrewCard events={events} />
+        </div>
       </div>
 
       {revenue && (

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SiteMeasureStatus } from "@/components/siteMeasures/filterSiteMeasures";
 import { Button } from "@/components/ui/Button";
-import { DensityToggle, ROW_PADDING } from "@/components/ui/DensityToggle";
+import { DensityToggle } from "@/components/ui/DensityToggle";
 import {
   EmptyState,
   ErrorState,
@@ -12,24 +12,20 @@ import {
 } from "@/components/ui/EmptyState";
 import { FilterPill } from "@/components/ui/FilterPill";
 import { CaretRightIcon, RulerIcon } from "@/components/ui/icons";
+import { type ListColumn, ListTable } from "@/components/ui/ListTable";
 import { ListToolbar } from "@/components/ui/ListToolbar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { SortableHeader } from "@/components/ui/SortableHeader";
 import {
-  CELL,
   CELL_FIGURE,
   CELL_META,
   CELL_PRIMARY,
   CELL_SUB,
-  TABLE_HEAD,
-  TABLE_ROW,
-  TABLE_SHELL,
 } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
-import { useSiteMeasures } from "@/lib/hooks/useSiteMeasures";
+import { type SiteMeasure, useSiteMeasures } from "@/lib/hooks/useSiteMeasures";
 import { useTableQueryState } from "@/lib/hooks/useTableQueryState";
 import { cycleSort } from "@/lib/sort";
 
@@ -40,9 +36,71 @@ const STATUS_FILTERS: { value: SiteMeasureStatus; label: string }[] = [
   { value: "estimated", label: "Estimated" },
 ];
 
-const GRID_COLS = "md:grid-cols-[92px_minmax(0,1fr)_140px_56px]";
-
 type SortKey = "id" | "customer" | "date";
+
+function fmtDate(iso: string) {
+  return new Date(iso).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+const COLUMNS: ListColumn<SiteMeasure, SortKey>[] = [
+  {
+    id: "number",
+    header: "#",
+    sortKey: "id",
+    width: 92,
+    cell: (sm) => (
+      <span className={cn(CELL_FIGURE, "font-[600] text-[var(--ink)]")}>
+        #{sm.id}
+      </span>
+    ),
+  },
+  {
+    id: "customer",
+    header: "Customer",
+    sortKey: "customer",
+    width: 180,
+    grow: true,
+    cell: (sm) => (
+      <>
+        <div className={CELL_PRIMARY}>{sm.location?.customer?.name || "-"}</div>
+        <div className={CELL_SUB}>{sm.location?.address ?? ""}</div>
+      </>
+    ),
+  },
+  {
+    id: "date",
+    header: "Date",
+    sortKey: "date",
+    width: 140,
+    cell: (sm) => <span className={CELL_META}>{fmtDate(sm.date)}</span>,
+  },
+  {
+    id: "arrow",
+    header: "",
+    width: 56,
+    cell: () => (
+      <div className="flex justify-end text-[var(--muted)] group-hover:text-[var(--ink)]">
+        <CaretRightIcon
+          aria-hidden="true"
+          className="size-4 transition-transform duration-300 ease-[var(--ease)] group-hover:translate-x-0.5"
+        />
+      </div>
+    ),
+  },
+];
+
+function foldedMeta(sm: SiteMeasure) {
+  return (
+    <>
+      <span className="type-figure text-[var(--ink-2)]">#{sm.id}</span>
+      <span>{fmtDate(sm.date)}</span>
+    </>
+  );
+}
 
 export function SiteMeasureListView() {
   const router = useRouter();
@@ -84,7 +142,6 @@ export function SiteMeasureListView() {
     q: debouncedQuery,
     status,
   });
-  const siteMeasures = data?.items ?? [];
   const total = data?.total ?? 0;
   const facets = data?.facets ?? {};
   const allCount = facets.all ?? 0;
@@ -100,7 +157,6 @@ export function SiteMeasureListView() {
   };
 
   const isNarrowed = total !== allCount;
-  const rowPad = ROW_PADDING[density];
 
   return (
     <>
@@ -149,119 +205,48 @@ export function SiteMeasureListView() {
         }
       />
 
-      <div className={TABLE_SHELL}>
-        <div className={cn(TABLE_HEAD, GRID_COLS)}>
-          <SortableHeader
-            sortKey="id"
-            label="#"
-            sort={sort}
-            onSort={handleSort}
-          />
-          <SortableHeader
-            sortKey="customer"
-            label="Customer"
-            sort={sort}
-            onSort={handleSort}
-          />
-          <SortableHeader
-            sortKey="date"
-            label="Date"
-            sort={sort}
-            onSort={handleSort}
-          />
-          <div aria-hidden="true" />
-        </div>
-
-        {isLoading ? (
-          <LoadingRows />
-        ) : isError ? (
-          <ErrorState
-            message="Something went wrong loading site measures."
-            action={
-              <Button variant="default" size="sm" onClick={() => refetch()}>
-                Retry
-              </Button>
-            }
-          />
-        ) : allCount === 0 ? (
-          <EmptyState
-            icon={RulerIcon}
-            title="No site measures yet."
-            body="Create one from a customer record."
-          />
-        ) : total === 0 ? (
-          <EmptyState noun="site measure" query={query} />
-        ) : (
-          <>
-            {siteMeasures.map((est) => {
-              const dateLabel = new Date(est.date).toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-              });
-              return (
-                <button
-                  key={est.id}
-                  type="button"
-                  onClick={() => router.push(`/site-measures/${est.id}`)}
-                  className={cn(TABLE_ROW, "group grid-cols-1", GRID_COLS)}
-                >
-                  <div className={cn(CELL, "hidden md:block", rowPad)}>
-                    <span
-                      className={cn(
-                        CELL_FIGURE,
-                        "font-[600] text-[var(--ink)]"
-                      )}
-                    >
-                      #{est.id}
-                    </span>
-                  </div>
-                  <div className={cn(CELL, "min-w-0", rowPad)}>
-                    <div className={CELL_PRIMARY}>
-                      {est.location?.customer?.name || "-"}
-                    </div>
-                    <div className={CELL_SUB}>
-                      {est.location?.address ?? ""}
-                    </div>
-                    {/* phones: the columns fold into one meta line */}
-                    <div className="md:hidden mt-1.5 flex items-center gap-2 text-[13px] text-[var(--muted)]">
-                      <span className="type-figure text-[var(--ink-2)]">
-                        #{est.id}
-                      </span>
-                      <span>{dateLabel}</span>
-                    </div>
-                  </div>
-                  <div
-                    className={cn(CELL, CELL_META, "hidden md:block", rowPad)}
-                  >
-                    {dateLabel}
-                  </div>
-                  <div
-                    className={cn(
-                      CELL,
-                      "hidden md:flex justify-end text-[var(--muted)] group-hover:text-[var(--ink)]",
-                      rowPad
-                    )}
-                  >
-                    <CaretRightIcon
-                      aria-hidden="true"
-                      className="size-4 transition-transform duration-300 ease-[var(--ease)] group-hover:translate-x-0.5"
-                    />
-                  </div>
-                </button>
-              );
-            })}
-            <Pagination
-              total={total}
-              page={page}
-              perPage={perPage}
-              onPageChange={setPage}
-              onPerPageChange={setPerPage}
-              noun="site measure"
+      <ListTable
+        columns={COLUMNS}
+        rows={data?.items ?? []}
+        rowKey={(row) => row.id}
+        onRowClick={(row) => router.push(`/site-measures/${row.id}`)}
+        foldedMeta={foldedMeta}
+        sort={sort}
+        onSort={handleSort}
+        density={density}
+        placeholder={
+          isLoading ? (
+            <LoadingRows />
+          ) : isError ? (
+            <ErrorState
+              message="Something went wrong loading site measures."
+              action={
+                <Button variant="default" size="sm" onClick={() => refetch()}>
+                  Retry
+                </Button>
+              }
             />
-          </>
-        )}
-      </div>
+          ) : allCount === 0 ? (
+            <EmptyState
+              icon={RulerIcon}
+              title="No site measures yet."
+              body="Create one from a customer record."
+            />
+          ) : total === 0 ? (
+            <EmptyState noun="site measure" query={query} />
+          ) : undefined
+        }
+        footer={
+          <Pagination
+            total={total}
+            page={page}
+            perPage={perPage}
+            onPageChange={setPage}
+            onPerPageChange={setPerPage}
+            noun="site measure"
+          />
+        }
+      />
     </>
   );
 }

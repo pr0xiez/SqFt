@@ -61,9 +61,9 @@ export function AddMemberForm({
   }
 
   return (
-    <form onSubmit={onSubmit} className="card p-5 md:p-6">
+    <form onSubmit={onSubmit} className="card @container p-5 md:p-6">
       <h2 className="type-heading mb-4">Invite member</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 @[480px]:grid-cols-2 gap-4">
         <Field label="Name">
           <input
             required
