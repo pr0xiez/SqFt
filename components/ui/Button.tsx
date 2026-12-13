@@ -7,15 +7,8 @@ import { cn } from "@/lib/cn";
  * - `ink`: solid off-black. A strong secondary when outline is too quiet.
  * - `ghost`: text only. Tertiary actions, toolbar icons.
  * - `danger`: outlined, orange-ink text. Destructive actions.
- * `accent` is kept as an alias of `primary`.
  */
-export type ButtonVariant =
-  | "default"
-  | "primary"
-  | "accent"
-  | "ink"
-  | "ghost"
-  | "danger";
+export type ButtonVariant = "default" | "primary" | "ink" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg" | "icon" | "icon-sm";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -27,8 +20,6 @@ const variantStyles: Record<ButtonVariant, string> = {
   default:
     "bg-transparent border-[color-mix(in_oklab,var(--ink)_28%,transparent)] text-[var(--ink)] hover:border-[var(--ink)] hover:bg-[var(--hover)]",
   primary:
-    "bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)]",
-  accent:
     "bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)]",
   ink: "bg-[var(--ink)] border-[var(--ink)] text-[var(--bg)] hover:bg-[var(--ink-2)] hover:border-[var(--ink-2)]",
   ghost:
