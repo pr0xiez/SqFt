@@ -30,7 +30,7 @@ describe("CreateInvoiceDialog", () => {
         />
       )
     );
-    expect(screen.getByText(/\$4000\.00/)).toBeDefined();
+    expect(screen.getByText(/\$4,000\.00/)).toBeDefined();
     expect(screen.getByText(/Leaves \$0/)).toBeDefined();
   });
 
@@ -48,7 +48,7 @@ describe("CreateInvoiceDialog", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "% of balance" }));
     // 30% of 4000 = 1200
-    expect(screen.getByText(/\$1200\.00/)).toBeDefined();
+    expect(screen.getByText(/\$1,200\.00/)).toBeDefined();
   });
 
   it("warns when a flat amount exceeds the unbilled balance", () => {

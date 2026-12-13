@@ -34,7 +34,8 @@ describe("sendEstimateEmail", () => {
     // the formatted total, recipient, and — most importantly — a correct
     // public review link built from `publicUrl`.
     const html = await render(sent[0].react);
-    expect(html).toContain("$6326.22");
+    expect(html).toContain("$6,326.22");
+    expect(html).toContain("background-color:#e5531a");
     expect(html).toContain("Janet");
     expect(html).toContain("Acme Floors");
     expect(html).toContain('href="https://app.sqft.dev/q/abc123"');

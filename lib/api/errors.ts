@@ -137,7 +137,7 @@ export class InvoiceOverpayError extends ConflictError {
   readonly outstanding: number;
   constructor(outstanding: number) {
     super(
-      `Payment exceeds the invoice's outstanding balance ($${outstanding.toFixed(2)}).`,
+      `Payment exceeds the invoice's outstanding balance (${fmtDollar(outstanding)}).`,
       "INVOICE_OVERPAY"
     );
     this.outstanding = outstanding;

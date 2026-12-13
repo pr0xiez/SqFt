@@ -102,7 +102,7 @@ describe("listSiteMeasures (paginated)", () => {
     expect(res.facets).toEqual({ all: 9, empty: 2, measured: 3, estimated: 4 });
   });
 
-  it("includes the location.customer + _count include", async () => {
+  it("includes the estimate summaries and counts", async () => {
     estimateFindMany.mockResolvedValue([]);
     estimateCount.mockResolvedValue(0);
     await listSiteMeasures("org1", base);
@@ -110,6 +110,10 @@ describe("listSiteMeasures (paginated)", () => {
       expect.objectContaining({
         include: expect.objectContaining({
           _count: { select: { items: true, estimates: true } },
+          estimates: expect.objectContaining({
+            orderBy: { createdAt: "desc" },
+            select: expect.objectContaining({ status: true, createdAt: true }),
+          }),
         }),
       })
     );

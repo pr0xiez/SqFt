@@ -186,8 +186,8 @@ describe("PublicEstimatePage — approved estimates render the frozen snapshot",
     await renderPage();
 
     // Signed at rate 10 × 100 = $1,000; live rows would say $2,000.
-    expect(screen.getAllByText("$1000.00").length).toBeGreaterThan(0);
-    expect(screen.queryByText("$2000.00")).toBeNull();
+    expect(screen.getAllByText("$1,000.00").length).toBeGreaterThan(0);
+    expect(screen.queryByText("$2,000.00")).toBeNull();
   });
 
   it("never recomputes from live data even when the site measure changed", async () => {
@@ -216,7 +216,7 @@ describe("PublicEstimatePage — approved estimates render the frozen snapshot",
 
     await renderPage();
 
-    expect(screen.getAllByText("$1000.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$1,000.00").length).toBeGreaterThan(0);
   });
 
   it("falls back to the live render when the snapshot fails validation", async () => {
@@ -240,7 +240,7 @@ describe("PublicEstimatePage — approved estimates render the frozen snapshot",
     await renderPage();
 
     // Live rows: rate 20 × 100 = $2,000.
-    expect(screen.getAllByText("$2000.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$2,000.00").length).toBeGreaterThan(0);
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("failed validation")
     );
@@ -274,7 +274,7 @@ describe("PublicEstimatePage — pre-approval estimates still render live", () =
 
     await renderPage();
 
-    expect(screen.getAllByText("$2000.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$2,000.00").length).toBeGreaterThan(0);
     expect(markEstimateViewed).toHaveBeenCalledWith(
       42,
       "org1",
@@ -298,7 +298,7 @@ describe("PublicEstimatePage — pre-approval estimates still render live", () =
     // Let the fire-and-forget rejection's microtask settle.
     await new Promise((r) => setTimeout(r, 0));
 
-    expect(screen.getAllByText("$2000.00").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$2,000.00").length).toBeGreaterThan(0);
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("mark-viewed write failed for estimate 42")
     );

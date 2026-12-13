@@ -25,10 +25,13 @@ export function fmtBig(n: number): string {
   return `$${fmtWholeDollar(n)}`;
 }
 
-/** Format a number as a currency string with cents (e.g. 42.5 → "$42.50") */
+/** Format a number as a currency string with cents (e.g. 5959.35 → "$5,959.35") */
 export function fmtDollar(n: number | null | undefined): string {
   if (n === null || n === undefined) return "—";
-  return `$${n.toFixed(2)}`;
+  return `$${n.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 /** Deep copy an object via JSON serialization */

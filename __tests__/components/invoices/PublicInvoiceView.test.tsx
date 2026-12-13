@@ -63,18 +63,18 @@ describe("PublicInvoiceView", () => {
     renderInvoice({
       invoiceNumber: 7466,
       status: "partial",
-      amountFormatted: "$5000.00",
-      paidFormatted: "$2500.00",
-      balanceDueFormatted: "$2500.00",
+      amountFormatted: "$5,000.00",
+      paidFormatted: "$2,500.00",
+      balanceDueFormatted: "$2,500.00",
     });
     expect(screen.getByText("Invoice total")).toBeDefined();
     expect(screen.getByText("Paid to date")).toBeDefined();
-    expect(screen.getByText("−$2500.00")).toBeDefined();
+    expect(screen.getByText("−$2,500.00")).toBeDefined();
     // Balance due row (and the header amount) show the remaining balance,
     // not the full invoice amount.
     const balanceRow = screen.getByText("Balance due").parentElement;
-    expect(balanceRow?.textContent).toContain("$2500.00");
-    expect(balanceRow?.textContent).not.toContain("$5000.00");
+    expect(balanceRow?.textContent).toContain("$2,500.00");
+    expect(balanceRow?.textContent).not.toContain("$5,000.00");
   });
 
   it("shows only the balance-due row when nothing has been paid", () => {
