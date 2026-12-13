@@ -28,22 +28,24 @@ export function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] gap-x-8 gap-y-1 py-3">
-      <div className="md:pt-2.5">
-        {htmlFor ? (
-          <label htmlFor={htmlFor} className="field-label mb-0">
-            {label}
-          </label>
-        ) : (
-          <div className="field-label mb-0">{label}</div>
-        )}
-        {hint && (
-          <div className="mt-1 mb-1.5 md:mb-0 text-[13px] text-[var(--muted)] leading-[1.45] md:max-w-[180px]">
-            {hint}
-          </div>
-        )}
+    <div className="@container">
+      <div className="grid grid-cols-1 @[400px]:grid-cols-[180px_minmax(0,1fr)] gap-x-8 gap-y-1 py-3">
+        <div className="@[400px]:pt-2.5">
+          {htmlFor ? (
+            <label htmlFor={htmlFor} className="field-label mb-0">
+              {label}
+            </label>
+          ) : (
+            <div className="field-label mb-0">{label}</div>
+          )}
+          {hint && (
+            <div className="mt-1 mb-1.5 @[400px]:mb-0 text-[13px] text-[var(--muted)] leading-[1.45] @[400px]:max-w-[180px]">
+              {hint}
+            </div>
+          )}
+        </div>
+        <div className="min-w-0 pt-1 @[400px]:pt-0">{children}</div>
       </div>
-      <div className="min-w-0 pt-1 md:pt-0">{children}</div>
     </div>
   );
 }

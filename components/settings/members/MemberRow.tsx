@@ -9,9 +9,10 @@ import type { MemberRole, MemberRow as Row } from "./types";
 
 const ROLES: MemberRole[] = ["admin", "lead", "crew"];
 
-/** Column template shared by the members table header and its rows. */
+/** Column template shared by the members table header and its rows. Both sit
+ *  in a `@container` shell; narrower than 620px each row stacks. */
 export const MEMBER_GRID =
-  "md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_150px_112px]";
+  "@[620px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1.4fr)_150px_112px]";
 
 export function MemberRow({
   row,
@@ -59,7 +60,7 @@ export function MemberRow({
       <div
         className={cn(
           CELL,
-          "col-span-2 md:col-span-1 flex items-center gap-3 min-w-0"
+          "col-span-2 @[620px]:col-span-1 flex items-center gap-3 min-w-0"
         )}
       >
         <span
@@ -94,19 +95,19 @@ export function MemberRow({
       <div
         className={cn(
           CELL,
-          "col-span-2 md:col-span-1 pl-[58px] md:pl-3.5 text-[13.5px] text-[var(--muted)] truncate"
+          "col-span-2 @[620px]:col-span-1 pl-[58px] @[620px]:pl-3.5 text-[13.5px] text-[var(--muted)] truncate"
         )}
       >
         {row.email}
       </div>
-      <div className={cn(CELL, "pl-[58px] md:pl-3.5")}>
+      <div className={cn(CELL, "pl-[58px] @[620px]:pl-3.5")}>
         <select
           value={row.role}
           onChange={(e) =>
             patch({ id: row.id, role: e.target.value as MemberRole })
           }
           disabled={isSelf || row.archived || mutation.isPending}
-          className="field min-h-[34px] h-[34px] pl-2.5 text-[14px] max-w-[180px] md:max-w-none"
+          className="field min-h-[34px] h-[34px] pl-2.5 text-[14px] max-w-[180px] @[620px]:max-w-none"
           aria-label={`Role for ${row.name}`}
         >
           {ROLES.map((r) => (

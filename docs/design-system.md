@@ -81,6 +81,18 @@ dark-mode safe by construction.
   cards. Never put a card inside a card.
 - Overlays (`Modal`, `SlidePanel`, menus, toasts) use `--paper` + `--shadow-md`.
 
+## Width: follow the container, not the window
+
+From 768px the sidebar takes 236px of the window, so a page has 450px at 768 and
+706px at 1024. `md:`/`lg:` can't see that. Any grid beside the sidebar sizes its
+columns with container queries: `@container` on a wrapper, `@[600px]:grid-cols-…`
+on the grid. Don't put `@container` around a dialog or slide-over; it can trap
+their `position: fixed`. Lists of records use `ListTable`, which does all this.
+
+`__tests__/app/window-sized-grids.test.ts` rejects window-sized grids, and
+`tests/e2e/narrow-layout.spec.ts` checks every page for overlapping or cut-off
+text from 390 to 1280px. Add new pages to its list.
+
 ## Components (`components/ui/`)
 
 | Component | Notes |
@@ -95,7 +107,8 @@ dark-mode safe by construction.
 | `StatusBadge`, `Tag`, `statusMeta`, `TONE_CLASSES`, `TONE_TEXT` | Every estimate/invoice status renders through `StatusBadge` (tone + icon + label). `Tag` is the same pill for non-status labels. |
 | `SourceBadge`, `CrewAvatar` | Neutral source tag; ink-circle initial avatar. |
 | `ListToolbar`, `SearchInput`, `FilterPill`, `DensityToggle` | List page toolbar. On phones the chips scroll sideways. |
-| `table.ts` | Class recipes for grid lists: `TABLE_SHELL`, `TABLE_HEAD`, `TABLE_HEAD_CELL`, `TABLE_ROW`, `CELL`, `CELL_PRIMARY`, `CELL_SUB`, `CELL_FIGURE`, `CELL_META`. Numeric columns right-align. Size columns to the table, not the window (`@container`, as in `EstimateList`): an open sidebar takes 236px. |
+| `ListTable` | **Every list of records.** Declare columns with a `width`, mark the one that names the row `grow`, and give the expendable ones a `drop` order. It shows as many columns as fit the table, then folds each row to the main cell plus `foldedMeta`. |
+| `table.ts` | Text classes for cells (`CELL_PRIMARY`, `CELL_SUB`, `CELL_FIGURE`, `CELL_META`; numeric columns right-align), plus `TABLE_SHELL`, `TABLE_HEAD_CELL` and `CELL` for lists whose rows are forms (members, templates), which lay out their own grid. |
 | `SortableHeader`, `Pagination` | Sortable column header; paginator with the tape ruler. |
 | `EmptyState`, `LoadingRows`, `LoadingLine`, `ErrorState` | Every list/card has loading, empty and error states. `LoadingRows`/`LoadingLine` keep a screen-reader "Loading…" string (e2e waits on it). |
 | `Modal`, `SlidePanel`, `Toast` | Dialog (bottom sheet on phones), right-hand panel, toast. |

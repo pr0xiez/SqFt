@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { InvoiceStatusFilter } from "@/components/invoices/filterInvoices";
 import { Button } from "@/components/ui/Button";
-import { DensityToggle, ROW_PADDING } from "@/components/ui/DensityToggle";
+import { DensityToggle } from "@/components/ui/DensityToggle";
 import {
   EmptyState,
   ErrorState,
@@ -12,25 +12,16 @@ import {
 } from "@/components/ui/EmptyState";
 import { FilterPill } from "@/components/ui/FilterPill";
 import { CheckCircleIcon, ReceiptIcon } from "@/components/ui/icons";
+import { type ListColumn, ListTable } from "@/components/ui/ListTable";
 import { ListToolbar } from "@/components/ui/ListToolbar";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { SearchInput } from "@/components/ui/SearchInput";
-import { SortableHeader } from "@/components/ui/SortableHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import {
-  CELL,
-  CELL_FIGURE,
-  CELL_META,
-  CELL_PRIMARY,
-  TABLE_HEAD,
-  TABLE_HEAD_CELL,
-  TABLE_ROW,
-  TABLE_SHELL,
-} from "@/components/ui/table";
+import { CELL_FIGURE, CELL_META, CELL_PRIMARY } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { useDebouncedValue } from "@/lib/hooks/useDebouncedValue";
-import { useInvoiceList } from "@/lib/hooks/useInvoices";
+import { type InvoiceListRow, useInvoiceList } from "@/lib/hooks/useInvoices";
 import { useTableQueryState } from "@/lib/hooks/useTableQueryState";
 import { isInvoiceOverdue } from "@/lib/invoices";
 import { cycleSort } from "@/lib/sort";
@@ -44,9 +35,6 @@ const STATUS_FILTERS: { value: InvoiceStatusFilter; label: string }[] = [
   { value: "void", label: "Void" },
 ];
 
-const GRID_COLS =
-  "md:grid-cols-[84px_minmax(0,1fr)_120px_120px_112px_116px_116px]";
-
 type SortKey = "number" | "customer" | "amount" | "dueDate" | "sentAt";
 
 function fmtDate(iso: string | null): string {
@@ -56,6 +44,113 @@ function fmtDate(iso: string | null): string {
     day: "numeric",
     year: "numeric",
   });
+}
+
+function overdueTitle(row: InvoiceListRow) {
+  return isInvoiceOverdue(row) ? "Overdue" : undefined;
+}
+
+const COLUMNS: ListColumn<InvoiceListRow, SortKey>[] = [
+  {
+    id: "number",
+    header: "#",
+    sortKey: "number",
+    width: 84,
+    cell: (row) => (
+      <span className={cn(CELL_FIGURE, "font-[600] text-[var(--ink)]")}>
+        #{row.invoiceNumber}
+      </span>
+    ),
+  },
+  {
+    id: "customer",
+    header: "Customer",
+    sortKey: "customer",
+    width: 150,
+    grow: true,
+    cell: (row) => (
+      <div className={CELL_PRIMARY}>{row.customerName ?? "-"}</div>
+    ),
+  },
+  {
+    id: "amount",
+    header: "Amount",
+    sortKey: "amount",
+    width: 120,
+    drop: 2,
+    align: "right",
+    cell: (row) => (
+      <span className={cn(CELL_FIGURE, "font-[600]")}>
+        {fmtDollar(row.amount)}
+      </span>
+    ),
+  },
+  {
+    id: "balance",
+    header: "Balance due",
+    width: 120,
+    align: "right",
+    cell: (row) => (
+      <span className={cn(CELL_FIGURE, "text-[var(--ink-2)]")}>
+        {fmtDollar(row.balanceDue)}
+      </span>
+    ),
+  },
+  {
+    id: "status",
+    header: "Status",
+    width: 112,
+    cell: (row) => <StatusBadge status={row.status} />,
+  },
+  {
+    id: "due",
+    header: "Due",
+    sortKey: "dueDate",
+    width: 116,
+    cell: (row) => (
+      <span
+        className={cn(
+          "text-[13.5px]",
+          isInvoiceOverdue(row)
+            ? "text-[var(--accent-ink)] font-[560]"
+            : "text-[var(--muted)]"
+        )}
+        title={overdueTitle(row)}
+      >
+        {fmtDate(row.dueDate)}
+      </span>
+    ),
+  },
+  {
+    id: "sent",
+    header: "Sent",
+    sortKey: "sentAt",
+    width: 116,
+    drop: 1,
+    cell: (row) => <span className={CELL_META}>{fmtDate(row.sentAt)}</span>,
+  },
+];
+
+function foldedMeta(row: InvoiceListRow) {
+  return (
+    <>
+      {/* split so the number isn't a second exact "#N" match */}
+      <span className="type-figure text-[var(--ink-2)]">
+        <span>#</span>
+        {row.invoiceNumber}
+      </span>
+      <span
+        className={cn(
+          "type-figure",
+          isInvoiceOverdue(row) && "text-[var(--accent-ink)]"
+        )}
+        title={overdueTitle(row)}
+      >
+        {fmtDollar(row.balanceDue)} due
+      </span>
+      <StatusBadge status={row.status} />
+    </>
+  );
 }
 
 export function InvoiceListView() {
@@ -98,7 +193,6 @@ export function InvoiceListView() {
     q: debouncedQuery,
     status,
   });
-  const invoices = data?.items ?? [];
   const total = data?.total ?? 0;
   const facets = data?.facets ?? {};
   const statusCounts = {
@@ -116,7 +210,6 @@ export function InvoiceListView() {
 
   const allCount = facets.all ?? 0;
   const isNarrowed = total !== allCount;
-  const rowPad = ROW_PADDING[density];
 
   return (
     <>
@@ -165,163 +258,55 @@ export function InvoiceListView() {
         }
       />
 
-      <div className={TABLE_SHELL}>
-        <div className={cn(TABLE_HEAD, GRID_COLS)}>
-          <SortableHeader
-            sortKey="number"
-            label="#"
-            sort={sort}
-            onSort={handleSort}
-          />
-          <SortableHeader
-            sortKey="customer"
-            label="Customer"
-            sort={sort}
-            onSort={handleSort}
-          />
-          <SortableHeader
-            sortKey="amount"
-            label="Amount"
-            sort={sort}
-            onSort={handleSort}
-            align="right"
-          />
-          <div className={cn(TABLE_HEAD_CELL, "text-right")}>Balance due</div>
-          <div className={TABLE_HEAD_CELL}>Status</div>
-          <SortableHeader
-            sortKey="dueDate"
-            label="Due"
-            sort={sort}
-            onSort={handleSort}
-          />
-          <SortableHeader
-            sortKey="sentAt"
-            label="Sent"
-            sort={sort}
-            onSort={handleSort}
-          />
-        </div>
-
-        {isLoading ? (
-          <LoadingRows />
-        ) : isError ? (
-          <ErrorState
-            message="Something went wrong loading invoices."
-            action={
-              <Button variant="default" size="sm" onClick={() => refetch()}>
-                Retry
-              </Button>
-            }
-          />
-        ) : allCount === 0 ? (
-          <EmptyState
-            icon={ReceiptIcon}
-            title="No invoices yet."
-            body="Invoices are billed from approved estimates."
-          />
-        ) : total === 0 ? (
-          status === "open" && !query ? (
+      <ListTable
+        columns={COLUMNS}
+        rows={data?.items ?? []}
+        rowKey={(row) => row.id}
+        onRowClick={(row) => router.push(`/invoices/${row.id}`)}
+        foldedMeta={foldedMeta}
+        sort={sort}
+        onSort={handleSort}
+        density={density}
+        placeholder={
+          isLoading ? (
+            <LoadingRows />
+          ) : isError ? (
+            <ErrorState
+              message="Something went wrong loading invoices."
+              action={
+                <Button variant="default" size="sm" onClick={() => refetch()}>
+                  Retry
+                </Button>
+              }
+            />
+          ) : allCount === 0 ? (
             <EmptyState
-              icon={CheckCircleIcon}
-              title="No open invoices. Everything sent has been paid."
+              icon={ReceiptIcon}
+              title="No invoices yet."
+              body="Invoices are billed from approved estimates."
             />
-          ) : (
-            <EmptyState noun="invoice" query={query} />
-          )
-        ) : (
-          <>
-            {invoices.map((row) => {
-              const overdue = isInvoiceOverdue(row);
-
-              return (
-                <button
-                  key={row.id}
-                  type="button"
-                  onClick={() => router.push(`/invoices/${row.id}`)}
-                  className={cn(TABLE_ROW, "grid-cols-1", GRID_COLS)}
-                >
-                  <div className={cn(CELL, "hidden md:block", rowPad)}>
-                    <span
-                      className={cn(
-                        CELL_FIGURE,
-                        "font-[600] text-[var(--ink)]"
-                      )}
-                    >
-                      #{row.invoiceNumber}
-                    </span>
-                  </div>
-                  <div className={cn(CELL, "min-w-0", rowPad)}>
-                    <div className={CELL_PRIMARY}>
-                      {row.customerName ?? "-"}
-                    </div>
-                    {/* phones: the columns fold into one meta line */}
-                    <div className="md:hidden mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[var(--muted)]">
-                      {/* split so the number isn't a second exact "#N" match */}
-                      <span className="type-figure text-[var(--ink-2)]">
-                        <span>#</span>
-                        {row.invoiceNumber}
-                      </span>
-                      <span
-                        className={cn(
-                          "type-figure",
-                          overdue && "text-[var(--accent-ink)]"
-                        )}
-                        title={overdue ? "Overdue" : undefined}
-                      >
-                        {fmtDollar(row.balanceDue)} due
-                      </span>
-                      <StatusBadge status={row.status} />
-                    </div>
-                  </div>
-                  <div
-                    className={cn(CELL, "hidden md:block text-right", rowPad)}
-                  >
-                    <span className={cn(CELL_FIGURE, "font-[600]")}>
-                      {fmtDollar(row.amount)}
-                    </span>
-                  </div>
-                  <div
-                    className={cn(CELL, "hidden md:block text-right", rowPad)}
-                  >
-                    <span className={cn(CELL_FIGURE, "text-[var(--ink-2)]")}>
-                      {fmtDollar(row.balanceDue)}
-                    </span>
-                  </div>
-                  <div className={cn(CELL, "hidden md:block", rowPad)}>
-                    <StatusBadge status={row.status} />
-                  </div>
-                  <div
-                    className={cn(
-                      CELL,
-                      "hidden md:block text-[13.5px]",
-                      overdue
-                        ? "text-[var(--accent-ink)] font-[560]"
-                        : "text-[var(--muted)]",
-                      rowPad
-                    )}
-                    title={overdue ? "Overdue" : undefined}
-                  >
-                    {fmtDate(row.dueDate)}
-                  </div>
-                  <div
-                    className={cn(CELL, CELL_META, "hidden md:block", rowPad)}
-                  >
-                    {fmtDate(row.sentAt)}
-                  </div>
-                </button>
-              );
-            })}
-            <Pagination
-              total={total}
-              page={page}
-              perPage={perPage}
-              onPageChange={setPage}
-              onPerPageChange={setPerPage}
-              noun="invoice"
-            />
-          </>
-        )}
-      </div>
+          ) : total === 0 ? (
+            status === "open" && !query ? (
+              <EmptyState
+                icon={CheckCircleIcon}
+                title="No open invoices. Everything sent has been paid."
+              />
+            ) : (
+              <EmptyState noun="invoice" query={query} />
+            )
+          ) : undefined
+        }
+        footer={
+          <Pagination
+            total={total}
+            page={page}
+            perPage={perPage}
+            onPageChange={setPage}
+            onPerPageChange={setPerPage}
+            noun="invoice"
+          />
+        }
+      />
     </>
   );
 }

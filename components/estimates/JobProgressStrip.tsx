@@ -62,65 +62,69 @@ export function JobProgressStrip({
 }) {
   if (progress.steps.length === 0) return null;
   return (
-    <ol
-      aria-label="Job progress"
-      className={cn(
-        "card grid grid-cols-2 overflow-hidden mb-6",
-        progress.steps.length === 4 ? "md:grid-cols-4" : "md:grid-cols-3"
-      )}
-    >
-      {progress.steps.map((step, i) => {
-        const Icon =
-          step.state === "done"
-            ? CheckCircleIcon
-            : step.state === "current"
-              ? CircleIcon
-              : CircleDashedIcon;
-        return (
-          <li
-            key={step.key}
-            aria-current={step.state === "current" ? "step" : undefined}
-            className={cn(
-              "relative flex items-start gap-2.5 px-4 py-4 md:px-5 border-[var(--line)]",
-              i % 2 === 1 && "border-l",
-              i >= 2 && "border-t md:border-t-0",
-              i >= 1 && "md:border-l"
-            )}
-          >
-            {step.state === "current" && (
-              <span
-                aria-hidden="true"
-                className="absolute top-0 left-4 right-4 md:left-5 md:right-5 h-[3px] bg-[var(--accent)]"
-              />
-            )}
-            <Icon
-              aria-hidden="true"
-              weight={step.state === "done" ? "fill" : "bold"}
+    <div className="@container mb-6">
+      <ol
+        aria-label="Job progress"
+        className={cn(
+          "card grid grid-cols-2 overflow-hidden",
+          progress.steps.length === 4
+            ? "@[640px]:grid-cols-4"
+            : "@[640px]:grid-cols-3"
+        )}
+      >
+        {progress.steps.map((step, i) => {
+          const Icon =
+            step.state === "done"
+              ? CheckCircleIcon
+              : step.state === "current"
+                ? CircleIcon
+                : CircleDashedIcon;
+          return (
+            <li
+              key={step.key}
+              aria-current={step.state === "current" ? "step" : undefined}
               className={cn(
-                "size-[18px] shrink-0 mt-px",
-                step.state === "done"
-                  ? "text-[var(--ok)]"
-                  : step.state === "current"
-                    ? "text-[var(--accent-ink)]"
-                    : "text-[var(--muted)]"
+                "relative flex items-start gap-2.5 px-4 py-4 md:px-5 border-[var(--line)]",
+                i % 2 === 1 && "border-l",
+                i >= 2 && "border-t @[640px]:border-t-0",
+                i >= 1 && "@[640px]:border-l"
               )}
-            />
-            <div className="min-w-0">
-              <div
+            >
+              {step.state === "current" && (
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 left-4 right-4 md:left-5 md:right-5 h-[3px] bg-[var(--accent)]"
+                />
+              )}
+              <Icon
+                aria-hidden="true"
+                weight={step.state === "done" ? "fill" : "bold"}
                 className={cn(
-                  "text-[14px] font-[600] tracking-[-0.01em]",
-                  step.state === "todo" && "text-[var(--ink-2)]"
+                  "size-[18px] shrink-0 mt-px",
+                  step.state === "done"
+                    ? "text-[var(--ok)]"
+                    : step.state === "current"
+                      ? "text-[var(--accent-ink)]"
+                      : "text-[var(--muted)]"
                 )}
-              >
-                {STEP_LABELS[step.key]}
+              />
+              <div className="min-w-0">
+                <div
+                  className={cn(
+                    "text-[14px] font-[600] tracking-[-0.01em]",
+                    step.state === "todo" && "text-[var(--ink-2)]"
+                  )}
+                >
+                  {STEP_LABELS[step.key]}
+                </div>
+                <div className="mt-0.5 text-[13px] text-[var(--muted)]">
+                  {stepSub(step, progress, billing, depositPct)}
+                </div>
               </div>
-              <div className="mt-0.5 text-[13px] text-[var(--muted)]">
-                {stepSub(step, progress, billing, depositPct)}
-              </div>
-            </div>
-          </li>
-        );
-      })}
-    </ol>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
   );
 }

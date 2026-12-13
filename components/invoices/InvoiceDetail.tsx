@@ -234,8 +234,8 @@ export function InvoiceDetail({
         </p>
       ) : null}
 
-      <section className="card p-5 md:p-6 mb-5">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5">
+      <section className="card @container p-5 md:p-6 mb-5">
+        <div className="grid grid-cols-2 @[600px]:grid-cols-4 gap-x-6 gap-y-5">
           <Stat label="Amount" value={fmtDollar(inv.amount)} />
           <Stat label="Paid" value={fmtDollar(paid)} />
           <Stat label="Outstanding" value={fmtDollar(outstanding)} />
@@ -263,96 +263,98 @@ export function InvoiceDetail({
         ) : null}
       </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 items-start">
-        <Card title="Breakdown (from estimate)">
-          {lines.length === 0 ? (
-            <p className="text-[14px] text-[var(--muted)]">
-              Line breakdown is captured when the invoice is sent.
-            </p>
-          ) : (
-            <table className="w-full text-[14px]">
-              <tbody>
-                {lines.map((l, i) => (
-                  <tr
-                    key={`${l.name}-${i}`}
-                    className="border-b border-[var(--line)] last:border-b-0 align-top"
-                  >
-                    <td className="py-2.5 pr-3">
-                      <div className="font-[600]">{l.name}</div>
-                      {l.description ? (
-                        <div className="mt-0.5 text-[13px] text-[var(--muted)]">
-                          {l.description}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="py-2.5 text-right type-figure whitespace-nowrap">
-                      {fmtDollar(l.amount)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {paid > 0 ? (
-            <>
-              <div className="flex justify-between gap-3 text-[14px] border-t border-[var(--line-2)] mt-2 pt-2.5">
-                <span className="text-[var(--ink-2)]">Invoice total</span>
-                <span className="type-figure">{fmtDollar(inv.amount)}</span>
-              </div>
-              <div className="flex justify-between gap-3 text-[14px] pt-1.5">
-                <span className="text-[var(--ink-2)]">Paid to date</span>
-                <span className="type-figure">−{fmtDollar(paid)}</span>
-              </div>
-            </>
-          ) : null}
-          <div className="flex items-baseline justify-between gap-3 border-t border-[var(--line-2)] mt-2.5 pt-3">
-            <span className="text-[15px] font-[650]">Balance due</span>
-            <span className="type-stat text-[22px]">
-              {fmtDollar(outstanding)}
-            </span>
-          </div>
-        </Card>
-
-        <div className="flex flex-col gap-5">
-          <Card title="Payments">
-            {inv.payments.length === 0 ? (
+      <div className="@container">
+        <div className="grid grid-cols-1 @[680px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 items-start">
+          <Card title="Breakdown (from estimate)">
+            {lines.length === 0 ? (
               <p className="text-[14px] text-[var(--muted)]">
-                No payments yet.
+                Line breakdown is captured when the invoice is sent.
               </p>
             ) : (
-              <div className="-my-3">
-                {inv.payments.map((p) => (
-                  <PaymentRow key={p.id} p={p} />
-                ))}
-              </div>
+              <table className="w-full text-[14px]">
+                <tbody>
+                  {lines.map((l, i) => (
+                    <tr
+                      key={`${l.name}-${i}`}
+                      className="border-b border-[var(--line)] last:border-b-0 align-top"
+                    >
+                      <td className="py-2.5 pr-3">
+                        <div className="font-[600]">{l.name}</div>
+                        {l.description ? (
+                          <div className="mt-0.5 text-[13px] text-[var(--muted)]">
+                            {l.description}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 text-right type-figure whitespace-nowrap">
+                        {fmtDollar(l.amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             )}
+            {paid > 0 ? (
+              <>
+                <div className="flex justify-between gap-3 text-[14px] border-t border-[var(--line-2)] mt-2 pt-2.5">
+                  <span className="text-[var(--ink-2)]">Invoice total</span>
+                  <span className="type-figure">{fmtDollar(inv.amount)}</span>
+                </div>
+                <div className="flex justify-between gap-3 text-[14px] pt-1.5">
+                  <span className="text-[var(--ink-2)]">Paid to date</span>
+                  <span className="type-figure">−{fmtDollar(paid)}</span>
+                </div>
+              </>
+            ) : null}
+            <div className="flex items-baseline justify-between gap-3 border-t border-[var(--line-2)] mt-2.5 pt-3">
+              <span className="text-[15px] font-[650]">Balance due</span>
+              <span className="type-stat text-[22px]">
+                {fmtDollar(outstanding)}
+              </span>
+            </div>
           </Card>
 
-          <Card title="Activity">
-            {inv.invoiceEvents.length === 0 ? (
-              <p className="text-[14px] text-[var(--muted)]">
-                No activity yet.
-              </p>
-            ) : (
-              <ol className="border-l border-[var(--line-2)] pl-4 flex flex-col gap-3">
-                {inv.invoiceEvents.map((e) => (
-                  <li key={e.id} className="text-[14px] leading-snug">
-                    <span className="capitalize font-[560] text-[var(--ink)]">
-                      {e.type.replace(/_/g, " ")}
-                    </span>
-                    {e.actorName ? (
-                      <span className="text-[var(--ink-2)]">
-                        , {e.actorName}
+          <div className="flex flex-col gap-5">
+            <Card title="Payments">
+              {inv.payments.length === 0 ? (
+                <p className="text-[14px] text-[var(--muted)]">
+                  No payments yet.
+                </p>
+              ) : (
+                <div className="-my-3">
+                  {inv.payments.map((p) => (
+                    <PaymentRow key={p.id} p={p} />
+                  ))}
+                </div>
+              )}
+            </Card>
+
+            <Card title="Activity">
+              {inv.invoiceEvents.length === 0 ? (
+                <p className="text-[14px] text-[var(--muted)]">
+                  No activity yet.
+                </p>
+              ) : (
+                <ol className="border-l border-[var(--line-2)] pl-4 flex flex-col gap-3">
+                  {inv.invoiceEvents.map((e) => (
+                    <li key={e.id} className="text-[14px] leading-snug">
+                      <span className="capitalize font-[560] text-[var(--ink)]">
+                        {e.type.replace(/_/g, " ")}
                       </span>
-                    ) : null}
-                    <div className="mt-0.5 text-[13px] text-[var(--muted)]">
-                      {fmtDate(e.createdAt)}
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </Card>
+                      {e.actorName ? (
+                        <span className="text-[var(--ink-2)]">
+                          , {e.actorName}
+                        </span>
+                      ) : null}
+                      <div className="mt-0.5 text-[13px] text-[var(--muted)]">
+                        {fmtDate(e.createdAt)}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </Card>
+          </div>
         </div>
       </div>
 

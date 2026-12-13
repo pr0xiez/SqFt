@@ -204,7 +204,7 @@ with the file that owns it.
   orange text), one 6px radius (`--r`). Tokens, the `type-*` utilities and the
   `field`/`seg`/`card` classes live in `app/globals.css`; the rules and the
   shared primitives (`PageHeader`, `Card`, `Stat`, `StatusBadge`, `TapeMeter`,
-  `ListToolbar`, `table.ts`, …) are documented in **`docs/design-system.md`** —
+  `ListToolbar`, `ListTable`, …) are documented in **`docs/design-system.md`** —
   read it before building UI. It also links the **design canvas**, where
   screens are reviewed and edited outside the app. Icons are Phosphor via `components/ui/icons.ts`
   (deep SSR imports; no hand-drawn SVGs or text-glyph icons). Theme follows the
@@ -234,6 +234,11 @@ with the file that owns it.
 
 ## Gotchas
 
+- **Size grids to their container, not the window.** The open sidebar takes 236px
+  that `md:`/`lg:` can't see, so columns collide. Lists of records use
+  `ListTable`; other grids use `@container` (see *Width* in
+  `docs/design-system.md`). A Vitest guard and `narrow-layout.spec.ts` enforce it;
+  add new pages to that spec.
 - **Never squash migrations.** Vercel runs `prisma migrate deploy` at deploy;
   squashing breaks the deploy (and E2E). Add new migrations on top.
 - `ADD COLUMN NOT NULL` passes on an empty dev DB but **fails the populated

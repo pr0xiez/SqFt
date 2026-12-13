@@ -3,16 +3,9 @@
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { CardLink } from "@/components/ui/CardLink";
+import { type ListColumn, ListTable } from "@/components/ui/ListTable";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import {
-  CELL,
-  CELL_FIGURE,
-  CELL_PRIMARY,
-  CELL_SUB,
-  TABLE_HEAD,
-  TABLE_HEAD_CELL,
-  TABLE_ROW,
-} from "@/components/ui/table";
+import { CELL_FIGURE, CELL_PRIMARY, CELL_SUB } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import type { SiteMeasure } from "@/lib/hooks/useSiteMeasures";
 
@@ -33,8 +26,83 @@ function getLatestEstimate(est: SiteMeasure) {
   );
 }
 
-const GRID_COLS =
-  "grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[88px_minmax(0,1fr)_minmax(0,220px)_96px]";
+function LatestEstimate({ siteMeasure }: { siteMeasure: SiteMeasure }) {
+  const latest = getLatestEstimate(siteMeasure);
+  return latest ? (
+    <StatusBadge status={latest.status} />
+  ) : (
+    <span className="text-[13.5px] text-[var(--muted)]">No estimate yet</span>
+  );
+}
+
+const COLUMNS: ListColumn<SiteMeasure>[] = [
+  {
+    id: "number",
+    header: "#",
+    width: 88,
+    cell: (sm) => (
+      <span className={cn(CELL_FIGURE, "font-[600] text-[var(--ink-2)]")}>
+        #{sm.siteMeasureNumber ?? sm.id}
+      </span>
+    ),
+  },
+  {
+    id: "customer",
+    header: "Customer",
+    width: 150,
+    grow: true,
+    cell: (sm) => (
+      <>
+        <div className={cn(CELL_PRIMARY, "truncate")}>
+          {sm.location?.customer?.name ?? "-"}
+        </div>
+        {sm.location?.address && (
+          <div className={CELL_SUB}>{sm.location.address.split(",")[0]}</div>
+        )}
+      </>
+    ),
+  },
+  {
+    id: "estimate",
+    header: "Latest estimate",
+    width: 220,
+    cell: (sm) => {
+      const versions = sm.estimates?.length ?? 0;
+      return (
+        <div className="flex items-center gap-2">
+          <LatestEstimate siteMeasure={sm} />
+          {versions > 1 && (
+            <span className="text-[13px] text-[var(--muted)] whitespace-nowrap">
+              {versions} versions
+            </span>
+          )}
+        </div>
+      );
+    },
+  },
+  {
+    id: "age",
+    header: "Age",
+    width: 96,
+    align: "right",
+    keepWhenFolded: true,
+    cell: (sm) => {
+      const age = formatAge(sm.createdAt);
+      return (
+        <span
+          className={cn(
+            "text-[13.5px] whitespace-nowrap",
+            age.overdue
+              ? "text-[var(--accent-ink)] font-[560]"
+              : "text-[var(--muted)]"
+          )}
+        >
+          {age.label}
+        </span>
+      );
+    },
+  },
+];
 
 interface Props {
   siteMeasures: SiteMeasure[];
@@ -50,97 +118,21 @@ export function SiteMeasuresTable({ siteMeasures }: Props) {
       sub="The last 8 created"
       action={<CardLink href="/site-measures">View all</CardLink>}
     >
-      <div className={cn(TABLE_HEAD, GRID_COLS, "border-t")}>
-        <div className={TABLE_HEAD_CELL}>#</div>
-        <div className={TABLE_HEAD_CELL}>Customer</div>
-        <div className={TABLE_HEAD_CELL}>Latest estimate</div>
-        <div className={cn(TABLE_HEAD_CELL, "text-right")}>Age</div>
-      </div>
-      {siteMeasures.length === 0 ? (
-        <p className="px-5 md:px-6 py-6 border-t border-[var(--line)] md:border-t-0 text-[14px] text-[var(--muted)]">
-          No site measures yet.
-        </p>
-      ) : (
-        <div className="border-t border-[var(--line)] md:border-t-0">
-          {siteMeasures.map((est) => {
-            const latestEstimate = getLatestEstimate(est);
-            const age = formatAge(est.createdAt);
-            const estimateVersions = est.estimates?.length ?? 0;
-
-            return (
-              <button
-                key={est.id}
-                type="button"
-                onClick={() => router.push(`/site-measures/${est.id}`)}
-                className={cn(TABLE_ROW, GRID_COLS, "py-3")}
-              >
-                <div className={cn(CELL, "hidden md:block")}>
-                  <span
-                    className={cn(
-                      CELL_FIGURE,
-                      "font-[600] text-[var(--ink-2)]"
-                    )}
-                  >
-                    #{est.siteMeasureNumber ?? est.id}
-                  </span>
-                </div>
-                <div className={cn(CELL, "min-w-0")}>
-                  <div className={cn(CELL_PRIMARY, "truncate")}>
-                    {est.location?.customer?.name ?? "-"}
-                  </div>
-                  {est.location?.address && (
-                    <div className={CELL_SUB}>
-                      {est.location.address.split(",")[0]}
-                    </div>
-                  )}
-                  {/* phones: estimate status folds under the name */}
-                  <div className="md:hidden mt-1.5">
-                    {latestEstimate ? (
-                      <StatusBadge status={latestEstimate.status} />
-                    ) : (
-                      <span className="text-[13px] text-[var(--muted)]">
-                        No estimate yet
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div
-                  className={cn(
-                    CELL,
-                    "hidden md:flex items-center gap-2 min-w-0"
-                  )}
-                >
-                  {latestEstimate ? (
-                    <>
-                      <StatusBadge status={latestEstimate.status} />
-                      {estimateVersions > 1 && (
-                        <span className="text-[13px] text-[var(--muted)] whitespace-nowrap">
-                          {estimateVersions} versions
-                        </span>
-                      )}
-                    </>
-                  ) : (
-                    <span className="text-[13.5px] text-[var(--muted)]">
-                      No estimate yet
-                    </span>
-                  )}
-                </div>
-                <div
-                  className={cn(
-                    CELL,
-                    "text-right text-[13.5px] whitespace-nowrap self-start md:self-center",
-                    age.overdue
-                      ? "text-[var(--accent-ink)] font-[560]"
-                      : "text-[var(--muted)]"
-                  )}
-                >
-                  {age.label}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
+      <ListTable
+        embedded
+        columns={COLUMNS}
+        rows={siteMeasures}
+        rowKey={(sm) => sm.id}
+        onRowClick={(sm) => router.push(`/site-measures/${sm.id}`)}
+        foldedMeta={(sm) => <LatestEstimate siteMeasure={sm} />}
+        placeholder={
+          siteMeasures.length === 0 ? (
+            <p className="px-5 md:px-6 py-6 text-[14px] text-[var(--muted)]">
+              No site measures yet.
+            </p>
+          ) : undefined
+        }
+      />
     </Card>
   );
 }

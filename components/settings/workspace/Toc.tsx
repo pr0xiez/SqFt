@@ -50,7 +50,7 @@ export function Toc() {
 
   return (
     <aside
-      className="sticky top-8 self-start h-max hidden md:block"
+      className="sticky top-8 self-start h-max hidden @[640px]:block"
       aria-label="Settings sections"
     >
       <div className="type-label pb-2.5 mb-2 border-b border-[var(--line)]">

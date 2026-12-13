@@ -37,84 +37,86 @@ export function Pagination({
   if (total === 0) return null;
 
   return (
-    <div
-      className={cn(
-        "border-t border-[var(--line)]",
-        "px-4 py-3 grid gap-x-5 gap-y-3",
-        "grid-cols-1 md:grid-cols-[auto_1fr_auto]",
-        "items-center",
-        className
-      )}
-    >
-      {/* LEFT: rows per page */}
-      <div className="flex items-center gap-2.5">
-        <span className="text-[13px] font-[500] text-[var(--muted)]">Rows</span>
-        <div className="seg p-[2px] [&>*]:min-h-[26px] [&>*]:px-2.5">
-          {perPageOptions.map((n) => {
-            const active = n === perPage;
-            return (
-              <button
-                key={n}
-                type="button"
-                onClick={() => {
-                  if (!onPerPageChange || active) return;
-                  onPerPageChange(n);
-                }}
-                disabled={!onPerPageChange}
-                aria-pressed={active}
-                className="type-figure text-[12.5px] disabled:cursor-not-allowed"
-              >
-                {n}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* CENTER: tape-measure ruler */}
-      <div className="flex flex-col gap-1.5 min-w-0">
-        <div className="flex items-center justify-between gap-3 text-[13px] text-[var(--muted)]">
-          <span>
-            <span className="type-figure text-[var(--ink)] font-[600]">
-              {startIdx.toLocaleString()}-{endIdx.toLocaleString()}
-            </span>{" "}
-            of <span className="type-figure">{total.toLocaleString()}</span>{" "}
-            {noun}
-            {total === 1 ? "" : "s"}
+    <div className={cn("@container border-t border-[var(--line)]", className)}>
+      <div
+        className={cn(
+          "px-4 py-3 grid gap-x-5 gap-y-3",
+          "grid-cols-1 @[560px]:grid-cols-[auto_1fr_auto]",
+          "items-center"
+        )}
+      >
+        {/* LEFT: rows per page */}
+        <div className="flex items-center gap-2.5">
+          <span className="text-[13px] font-[500] text-[var(--muted)]">
+            Rows
           </span>
-          <span className="hidden sm:inline">
-            {pageCount} {pageCount === 1 ? "page" : "pages"}
-          </span>
+          <div className="seg p-[2px] [&>*]:min-h-[26px] [&>*]:px-2.5">
+            {perPageOptions.map((n) => {
+              const active = n === perPage;
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  onClick={() => {
+                    if (!onPerPageChange || active) return;
+                    onPerPageChange(n);
+                  }}
+                  disabled={!onPerPageChange}
+                  aria-pressed={active}
+                  className="type-figure text-[12.5px] disabled:cursor-not-allowed"
+                >
+                  {n}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <TapeMeasure
-          page={safePage}
-          pageCount={pageCount}
-          onPageChange={onPageChange}
-          startIdx={startIdx}
-          endIdx={endIdx}
-          perPage={perPage}
-          total={total}
-          noun={noun}
-        />
-      </div>
 
-      {/* RIGHT: prev / page / next */}
-      <div className="flex items-center gap-2 justify-self-end">
-        <NavButton
-          direction="prev"
-          disabled={safePage <= 1}
-          onClick={() => onPageChange(safePage - 1)}
-        />
-        <div className="type-figure text-[13px] text-[var(--ink)] min-w-[64px] text-center">
-          <span className="font-[600]">{safePage}</span>
-          <span className="text-[var(--muted)] mx-1">/</span>
-          <span className="text-[var(--muted)]">{pageCount}</span>
+        {/* CENTER: tape-measure ruler */}
+        <div className="flex flex-col gap-1.5 min-w-0">
+          <div className="flex items-center justify-between gap-3 text-[13px] text-[var(--muted)]">
+            <span>
+              <span className="type-figure text-[var(--ink)] font-[600]">
+                {startIdx.toLocaleString()}-{endIdx.toLocaleString()}
+              </span>{" "}
+              of <span className="type-figure">{total.toLocaleString()}</span>{" "}
+              {noun}
+              {total === 1 ? "" : "s"}
+            </span>
+            <span className="hidden sm:inline">
+              {pageCount} {pageCount === 1 ? "page" : "pages"}
+            </span>
+          </div>
+          <TapeMeasure
+            page={safePage}
+            pageCount={pageCount}
+            onPageChange={onPageChange}
+            startIdx={startIdx}
+            endIdx={endIdx}
+            perPage={perPage}
+            total={total}
+            noun={noun}
+          />
         </div>
-        <NavButton
-          direction="next"
-          disabled={safePage >= pageCount}
-          onClick={() => onPageChange(safePage + 1)}
-        />
+
+        {/* RIGHT: prev / page / next */}
+        <div className="flex items-center gap-2 justify-self-end">
+          <NavButton
+            direction="prev"
+            disabled={safePage <= 1}
+            onClick={() => onPageChange(safePage - 1)}
+          />
+          <div className="type-figure text-[13px] text-[var(--ink)] min-w-[64px] text-center">
+            <span className="font-[600]">{safePage}</span>
+            <span className="text-[var(--muted)] mx-1">/</span>
+            <span className="text-[var(--muted)]">{pageCount}</span>
+          </div>
+          <NavButton
+            direction="next"
+            disabled={safePage >= pageCount}
+            onClick={() => onPageChange(safePage + 1)}
+          />
+        </div>
       </div>
     </div>
   );

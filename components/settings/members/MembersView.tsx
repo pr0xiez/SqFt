@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 import { PageHeader } from "@/components/ui/PageHeader";
-import {
-  TABLE_HEAD,
-  TABLE_HEAD_CELL,
-  TABLE_SHELL,
-} from "@/components/ui/table";
+import { TABLE_HEAD_CELL, TABLE_SHELL } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { AddMemberForm } from "./AddMemberForm";
 import { MEMBER_GRID, MemberRow } from "./MemberRow";
@@ -14,7 +10,12 @@ import type { MemberRow as Row } from "./types";
 
 function MemberTableHead() {
   return (
-    <div className={cn(TABLE_HEAD, MEMBER_GRID)}>
+    <div
+      className={cn(
+        "hidden @[620px]:grid border-b border-[var(--line)]",
+        MEMBER_GRID
+      )}
+    >
       <div className={TABLE_HEAD_CELL}>Member</div>
       <div className={TABLE_HEAD_CELL}>Email</div>
       <div className={TABLE_HEAD_CELL}>Role</div>
@@ -54,7 +55,7 @@ export function MembersView({
         meta="Who can see and do what. Anyone here can be assigned to jobs."
       />
 
-      <div className={cn(TABLE_SHELL, "mb-4")}>
+      <div className={cn(TABLE_SHELL, "@container mb-4")}>
         <MemberTableHead />
         {active.map((row) => (
           <MemberRow
@@ -76,7 +77,7 @@ export function MembersView({
               ({archived.length})
             </span>
           </h2>
-          <div className={TABLE_SHELL}>
+          <div className={cn(TABLE_SHELL, "@container")}>
             {archived.map((row) => (
               <MemberRow
                 key={row.id}

@@ -32,7 +32,7 @@ export function IdentitySection({ form, onChange }: Props) {
       </FieldRow>
 
       <FieldRow label="Timezone & locale">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 @[560px]:grid-cols-2 gap-2.5">
           <SelWrap>
             <select
               aria-label="Timezone"

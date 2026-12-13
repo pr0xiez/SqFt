@@ -38,7 +38,7 @@ export function AdminMemberRow({
   }
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_140px_auto] items-center gap-x-4 gap-y-2.5 px-5 md:px-6 py-3.5 border-t border-[var(--line)]">
+    <div className="grid grid-cols-1 @[680px]:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_140px_auto] items-center gap-x-4 gap-y-2.5 px-5 md:px-6 py-3.5 border-t border-[var(--line)]">
       <div className="flex items-center gap-3 min-w-0">
         <CrewAvatar name={row.name || row.email} />
         <div className="min-w-0 flex-1">
@@ -80,7 +80,7 @@ export function AdminMemberRow({
         </select>
         {error && <div className="field-error">{error}</div>}
       </div>
-      <div className="md:text-right">
+      <div className="@[680px]:text-right">
         <Button
           type="button"
           size="sm"

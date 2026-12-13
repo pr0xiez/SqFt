@@ -75,30 +75,29 @@ export function CustomerStatStrip({
   ];
 
   return (
-    <div
-      data-testid="customer-stats"
-      className="card grid grid-cols-2 lg:grid-cols-4 overflow-hidden mb-6"
-    >
-      {cells.map((cell, i) => (
-        <div
-          key={cell.label}
-          className={cn(
-            "px-5 py-5 md:px-6 border-[var(--line)]",
-            // hairlines between cells: 2 columns on phones, 4 from lg up
-            i % 2 === 0 && "border-r",
-            i === 1 && "lg:border-r",
-            i >= 2 && "border-t lg:border-t-0"
-          )}
-        >
-          <Stat
-            label={cell.label}
-            value={cell.value}
-            size="md"
-            valueClassName={cell.tone}
-            sub={cell.sub}
-          />
-        </div>
-      ))}
+    <div data-testid="customer-stats" className="@container mb-6">
+      <div className="card grid grid-cols-2 @[680px]:grid-cols-4 overflow-hidden">
+        {cells.map((cell, i) => (
+          <div
+            key={cell.label}
+            className={cn(
+              "px-5 py-5 md:px-6 border-[var(--line)]",
+              // hairlines between cells: 2 columns on phones, 4 when there's room
+              i % 2 === 0 && "border-r",
+              i === 1 && "@[680px]:border-r",
+              i >= 2 && "border-t @[680px]:border-t-0"
+            )}
+          >
+            <Stat
+              label={cell.label}
+              value={cell.value}
+              size="md"
+              valueClassName={cell.tone}
+              sub={cell.sub}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
