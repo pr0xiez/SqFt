@@ -206,7 +206,8 @@ with the file that owns it.
   shared primitives (`PageHeader`, `Card`, `Stat`, `StatusBadge`, `TapeMeter`,
   `ListToolbar`, `ListTable`, …) are documented in **`docs/design-system.md`** —
   read it before building UI. It also links the **design canvas**, where
-  screens are reviewed and edited outside the app. Icons are Phosphor via `components/ui/icons.ts`
+  screens are reviewed and edited outside the app; refresh it with
+  `.claude/skills/design-canvas/SKILL.md`. Icons are Phosphor via `components/ui/icons.ts`
   (deep SSR imports; no hand-drawn SVGs or text-glyph icons). Theme follows the
   OS unless `ThemeToggle` stored a choice (`<html data-theme>`).
 - `prisma/` — schema, migrations, `seed.ts`. Design docs and plans live in

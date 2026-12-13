@@ -19,8 +19,13 @@ Screens are reviewed and edited outside the app in two private Claude artifacts:
   the real `components/ui` components, rendered live.
 
 The code stays the source of truth. Approved proposals are built here through a
-PR, and the artifacts are refreshed by hand after the UI or tokens change. The
-boards use the app's own Tailwind classes, so markup maps back directly.
+PR, and the artifacts are refreshed after the UI or tokens change. The boards use
+the app's own Tailwind classes, so markup maps back directly.
+
+The owner edits both by hand, so **read the live files and comments before
+changing anything**, and ask before replacing an edit. How to refresh them, with
+the capture script and sample data, is in
+[`.claude/skills/design-canvas/SKILL.md`](../.claude/skills/design-canvas/SKILL.md).
 
 ## Tokens
 
