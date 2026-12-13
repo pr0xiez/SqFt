@@ -249,7 +249,7 @@ export function EstimateListView() {
                   className={cn(TABLE_ROW, "grid-cols-1", GRID_COLS)}
                 >
                   <div className={cn(CELL, "hidden md:block", rowPad)}>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-col items-start gap-1">
                       <span
                         className={cn(
                           CELL_FIGURE,

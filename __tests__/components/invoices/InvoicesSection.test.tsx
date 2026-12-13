@@ -55,7 +55,7 @@ describe("InvoicesSection", () => {
     );
     await waitFor(() => expect(screen.getByText("7465")).toBeDefined());
     // Invoiced 4000, unbilled 6000 from estimateTotal 10000
-    expect(screen.getByText(/\$6000/)).toBeDefined();
+    expect(screen.getByText(/\$6,000/)).toBeDefined();
     expect(screen.getByText("Deposit")).toBeDefined();
   });
 

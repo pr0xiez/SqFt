@@ -78,11 +78,11 @@ describe("InvoiceDetail", () => {
     render(wrap(<InvoiceDetail invoiceId={9} estimateId={3} />));
     await waitFor(() => expect(screen.getByText("Balance due")).toBeDefined());
     const balanceRow = screen.getByText("Balance due").parentElement;
-    expect(balanceRow?.textContent).toContain("$2500.00");
-    expect(balanceRow?.textContent).not.toContain("$5000.00");
+    expect(balanceRow?.textContent).toContain("$2,500.00");
+    expect(balanceRow?.textContent).not.toContain("$5,000.00");
     // The full amount stays visible as the invoice total.
     const totalRow = screen.getByText("Invoice total").parentElement;
-    expect(totalRow?.textContent).toContain("$5000.00");
+    expect(totalRow?.textContent).toContain("$5,000.00");
   });
 
   // Regression coverage for #319 (CWE-201/522): the invoice detail payload

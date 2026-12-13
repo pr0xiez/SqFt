@@ -54,8 +54,8 @@ const card = {
   margin: "16px 0",
 };
 const button = {
-  backgroundColor: "#c0341a",
-  color: "#ffffff",
+  backgroundColor: "#e5531a", // --accent
+  color: "#151514", // --on-accent
   padding: "14px 24px",
   borderRadius: "6px",
   fontSize: "14px",

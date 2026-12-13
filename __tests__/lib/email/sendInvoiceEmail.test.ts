@@ -40,7 +40,8 @@ describe("sendInvoiceEmail", () => {
     // since `payUrl` is null).
     const call = vi.mocked(sendEmail).mock.calls[0][0];
     const html = await render(call.react);
-    expect(html).toContain("$7403.50");
+    expect(html).toContain("$7,403.50");
+    expect(html).toContain("background-color:#e5531a");
     expect(html).toContain("Alex");
     expect(html).toContain("All About Hardwood");
     expect(html).toContain('href="https://app.sqft.dev/invoice-review/tok"');
