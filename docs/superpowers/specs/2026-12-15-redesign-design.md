@@ -1,0 +1,77 @@
+# Redesign: marketing site and app
+
+Status: approved scope, 2026-12-15. **Direction chosen: Studio.** System in
+progress: [Studio system](2026-12-15-studio-system.md).
+
+## Why
+
+The October restyle (PRs #341, #342) gave the **Marketing site** and the **App**
+one look, but the owner wants a new visual direction, and both have drifted:
+
+- Tokens differ between `www/styles.css` and `app/globals.css` (dark
+  `surface-2`, `--scrim` format, body size 17px vs 15px, dark-mode mechanism).
+- The App breaks its own design rules: 351 arbitrary `text-[Npx]` sizes in 99
+  files (worst: `InvoiceDetail`, `PublicInvoiceView`), three hand-rolled tables,
+  `/customers/[id]` without `PageHeader`.
+- Accessibility gaps: no skip link in the App, `NavDrawer` stays tabbable when
+  closed and has no focus management, tap targets under 44px, the Marketing
+  site's light-mode primary-button hover fails contrast and its "Sign in" link
+  is ~23px tall.
+
+## Decisions
+
+1. **Full visual redesign.** Only the name SqFt is fixed. Logo, palette, type
+   and the tape-measure motif may all go.
+2. **Visuals and layout only.** Flows, navigation destinations, features and
+   Marketing site copy stay as they are. Usability problems found along the way
+   go on a follow-up list (below), not into this change.
+3. **Phone first, native-ready.** Native iOS and Android apps come next and
+   will be built on this design. Every screen is designed at phone width
+   first, and nothing may rely on what a native app can't do (hover-only
+   affordances, fixed-width tables). Field screens get the most design
+   attention: My Schedule, site measure, estimate builder, estimate send, the
+   customer and job pages. Admin-only screens must work on a phone but get
+   less attention.
+4. **One identity, two implementations.** The Marketing site and the App share
+   logo, palette and type, but not a token file. The Marketing site may be more
+   expressive.
+5. **Customer-facing pages carry the contractor's brand.** The estimate review
+   page, invoice review page and customer emails lead with the contractor's
+   name in their accent colour (`Organization.brandColor`, set today but
+   unused there), with a reserved logo slot and a small "powered by SqFt" mark.
+   The design defines how any accent colour is made safe for contrast in light
+   and dark. Logo upload is a separate feature, after the redesign.
+6. **Light and dark both stay**, light is the primary target.
+7. **Marketing site stays early access.** No signup or pricing; it ships first,
+   on its own.
+8. **The App ships at once**, on one branch, reviewed on the canvas and a
+   preview deployment, merged when lint, typecheck, unit and E2E pass.
+
+## Process
+
+1. **Directions.** Three contrasting directions on the canvas `Proposals`
+   page, each with a wordmark, app icon and favicon, shown on the same four
+   screens:
+   - Marketing site hero (phone and desktop)
+   - My Schedule (phone)
+   - Estimate builder (phone)
+   - Customer estimate review page (phone)
+
+   Starting range: **Field** (rugged, high contrast, sun-readable, big
+   targets), **Workshop** (warm, crafted, trade-catalogue material), **Studio**
+   (calm, premium, restrained). The owner picks one or mixes.
+   **Chosen: Studio** (2026-12-15), unmixed.
+2. **System.** The chosen direction becomes tokens, type, components and rules:
+   written in [the Studio system spec](2026-12-15-studio-system.md) and drawn
+   as boards on the canvas `Proposals` page. The Design System artifact renders
+   the real `components/ui` code, so it is refreshed from the code once the App
+   is built, and the spec then replaces `docs/design-system.md`.
+3. **Screens.** Every App screen and the Marketing site redesigned on the
+   canvas.
+4. **Build.** Marketing site PR first; then the App on one branch.
+
+## Usability follow-ups
+
+Found during the redesign, deliberately not fixed in it:
+
+- (none yet)
