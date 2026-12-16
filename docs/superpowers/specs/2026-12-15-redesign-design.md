@@ -69,7 +69,8 @@ one look, but the owner wants a new visual direction, and both have drifted:
 3. **Screens.** Every App screen and the Marketing site redesigned on the
    canvas. **Drawn** (2026-12-16): 44 boards on the canvas `Studio screens`
    page, phone beside desktop, open sheets and dialogs below each screen.
-4. **Build.** Marketing site PR first; then the App on one branch.
+4. **Build.** Marketing site PR first (branch `redesign/marketing-site`); then
+   the App on one branch.
 
 ## Usability follow-ups
 
