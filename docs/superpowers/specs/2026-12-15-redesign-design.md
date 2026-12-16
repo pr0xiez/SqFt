@@ -67,11 +67,52 @@ one look, but the owner wants a new visual direction, and both have drifted:
    the real `components/ui` code, so it is refreshed from the code once the App
    is built, and the spec then replaces `docs/design-system.md`.
 3. **Screens.** Every App screen and the Marketing site redesigned on the
-   canvas.
+   canvas. **Drawn** (2026-12-16): 44 boards on the canvas `Studio screens`
+   page, phone beside desktop, open sheets and dialogs below each screen.
 4. **Build.** Marketing site PR first; then the App on one branch.
 
 ## Usability follow-ups
 
 Found during the redesign, deliberately not fixed in it:
 
-- (none yet)
+- **Schedule:** on `/schedule` the tab bar highlights More, because the
+  Schedule shortcut points at `/my-schedule`. The "My" scope shows only the
+  crew member's own events. Phone grid chips truncate to one line.
+- **Site measures:** room name and note save on every keystroke, each with a
+  "Saved" toast. Room "Remove" deletes with no confirmation. After entry the
+  L and W fields have no label. The list has no status column and no create
+  action. `CustomerPickerPanel` is not rendered anywhere. Room perimeter is
+  computed but never shown.
+- **Estimate builder:** the message placeholder says "Hi Janet". Every line
+  shows a template picker and description even when unused. No saving state.
+  `ReviseButton` reports errors with `alert()`. Remove sits next to Subtotal.
+- **Customers:** no sort on phone. The desktop "Est." column counts site
+  measures. New customer Save is disabled with no hint why. Contact fields
+  save on blur with no visible save.
+- **Dashboard:** "Booked this month" says "vs last week" but compares with last
+  month. Win rate shows no period. The revenue goal is hard-coded at $65,000.
+  Future weeks read "$0 to go".
+- **Invoices:** a mistaken payment can't be undone or voided. Paid rows read
+  "$0.00 due". Dates are "Dec 14, 2026" in the list and "12/22/2026" on the
+  invoice. Overdue replaces Sent in the badge. Activity labels are raw event
+  types. Record payment defaults to "check". Dialogs have no close button.
+- **Customer-facing:** greetings use the stored "Last, F." name ("Hi Delgado,
+  M."). The invoice page uses numeric dates. The invoice email prints
+  "INVOICE #1044". `CustomerEstimateEmail` has an em dash in its preview text.
+- **Settings and admin:** workspace edits are lost on in-app navigation. Role
+  changes and archive apply with no confirm or undo. Temporary passwords are
+  typed in plain-text fields. Template delete uses `confirm()`. Org status
+  shows raw values (`past_due`). Quick invoice rows show raw lowercase status.
+- **Sign-in and Marketing site:** sign-in has no "Forgot password" and no
+  hint that accounts are invite-only; its error uses the accent wash. The
+  Marketing site's contact form only opens the email app.
+
+## Decisions made while drawing
+
+- Event types (Job, Visit, Other) get an icon and a word, not only a colour
+  stripe.
+- `NavDrawer` becomes a bottom sheet on phones (it is a left panel today).
+- Customer emails take the contractor's colour (they hard-code SqFt orange
+  today), per decision 5.
+- Green, amber and red mean status only; room-link and waste chips are
+  neutral.
