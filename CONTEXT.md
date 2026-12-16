@@ -19,6 +19,24 @@ taken at a location. An **Estimate** is a priced, customer-facing document
 built from a site measure; a site measure can spawn several estimates (e.g. a
 revision after a decline).
 
+## Product Surfaces
+
+**Marketing site**: the public, static page that sells SqFt to contractors
+(`www/`, served at sqft.dev). Not part of the **App**.
+_Avoid_: site, website, landing page.
+
+**App**: the signed-in product contractors and their crews use, plus its
+token-authed customer review pages (app.sqft.dev).
+_Avoid_: web app (unless contrasting with a mobile app), dashboard, portal.
+
+**Customer-facing page**: an **App** page or email the **Customer** sees
+without signing in: the estimate review page, the invoice review page and
+the customer emails. It carries the contractor's brand, not SqFt's.
+_Avoid_: homeowner page, public page (when brand matters).
+
+A bare "site" always means a customer's physical job site (**Location**), never
+the **Marketing site**.
+
 ## People
 
 There is one notion of "a person": a **User** (`lib/repositories/userRepo.ts`).

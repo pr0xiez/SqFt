@@ -197,7 +197,9 @@ with the file that owns it.
   `lib/utils.ts` — `fmtDollar` and friends.
 - `components/` — UI grouped by domain (`estimates`, `invoices`,
   `siteMeasures`, …) plus shared `components/ui/` (`Modal`, `Button`, `Toast`).
-- **Design system** — the app shares the marketing site's (`www/`) language:
+- **Design system** — the app's current language (the marketing site, `www/`,
+  has already moved to the Studio redesign, see
+  `docs/superpowers/specs/2026-12-15-studio-system.md`; the app follows):
   Archivo (variable, wide display via `font-stretch`) + JetBrains Mono for
   figures only, neutral `--bg`/`--surface`/`--ink` tokens, one safety-orange
   accent (`--accent` fills with dark `--on-accent` text; `--accent-ink` for

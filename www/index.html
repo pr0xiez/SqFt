@@ -6,8 +6,8 @@
 <title>SqFt | Quote-to-paid software for flooring contractors</title>
 <meta name="description" content="SqFt is quote-to-paid software for flooring contractors. Measure the rooms, price the job, get it approved and bill it, all in one place." />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f2ef" />
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121211" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F7F5" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1012" />
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="canonical" href="https://sqft.dev/" />
 <meta property="og:type" content="website" />
@@ -16,9 +16,7 @@
 <meta property="og:description" content="Measure the rooms, price the job, get it approved and bill it, all in one place." />
 <meta property="og:image" content="https://sqft.dev/images/og.jpg" />
 <meta name="twitter:card" content="summary_large_image" />
-<link rel="preload" href="/fonts/archivo-latin-wdth.woff2" as="font" type="font/woff2" crossorigin />
-<link rel="preload" as="image" media="(max-width: 1023px)" imagesrcset="/images/hero-wide-800.jpg 800w, /images/hero-wide-1200.jpg 1200w" imagesizes="calc(100vw - 40px)" />
-<link rel="preload" as="image" media="(min-width: 1024px)" imagesrcset="/images/hero-900.jpg 900w, /images/hero-1600.jpg 1600w" imagesizes="38vw" />
+<link rel="preload" href="/fonts/geist-variable.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href="/styles.css" />
 <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -29,6 +27,8 @@
   <symbol id="i-arrow" viewBox="0 0 256 256"><path fill="currentColor" d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"/></symbol>
   <symbol id="i-calendar" viewBox="0 0 256 256"><path fill="currentColor" d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-38.34-85.66a8,8,0,0,1,0,11.32l-48,48a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L116,164.69l42.34-42.35A8,8,0,0,1,169.66,122.34Z"/></symbol>
   <symbol id="i-users" viewBox="0 0 256 256"><path fill="currentColor" d="M244.8,150.4a8,8,0,0,1-11.2-1.6A51.6,51.6,0,0,0,192,128a8,8,0,0,1-7.37-4.89,8,8,0,0,1,0-6.22A8,8,0,0,1,192,112a24,24,0,1,0-23.24-30,8,8,0,1,1-15.5-4A40,40,0,1,1,219,117.51a67.94,67.94,0,0,1,27.43,21.68A8,8,0,0,1,244.8,150.4ZM190.92,212a8,8,0,1,1-13.84,8,57,57,0,0,0-98.16,0,8,8,0,1,1-13.84-8,72.06,72.06,0,0,1,33.74-29.92,48,48,0,1,1,58.36,0A72.06,72.06,0,0,1,190.92,212ZM128,176a32,32,0,1,0-32-32A32,32,0,0,0,128,176ZM72,120a8,8,0,0,0-8-8A24,24,0,1,1,87.24,82a8,8,0,1,0,15.5-4A40,40,0,1,0,37,117.51,67.94,67.94,0,0,0,9.6,139.19a8,8,0,1,0,12.8,9.61A51.6,51.6,0,0,1,64,128,8,8,0,0,0,72,120Z"/></symbol>
+  <symbol id="i-check" viewBox="0 0 256 256"><path fill="currentColor" d="M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 20 20"><rect x="1" y="1" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M1 8V5a4 4 0 0 1 4-4h3v7z" fill="currentColor"/></symbol>
   <symbol id="i-receipt" viewBox="0 0 256 256"><path fill="currentColor" d="M72,104a8,8,0,0,1,8-8h96a8,8,0,0,1,0,16H80A8,8,0,0,1,72,104Zm8,40h96a8,8,0,0,0,0-16H80a8,8,0,0,0,0,16ZM232,56V208a8,8,0,0,1-11.58,7.15L192,200.94l-28.42,14.21a8,8,0,0,1-7.16,0L128,200.94,99.58,215.15a8,8,0,0,1-7.16,0L64,200.94,35.58,215.15A8,8,0,0,1,24,208V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Zm-16,0H40V195.06l20.42-10.22a8,8,0,0,1,7.16,0L96,199.06l28.42-14.22a8,8,0,0,1,7.16,0L160,199.06l28.42-14.22a8,8,0,0,1,7.16,0L216,195.06Z"/></symbol>
 </svg>
 
@@ -37,13 +37,13 @@
 <div class="nav-sentinel" aria-hidden="true"></div>
 <header class="nav">
   <div class="shell nav-inner">
-    <a class="brand" href="/" aria-label="SqFt home"><span class="brand-mark" aria-hidden="true"></span>SqFt</a>
+    <a class="brand" href="/" aria-label="SqFt home"><svg class="brand-mark" aria-hidden="true"><use href="#i-mark" /></svg>sqft</a>
     <nav class="nav-links" aria-label="Primary">
       <a class="nav-link nav-link-section" href="#how">How it works</a>
       <a class="nav-link nav-link-section" href="#toolkit">Toolkit</a>
       <a class="nav-link" href="https://app.sqft.dev/login">Sign in</a>
     </nav>
-    <a class="btn btn-primary btn-sm" href="#leads">Get in touch</a>
+    <a class="btn btn-ink btn-sm" href="#leads">Get in touch</a>
   </div>
 </header>
 
@@ -60,36 +60,41 @@
         <p class="hero-sub">Software for flooring contractors. Measure the rooms, price the job, get it approved and bill it, all in one place.</p>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="#leads">Get in touch <svg class="icon" aria-hidden="true"><use href="#i-arrow" /></svg></a>
-          <a class="btn btn-ghost" href="#how">See how it works</a>
+          <a class="btn btn-default" href="#how">See how it works</a>
         </div>
       </div>
-      <figure class="hero-media">
-        <picture>
-          <source
-            media="(max-width: 1023px)"
-            srcset="/images/hero-wide-800.jpg 800w, /images/hero-wide-1200.jpg 1200w"
-            sizes="calc(100vw - 40px)"
-            width="1200" height="800" />
-          <img
-            src="/images/hero-1600.jpg"
-            srcset="/images/hero-900.jpg 900w, /images/hero-1600.jpg 1600w"
-            sizes="38vw"
-            width="1600" height="2000"
-            alt="A contractor marking a board with a pencil and a tape measure."
-            fetchpriority="high" />
-        </picture>
+      <figure class="hero-plan" aria-hidden="true">
+        <div class="plan-draw">
+          <svg class="plan-lines" viewBox="0 0 440 350" preserveAspectRatio="none">
+            <path d="M20 10H420M20 5V15M420 5V15" />
+            <rect x="20" y="30" width="400" height="300" />
+            <path d="M240 30V205M240 245V330M240 170H420" />
+          </svg>
+          <span class="plan-tag" style="--x: 9%; --y: 58%">Living &middot; <span class="mono">252 sqft</span></span>
+          <span class="plan-tag" style="--x: 58%; --y: 28%">Kitchen &middot; <span class="mono">132 sqft</span></span>
+          <span class="plan-tag" style="--x: 61%; --y: 62%">Hall &middot; <span class="mono">56 sqft</span></span>
+        </div>
+        <div class="plan-card">
+          <div class="plan-card-head">
+            <span>Estimate #5012</span>
+            <span class="badge badge-ok"><svg class="icon" aria-hidden="true"><use href="#i-check" /></svg>Approved</span>
+          </div>
+          <p class="plan-card-total">$5,372.53</p>
+          <div class="meter"><span style="width: 50%"></span></div>
+          <p class="plan-card-meta">Deposit paid &middot; Install Dec 18</p>
+        </div>
       </figure>
     </div>
   </section>
 
-  <!-- How it works: the tape -->
+  <!-- How it works: the ruler -->
   <section id="how" class="how" aria-labelledby="how-title">
     <div class="shell">
       <h2 id="how-title" class="display h2">One job, start to finish.</h2>
 
-      <div class="tape-run" data-reveal-group>
-        <div class="tape" aria-hidden="true">
-          <span class="tape-nums"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i><i>13</i><i>14</i><i>15</i></span>
+      <div class="ruler-run" data-reveal-group>
+        <div class="ruler" aria-hidden="true">
+          <span class="ruler-nums"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i><i>13</i><i>14</i><i>15</i></span>
         </div>
         <ol class="stops">
           <li class="stop" style="--i: 0">
@@ -218,7 +223,7 @@
         </article>
 
         <article class="tile tile-billing" data-reveal style="--i: 1">
-          <svg class="tile-icon" aria-hidden="true"><use href="#i-receipt" /></svg>
+          <span class="tile-icon"><svg aria-hidden="true"><use href="#i-receipt" /></svg></span>
           <div class="tile-body">
             <h3>Deposit now. Balance later.</h3>
             <p>Invoice by percent or by dollar amount. SqFt tracks paid and open balances, and won’t let you bill past the estimate.</p>
@@ -240,7 +245,7 @@
         </article>
 
         <article class="tile tile-schedule" data-reveal style="--i: 1">
-          <svg class="tile-icon" aria-hidden="true"><use href="#i-calendar" /></svg>
+          <span class="tile-icon"><svg aria-hidden="true"><use href="#i-calendar" /></svg></span>
           <div class="tile-body">
             <h3>Approved jobs wait for a date.</h3>
             <p>Every approved estimate without an install date sits above the schedule until you book it.</p>
@@ -248,7 +253,7 @@
         </article>
 
         <article class="tile tile-team" data-reveal style="--i: 2">
-          <svg class="tile-icon" aria-hidden="true"><use href="#i-users" /></svg>
+          <span class="tile-icon"><svg aria-hidden="true"><use href="#i-users" /></svg></span>
           <div class="tile-body">
             <h3>Everyone sees their part.</h3>
             <p>Admins, leads and crew each get the right view. Crew opens straight to today’s jobs, with addresses and customer phone numbers.</p>
@@ -268,8 +273,10 @@
       alt="An installer kneeling to lay vinyl planks in an empty room."
       loading="lazy" decoding="async" />
     <div class="shell field-copy" data-reveal>
+      <div class="field-card">
       <h2 id="field-title" class="display h2">Made for the job site, not the office.</h2>
       <p>Measure on your phone, send the estimate before you leave the driveway, and check tomorrow’s installs from the truck.</p>
+      </div>
     </div>
   </section>
 
@@ -312,7 +319,7 @@
 
 <footer class="footer">
   <div class="shell footer-inner">
-    <a class="brand" href="/" aria-label="SqFt home"><span class="brand-mark" aria-hidden="true"></span>SqFt</a>
+    <a class="brand" href="/" aria-label="SqFt home"><svg class="brand-mark" aria-hidden="true"><use href="#i-mark" /></svg>sqft</a>
     <nav class="footer-links" aria-label="Footer">
       <a href="#how">How it works</a>
       <a href="#toolkit">Toolkit</a>

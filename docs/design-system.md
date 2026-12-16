@@ -1,6 +1,8 @@
 # SqFt app design system
 
-The app shares one visual language with the marketing site (`www/`): Archivo
+The marketing site (`www/`) has moved to the Studio redesign
+(`docs/superpowers/specs/2026-12-15-studio-system.md`); the app follows in its
+own change, which replaces this document. Until then the app uses: Archivo
 (variable, width + weight axes) for everything, JetBrains Mono for figures, a
 neutral off-white / off-black base and one safety-orange accent. Tokens and
 utilities live in `app/globals.css`; shared components in `components/ui/`.
