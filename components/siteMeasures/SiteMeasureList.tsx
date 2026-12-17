@@ -53,7 +53,7 @@ const COLUMNS: ListColumn<SiteMeasure, SortKey>[] = [
     sortKey: "id",
     width: 92,
     cell: (sm) => (
-      <span className={cn(CELL_FIGURE, "font-[600] text-[var(--ink)]")}>
+      <span className={cn(CELL_FIGURE, "font-semibold text-[var(--ink)]")}>
         #{sm.id}
       </span>
     ),

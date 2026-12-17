@@ -7,8 +7,8 @@ export type Density = "comfortable" | "compact";
 
 /** Row padding for tables, keyed by density. Use as `density === "compact" ? COMPACT_ROW : COMFORTABLE_ROW`. */
 export const ROW_PADDING: Record<Density, string> = {
-  comfortable: "py-3.5",
-  compact: "py-2",
+  comfortable: "py-4",
+  compact: "py-2.5",
 };
 
 type DensityToggleProps = {
@@ -23,7 +23,7 @@ export function DensityToggle({
   className,
 }: DensityToggleProps) {
   return (
-    <div className={cn("seg p-[2px] [&>*]:min-h-[28px] [&>*]:px-2", className)}>
+    <div className={cn("seg [&>*]:min-h-9 [&>*]:px-3", className)}>
       <button
         type="button"
         onClick={() => onChange("comfortable")}

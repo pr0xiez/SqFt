@@ -1,6 +1,6 @@
 import Link from "next/link";
+import { EventTypeTag } from "@/components/schedule/EventTypeTag";
 import { CaretRightIcon } from "@/components/ui/icons";
-import { Tag } from "@/components/ui/StatusBadge";
 
 /** The fields a schedule row needs (CalEvent and the customer activity feed
  *  both carry them). */
@@ -51,24 +51,28 @@ export function ScheduleEventRows({ events }: { events: ScheduleRowEvent[] }) {
           <li key={ev.id} className="border-t border-[var(--line)]">
             <Link
               href={`/schedule?date=${day}`}
-              className="group flex items-center gap-4 px-5 md:px-6 py-3 min-h-[56px] no-underline transition-colors hover:bg-[var(--hover)]"
+              className="group flex items-center gap-4 px-4 md:px-5 py-3 min-h-16 no-underline text-[var(--ink)] transition-colors duration-[160ms] hover:bg-[var(--hover)]"
             >
               <span className="w-14 shrink-0 text-center whitespace-nowrap">
-                <span className="block text-[12px] text-[var(--muted)]">
+                <span className="block text-[12px] leading-4 text-[var(--muted)]">
                   {fmtWeekday(day)}
                 </span>
-                <span className="block type-figure text-[14px] font-[600]">
+                <span className="block type-figure text-[14px] leading-5 font-semibold">
                   {fmtDay(day)}
                 </span>
               </span>
               <span className="flex-1 min-w-0">
                 <span className="flex items-center gap-2 min-w-0">
-                  <span className="truncate text-[14.5px] font-[600] tracking-[-0.01em]">
+                  <span className="truncate text-[15px] leading-[22px] font-semibold tracking-[-0.01em]">
                     {ev.title}
                   </span>
-                  <Tag>{TYPE_LABELS[ev.type] ?? "Event"}</Tag>
+                  <EventTypeTag
+                    type={ev.type}
+                    label={TYPE_LABELS[ev.type] ?? "Event"}
+                    className="shrink-0"
+                  />
                 </span>
-                <span className="block mt-0.5 text-[13px] text-[var(--muted)] truncate">
+                <span className="block mt-1 text-[13px] leading-[18px] text-[var(--muted)] truncate">
                   <span className="type-figure">
                     {ev.startTime}-{ev.endTime}
                   </span>
@@ -80,7 +84,7 @@ export function ScheduleEventRows({ events }: { events: ScheduleRowEvent[] }) {
               </span>
               <CaretRightIcon
                 aria-hidden="true"
-                className="size-[14px] shrink-0 text-[var(--muted)] transition-transform duration-300 ease-[var(--ease)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
+                className="size-4 shrink-0 text-[var(--muted)] transition-transform duration-[160ms] ease-[var(--ease)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
               />
             </Link>
           </li>

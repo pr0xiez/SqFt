@@ -65,9 +65,9 @@ export function Toc() {
                 href={`#${e.id}`}
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
-                  "flex items-center min-h-9 pl-3 -ml-px border-l-2 text-[14px] no-underline transition-colors",
+                  "flex items-center min-h-9 pl-3 -ml-px border-l-2 text-[14px] leading-5 no-underline transition-colors duration-[160ms] ease-[var(--ease)]",
                   isActive
-                    ? "border-[var(--accent)] text-[var(--ink)] font-[600]"
+                    ? "border-[var(--accent)] text-[var(--ink)] font-semibold"
                     : "border-transparent text-[var(--muted)] hover:text-[var(--ink)]"
                 )}
               >

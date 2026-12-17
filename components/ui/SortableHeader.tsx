@@ -48,8 +48,8 @@ export function SortableHeader<K extends string>({
       onClick={() => onSort(sortKey)}
       aria-label={`Sort by ${label}, ${stateSuffix}`}
       className={cn(
-        "group w-full h-full px-3.5 py-2.5",
-        "text-[13px] font-[500] text-left whitespace-nowrap",
+        "group w-full h-full px-4 py-3",
+        "text-[13px] font-medium text-left whitespace-nowrap",
         "transition-colors duration-150 cursor-pointer",
         "flex items-center gap-1",
         align === "right" && "justify-end",

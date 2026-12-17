@@ -120,7 +120,7 @@ const COLUMNS: ListColumn<CustomerListItem, SortKey>[] = [
     drop: 1,
     align: "right",
     cell: (c) => (
-      <span className={cn(CELL_FIGURE, "font-[600]")}>
+      <span className={cn(CELL_FIGURE, "font-semibold")}>
         {summarize(c).siteMeasures}
       </span>
     ),
@@ -137,7 +137,7 @@ const COLUMNS: ListColumn<CustomerListItem, SortKey>[] = [
         <span
           className={cn(
             CELL_FIGURE,
-            "font-[600]",
+            "font-semibold",
             open > 0 ? "text-[var(--warn)]" : "text-[var(--muted)]"
           )}
         >
@@ -157,14 +157,16 @@ const COLUMNS: ListColumn<CustomerListItem, SortKey>[] = [
   },
 ];
 
+const PHONE_LG_BUTTON = "max-sm:w-full max-sm:h-[52px] max-sm:text-[16px]";
+
 function foldedMeta(c: CustomerListItem) {
   const { open } = summarize(c);
   return (
     <>
       <SourceBadge source={c.source} />
       {open > 0 && (
-        <span>
-          <span className="type-figure text-[var(--warn)]">{open}</span> open
+        <span className="font-medium text-[var(--warn)]">
+          <span className="type-figure">{open}</span> open
         </span>
       )}
       <span>Added {formatShortDate(c.createdAt)}</span>
@@ -275,7 +277,11 @@ export function CustomerListView() {
           </>
         }
         actions={
-          <Button variant="primary" onClick={() => openQuickCreate("customer")}>
+          <Button
+            variant="primary"
+            onClick={() => openQuickCreate("customer")}
+            className={PHONE_LG_BUTTON}
+          >
             <PlusIcon aria-hidden="true" />
             New Customer
           </Button>

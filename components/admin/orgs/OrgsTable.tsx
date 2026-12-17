@@ -2,7 +2,15 @@
 
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { BuildingsIcon } from "@/components/ui/icons";
+import {
+  BuildingsIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  ClockIcon,
+  type Icon,
+  ProhibitIcon,
+  WarningCircleIcon,
+} from "@/components/ui/icons";
 import { type ListColumn, ListTable } from "@/components/ui/ListTable";
 import { type StatusTone, Tag } from "@/components/ui/StatusBadge";
 import {
@@ -23,6 +31,15 @@ const STATUS_TONES: Record<SubscriptionStatus, StatusTone> = {
   canceled: "neutral",
 };
 
+const STATUS_ICONS: Record<SubscriptionStatus, Icon> = {
+  manual: CircleDashedIcon,
+  trialing: ClockIcon,
+  active: CheckCircleIcon,
+  past_due: WarningCircleIcon,
+  unpaid: WarningCircleIcon,
+  canceled: ProhibitIcon,
+};
+
 function formatDate(iso: string | null): string {
   if (!iso) return "-";
   return new Date(iso).toLocaleDateString(undefined, {
@@ -34,11 +51,12 @@ function formatDate(iso: string | null): string {
 
 function OrgStatus({ status }: { status: SubscriptionStatus }) {
   return (
-    <Tag
-      tone={STATUS_TONES[status]}
-      className={status === "canceled" ? "line-through" : undefined}
-    >
-      {status}
+    <Tag tone={STATUS_TONES[status]} icon={STATUS_ICONS[status]}>
+      {status === "canceled" ? (
+        <span className="line-through">{status}</span>
+      ) : (
+        status
+      )}
     </Tag>
   );
 }
@@ -94,9 +112,7 @@ const COLUMNS: ListColumn<AdminOrgRow>[] = [
     header: "Users",
     width: 80,
     align: "right",
-    cell: (row) => (
-      <span className={cn(CELL_FIGURE, "font-[600]")}>{row.userCount}</span>
-    ),
+    cell: (row) => <span className={CELL_FIGURE}>{row.userCount}</span>,
   },
 ];
 

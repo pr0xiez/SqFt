@@ -30,14 +30,14 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="seg flex-1 flex">
+    <div className="seg flex-1 flex min-w-0">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className="flex-1 min-h-[36px]"
+          className="flex-1 min-h-11 text-[15px] aria-pressed:font-semibold"
         >
           {o.label}
         </button>
@@ -45,6 +45,10 @@ function Segmented<T extends string>({
     </div>
   );
 }
+
+/** Prev / next: white 44px circles lifted off the ground. */
+const NAV_BUTTON =
+  "inline-flex items-center justify-center size-11 shrink-0 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-sm)] cursor-pointer transition-transform duration-[160ms] ease-[var(--ease)] active:scale-[0.98] hover:bg-[var(--hover)] [&_svg]:size-5";
 
 export function MyScheduleView({ currentUserId }: { currentUserId: string }) {
   const [scope, setScope] = useState<Scope>("mine");
@@ -80,8 +84,8 @@ export function MyScheduleView({ currentUserId }: { currentUserId: string }) {
   return (
     <div className="flex flex-col flex-1 min-h-0">
       <header className="max-w-[680px] mx-auto w-full">
-        <PageHeader title="My Schedule" className="mb-4 md:mb-5" />
-        <div className="flex gap-2">
+        <PageHeader title="My Schedule" className="mb-3 md:mb-4" />
+        <div className="flex gap-2 md:gap-3 md:max-w-[320px]">
           <Segmented
             options={[
               { value: "mine", label: "My" },
@@ -99,16 +103,16 @@ export function MyScheduleView({ currentUserId }: { currentUserId: string }) {
             onChange={setRange}
           />
         </div>
-        <div className="flex items-center justify-between gap-2 mt-3 pb-3 border-b border-[var(--line)]">
+        <div className="flex items-center justify-between gap-2 mt-4 pb-3 border-b border-[var(--line)]">
           <button
             type="button"
             aria-label="Previous"
             onClick={() => setFocusedDate((d) => shiftFocus(d, range, -1))}
-            className={buttonClasses({ size: "icon", className: "size-11" })}
+            className={NAV_BUTTON}
           >
             <CaretLeftIcon aria-hidden="true" weight="bold" />
           </button>
-          <div className="flex flex-col items-center gap-1 min-w-0">
+          <div className="flex flex-col items-center min-w-0">
             <button
               type="button"
               onClick={() => setFocusedDate(today)}
@@ -123,7 +127,7 @@ export function MyScheduleView({ currentUserId }: { currentUserId: string }) {
               <CalendarDotsIcon aria-hidden="true" />
               {isToday ? "Today" : "Back to today"}
             </button>
-            <span className="text-[14px] font-[600] text-[var(--ink-2)] truncate max-w-full">
+            <span className="text-[14px] leading-5 font-semibold text-[var(--ink-2)] truncate max-w-full">
               {formatFocusLabel(focusedDate, range)}
             </span>
           </div>
@@ -131,7 +135,7 @@ export function MyScheduleView({ currentUserId }: { currentUserId: string }) {
             type="button"
             aria-label="Next"
             onClick={() => setFocusedDate((d) => shiftFocus(d, range, 1))}
-            className={buttonClasses({ size: "icon", className: "size-11" })}
+            className={NAV_BUTTON}
           >
             <CaretRightIcon aria-hidden="true" weight="bold" />
           </button>

@@ -11,7 +11,11 @@ import {
   LoadingRows,
 } from "@/components/ui/EmptyState";
 import { FilterPill } from "@/components/ui/FilterPill";
-import { CheckCircleIcon, ReceiptIcon } from "@/components/ui/icons";
+import {
+  CheckCircleIcon,
+  ReceiptIcon,
+  WarningCircleIcon,
+} from "@/components/ui/icons";
 import { type ListColumn, ListTable } from "@/components/ui/ListTable";
 import { ListToolbar } from "@/components/ui/ListToolbar";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -57,7 +61,7 @@ const COLUMNS: ListColumn<InvoiceListRow, SortKey>[] = [
     sortKey: "number",
     width: 84,
     cell: (row) => (
-      <span className={cn(CELL_FIGURE, "font-[600] text-[var(--ink)]")}>
+      <span className={cn(CELL_FIGURE, "font-semibold text-[var(--ink)]")}>
         #{row.invoiceNumber}
       </span>
     ),
@@ -80,7 +84,7 @@ const COLUMNS: ListColumn<InvoiceListRow, SortKey>[] = [
     drop: 2,
     align: "right",
     cell: (row) => (
-      <span className={cn(CELL_FIGURE, "font-[600]")}>
+      <span className={cn(CELL_FIGURE, "font-semibold")}>
         {fmtDollar(row.amount)}
       </span>
     ),
@@ -99,7 +103,7 @@ const COLUMNS: ListColumn<InvoiceListRow, SortKey>[] = [
   {
     id: "status",
     header: "Status",
-    width: 112,
+    width: 128,
     cell: (row) => <StatusBadge status={row.status} />,
   },
   {
@@ -110,13 +114,20 @@ const COLUMNS: ListColumn<InvoiceListRow, SortKey>[] = [
     cell: (row) => (
       <span
         className={cn(
-          "text-[13.5px]",
+          "inline-flex items-center gap-1 text-[14px]",
           isInvoiceOverdue(row)
-            ? "text-[var(--accent-ink)] font-[560]"
+            ? "text-[var(--bad)] font-semibold"
             : "text-[var(--muted)]"
         )}
         title={overdueTitle(row)}
       >
+        {isInvoiceOverdue(row) ? (
+          <WarningCircleIcon
+            aria-hidden="true"
+            weight="bold"
+            className="size-[14px] shrink-0"
+          />
+        ) : null}
         {fmtDate(row.dueDate)}
       </span>
     ),
@@ -141,11 +152,18 @@ function foldedMeta(row: InvoiceListRow) {
       </span>
       <span
         className={cn(
-          "type-figure",
-          isInvoiceOverdue(row) && "text-[var(--accent-ink)]"
+          "type-figure inline-flex items-center gap-1",
+          isInvoiceOverdue(row) && "text-[var(--bad)]"
         )}
         title={overdueTitle(row)}
       >
+        {isInvoiceOverdue(row) ? (
+          <WarningCircleIcon
+            aria-hidden="true"
+            weight="bold"
+            className="size-[14px] shrink-0"
+          />
+        ) : null}
         {fmtDollar(row.balanceDue)} due
       </span>
       <StatusBadge status={row.status} />

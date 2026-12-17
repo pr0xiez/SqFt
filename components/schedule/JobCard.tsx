@@ -2,16 +2,10 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { eventAccent, eventLabel } from "@/components/schedule/eventMeta";
+import { EventTypeTag } from "@/components/schedule/EventTypeTag";
 import { buttonClasses } from "@/components/ui/Button";
 import { CrewAvatar } from "@/components/ui/CrewAvatar";
-import {
-  CaretRightIcon,
-  MapPinIcon,
-  PhoneIcon,
-  XIcon,
-} from "@/components/ui/icons";
-import { Tag } from "@/components/ui/StatusBadge";
+import { NavigationArrowIcon, PhoneIcon, XIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import type { CalEvent } from "@/lib/hooks/useEvents";
 import { formatClock, formatSectionLabel } from "@/lib/schedule/agenda";
@@ -20,13 +14,16 @@ function mapsHref(address: string): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
 }
 
-const ROW = "flex items-center gap-3 py-3 border-t border-[var(--line)]";
+const ROW_BASE = "py-3 min-h-[60px] border-t border-[var(--line)]";
+const ROW = cn("flex items-center gap-3", ROW_BASE);
 const ACTION_ROW = cn(
   ROW,
-  "min-h-[60px] -mx-2 px-2 rounded-[var(--r)] no-underline text-[var(--ink)] hover:bg-[var(--hover)] transition-colors"
+  "-mx-2 px-2 rounded-[var(--r-in)] no-underline text-[var(--ink)] hover:bg-[var(--hover)] transition-colors duration-[160ms]"
 );
-const ROW_ICON =
-  "flex items-center justify-center size-10 shrink-0 rounded-[var(--r)] bg-[var(--surface-2)] text-[var(--ink-2)] [&_svg]:size-5";
+/** The blueprint link word at the end of an action row (Directions, Call). */
+const ROW_ACTION =
+  "inline-flex items-center gap-1.5 min-h-11 text-[15px] font-medium text-[var(--accent-ink)] shrink-0 [&_svg]:size-[18px]";
+const ROW_VALUE = "text-[16px] leading-[22px] mt-0.5";
 
 export function JobCard({
   event,
@@ -53,7 +50,7 @@ export function JobCard({
   return (
     <div className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center">
       <div
-        className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-[3px]"
+        className="absolute inset-0 bg-[var(--scrim)]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -62,47 +59,43 @@ export function JobCard({
         aria-modal="true"
         aria-label={event.title}
         className={cn(
-          "relative w-full sm:max-w-[480px] bg-[var(--paper)] border border-[var(--line)]",
-          "rounded-t-[var(--r)] sm:rounded-[var(--r)] shadow-[var(--shadow-md)]",
-          "px-5 pt-5 pb-[calc(20px+env(safe-area-inset-bottom,0px))]",
+          "relative w-full sm:max-w-[480px] bg-[var(--paper)] sm:border sm:border-[var(--card-border)]",
+          "rounded-t-[var(--r-sheet)] sm:rounded-[var(--r-card)] shadow-[var(--shadow)]",
+          "px-5 pt-3 sm:pt-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))]",
           "max-h-[90vh] overflow-auto"
         )}
       >
-        <div className="flex items-start gap-3">
-          <div
-            className={cn("w-[3px] self-stretch", eventAccent(event.type))}
-          />
-          <div className="flex-1 min-w-0">
-            <Tag>{eventLabel(event.type)}</Tag>
-            <h2 className="type-display text-[22px] mt-2 break-words">
-              {event.title}
-            </h2>
-            <div className="text-[14px] text-[var(--ink-2)] mt-1.5">
-              {formatSectionLabel(event.date.slice(0, 10))} ·{" "}
-              <span className="type-figure">
-                {formatClock(event.startTime)} - {formatClock(event.endTime)}
-              </span>
-            </div>
-          </div>
+        <div
+          aria-hidden="true"
+          className="sm:hidden w-9 h-1 mx-auto mb-3 rounded-full bg-[var(--line-2)]"
+        />
+        <div className="flex items-center justify-between gap-3">
+          <EventTypeTag type={event.type} />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className={buttonClasses({
-              variant: "ghost",
-              className: "w-10 px-0 -mr-2 -mt-1",
-            })}
+            className={buttonClasses({ size: "icon" })}
           >
             <XIcon aria-hidden="true" />
           </button>
         </div>
+        <h2 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] mt-2 break-words">
+          {event.title}
+        </h2>
+        <div className="text-[14px] leading-5 text-[var(--muted)] mt-1">
+          {formatSectionLabel(event.date.slice(0, 10))} ·{" "}
+          <span className="type-figure">
+            {formatClock(event.startTime)} - {formatClock(event.endTime)}
+          </span>
+        </div>
 
-        <div className="mt-4">
+        <div className="mt-3">
           {event.customer ? (
             <div className={ROW}>
               <div className="flex-1 min-w-0">
                 <div className="type-label">Customer</div>
-                <div className="text-[15px] font-[600] truncate mt-0.5">
+                <div className={cn(ROW_VALUE, "truncate")}>
                   {event.customer.name}
                 </div>
               </div>
@@ -116,50 +109,42 @@ export function JobCard({
               rel="noopener noreferrer"
               className={ACTION_ROW}
             >
-              <span className={ROW_ICON}>
-                <MapPinIcon aria-hidden="true" />
-              </span>
               <div className="flex-1 min-w-0">
                 <div className="type-label">Address</div>
-                <div className="text-[15px] font-[600] truncate mt-0.5">
-                  {event.address}
-                </div>
+                <div className={ROW_VALUE}>{event.address}</div>
               </div>
-              <span className="inline-flex items-center gap-1 text-[14px] font-[600] text-[var(--accent-ink)] shrink-0">
+              <span className={ROW_ACTION}>
+                <NavigationArrowIcon aria-hidden="true" />
                 Directions
-                <CaretRightIcon aria-hidden="true" className="size-4" />
               </span>
             </a>
           ) : null}
 
           {event.customer?.phone ? (
             <a href={`tel:${event.customer.phone}`} className={ACTION_ROW}>
-              <span className={ROW_ICON}>
-                <PhoneIcon aria-hidden="true" />
-              </span>
               <div className="flex-1 min-w-0">
                 <div className="type-label">Contact</div>
-                <div className="type-figure text-[15px] font-[600] mt-0.5">
+                <div className={cn(ROW_VALUE, "type-figure")}>
                   {event.customer.phone}
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 text-[14px] font-[600] text-[var(--accent-ink)] shrink-0">
+              <span className={ROW_ACTION}>
+                <PhoneIcon aria-hidden="true" />
                 Call
-                <CaretRightIcon aria-hidden="true" className="size-4" />
               </span>
             </a>
           ) : null}
 
           {event.assignees.length > 0 ? (
-            <div className={cn(ROW, "block")}>
+            <div className={ROW_BASE}>
               <div className="type-label">Crew</div>
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-1.5">
                 {event.assignees.map((a) => (
                   <span
                     key={a.id}
-                    className="flex items-center gap-1.5 text-[14px]"
+                    className="flex items-center gap-2 text-[16px] leading-[22px]"
                   >
-                    <CrewAvatar name={a.name} size="lg" /> {a.name}
+                    <CrewAvatar name={a.name} size="sm" /> {a.name}
                   </span>
                 ))}
               </div>
@@ -167,9 +152,9 @@ export function JobCard({
           ) : null}
 
           {event.notes ? (
-            <div className={cn(ROW, "block")}>
+            <div className={ROW_BASE}>
               <div className="type-label">Notes</div>
-              <div className="text-[14px] mt-1 whitespace-pre-wrap">
+              <div className={cn(ROW_VALUE, "whitespace-pre-wrap")}>
                 {event.notes}
               </div>
             </div>
@@ -177,11 +162,14 @@ export function JobCard({
         </div>
 
         {event.customerId || event.estimateId ? (
-          <div className="flex gap-2.5 mt-4">
+          <div className="flex flex-col sm:flex-row gap-3 mt-5">
             {event.customerId ? (
               <Link
                 href={`/customers/${event.customerId}`}
-                className={buttonClasses({ size: "lg", className: "flex-1" })}
+                className={buttonClasses({
+                  size: "lg",
+                  className: "w-full sm:w-auto sm:flex-1",
+                })}
               >
                 View customer
               </Link>
@@ -190,9 +178,9 @@ export function JobCard({
               <Link
                 href={`/estimates/${event.estimateId}`}
                 className={buttonClasses({
-                  variant: "ink",
+                  variant: "primary",
                   size: "lg",
-                  className: "flex-1",
+                  className: "w-full sm:w-auto sm:flex-1",
                 })}
               >
                 View estimate

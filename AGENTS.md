@@ -179,7 +179,14 @@ with the file that owns it.
 - `lib/env.ts` — validated server configuration for DB, email, Stripe, public URLs,
   address lookup, and the admin allowlist. Blank optional values retain disabled
   feature behavior; Auth.js reads `AUTH_SECRET` itself.
-- `lib/email/` — React-Email templates + Resend senders.
+- `lib/email/` — React-Email templates + Resend senders; `studio.tsx` holds
+  the shared Studio email shell.
+- `lib/brand/brandTokens.ts` — **the contractor's colour on customer-facing
+  pages and emails**: `brandTokens(Organization.brandColor)` derives
+  `--brand`/`--on-brand`/`--brand-wash`/`--brand-ink` (light + dark, OKLCH,
+  contrast-checked; no colour → ink), and `brandStyleSheet()` scopes them to
+  `[data-brand-root]` on the review pages, re-pointing `--accent*`/`--focus`
+  so shared components take the brand colour there. Pure, no dependencies.
 - `lib/tokens.ts` — `generateToken` (the one public-token generator) and `isValidTokenShape` (the 43-char base64url shape check for
   `generateToken()` output) and `trackPublicView`, the shared status-gated
   view-tracking spine used by `estimate-review`/`invoice-review`; request
@@ -197,16 +204,19 @@ with the file that owns it.
   `lib/utils.ts` — `fmtDollar` and friends.
 - `components/` — UI grouped by domain (`estimates`, `invoices`,
   `siteMeasures`, …) plus shared `components/ui/` (`Modal`, `Button`, `Toast`).
-- **Design system** — the app's current language (the marketing site, `www/`,
-  has already moved to the Studio redesign, see
-  `docs/superpowers/specs/2026-12-15-studio-system.md`; the app follows):
-  Archivo (variable, wide display via `font-stretch`) + JetBrains Mono for
-  figures only, neutral `--bg`/`--surface`/`--ink` tokens, one safety-orange
-  accent (`--accent` fills with dark `--on-accent` text; `--accent-ink` for
-  orange text), one 6px radius (`--r`). Tokens, the `type-*` utilities and the
-  `field`/`seg`/`card` classes live in `app/globals.css`; the rules and the
-  shared primitives (`PageHeader`, `Card`, `Stat`, `StatusBadge`, `TapeMeter`,
-  `ListToolbar`, `ListTable`, …) are documented in **`docs/design-system.md`** —
+- **Design system** — **Studio**, shared by the App and the marketing site
+  (`www/`); spec in `docs/superpowers/specs/2026-12-15-studio-system.md`.
+  Geist + Geist Mono (figures only), warm `--bg` with white `--surface` cards
+  (soft shadow in light, a line in dark), one rationed blueprint accent
+  (`--accent` fills with `--on-accent` text; `--accent-ink` for blue text),
+  status colours (`--ok`/`--warn`/`--bad` + `-wash`) for status only, pill
+  buttons/badges, radii `--r` 12 / `--r-in` 8 / `--r-card` 16 / `--r-sheet` 24.
+  Customer-facing pages use the contractor's colour instead (see
+  *Customer-facing pages* in the design-system doc). Tokens, the `type-*`
+  utilities and the `field`/`seg`/`card` classes live in `app/globals.css`;
+  the rules and the shared primitives (`PageHeader`, `Card`, `Stat`,
+  `StatusBadge`, `TapeMeter`, `ListToolbar`, `ListTable`, …) are documented in
+  **`docs/design-system.md`** —
   read it before building UI. It also links the **design canvas**, where
   screens are reviewed and edited outside the app; refresh it with
   `.claude/skills/design-canvas/SKILL.md`. Icons are Phosphor via `components/ui/icons.ts`

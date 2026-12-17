@@ -15,6 +15,7 @@ import {
   LinkSimpleIcon,
   PaperPlaneTiltIcon,
   ProhibitIcon,
+  WarningCircleIcon,
 } from "@/components/ui/icons";
 import {
   Breadcrumbs,
@@ -51,6 +52,12 @@ function fmtDate(iso: string | null): string {
 
 type Payment = Invoice["payments"][number];
 
+/** The money figures: 24px where four columns are tight, 32px with room. */
+const STAT_FIGURE = "@[960px]:text-[32px]";
+
+/** Header actions: full width and 52px tall on phones, stacked. */
+const PHONE_ACTION = "max-sm:h-[52px] max-sm:w-full max-sm:text-[16px]";
+
 function PaymentRow({ p }: { p: Payment }) {
   const isStripeNet =
     p.method === "stripe" &&
@@ -61,9 +68,9 @@ function PaymentRow({ p }: { p: Payment }) {
       <div className="min-w-0">
         {isStripeNet ? (
           <>
-            <div className="text-[14px]">
+            <div className="text-[14px] leading-5">
               Paid{" "}
-              <span className="type-figure font-[600]">
+              <span className="type-figure font-semibold">
                 {fmtDollar(p.amount)}
               </span>
             </div>
@@ -80,7 +87,7 @@ function PaymentRow({ p }: { p: Payment }) {
           </>
         ) : (
           <>
-            <div className="type-figure text-[14px] font-[600]">
+            <div className="type-figure text-[14px] leading-5 font-semibold">
               {fmtDollar(p.amount)}
             </div>
             <div className="mt-0.5 text-[13px] text-[var(--muted)]">
@@ -90,7 +97,7 @@ function PaymentRow({ p }: { p: Payment }) {
           </>
         )}
       </div>
-      <div className="shrink-0 text-[13px] text-[var(--muted)]">
+      <div className="shrink-0 type-figure text-[13px] leading-[18px] font-normal text-[var(--muted)]">
         {fmtDate(p.paidAt)}
       </div>
     </div>
@@ -148,14 +155,14 @@ export function InvoiceDetail({
             <MetaSep />
             <Link
               href={`/customers/${inv.trail.customer.id}`}
-              className="font-[560] text-[var(--ink-2)] no-underline hover:text-[var(--ink)] hover:underline underline-offset-[3px]"
+              className="inline-flex items-center min-h-11 sm:min-h-0 font-semibold text-[var(--ink-2)] no-underline hover:text-[var(--ink)] hover:underline underline-offset-[3px]"
             >
               {inv.trail.customer.name}
             </Link>
             {inv.sentToEmail ? (
               <>
                 <MetaSep />
-                <span className="min-w-0 break-all">
+                <span className="min-w-0 max-sm:basis-full break-all">
                   Sent to {inv.sentToEmail}
                 </span>
               </>
@@ -167,7 +174,7 @@ export function InvoiceDetail({
                   type="button"
                   onClick={copyLink}
                   disabled={publicToken.isPending}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] text-[var(--ink)] font-[500] underline underline-offset-[3px] decoration-[var(--line-2)] hover:decoration-[var(--ink)] disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 min-h-11 sm:min-h-9 text-[var(--ink)] font-medium underline underline-offset-[3px] decoration-[var(--line-2)] hover:decoration-[var(--ink)] transition-colors duration-[160ms] disabled:opacity-50"
                 >
                   <LinkSimpleIcon aria-hidden="true" className="size-[15px]" />
                   copy public link
@@ -178,11 +185,34 @@ export function InvoiceDetail({
         }
         actions={
           isVoid ? null : (
-            <>
+            <div className="flex w-full flex-col-reverse gap-3 sm:w-auto sm:flex-row sm:items-center sm:gap-2">
+              {canVoid(inv.status, hasPayments) ? (
+                <Button
+                  variant="danger"
+                  type="button"
+                  className={PHONE_ACTION}
+                  onClick={() => setVoidOpen(true)}
+                >
+                  <ProhibitIcon aria-hidden="true" />
+                  Void
+                </Button>
+              ) : null}
+              {canResend(inv.status) ? (
+                <Button
+                  variant="default"
+                  type="button"
+                  className={PHONE_ACTION}
+                  onClick={() => setSendOpen(true)}
+                >
+                  <ArrowCounterClockwiseIcon aria-hidden="true" />
+                  Resend
+                </Button>
+              ) : null}
               {canSend(inv.status) ? (
                 <Button
                   variant="primary"
                   type="button"
+                  className={PHONE_ACTION}
                   onClick={() => setSendOpen(true)}
                 >
                   <PaperPlaneTiltIcon aria-hidden="true" />
@@ -193,33 +223,14 @@ export function InvoiceDetail({
                 <Button
                   variant="primary"
                   type="button"
+                  className={PHONE_ACTION}
                   onClick={() => setPayOpen(true)}
                 >
                   <CurrencyDollarIcon aria-hidden="true" />
                   Record payment
                 </Button>
               ) : null}
-              {canResend(inv.status) ? (
-                <Button
-                  variant="default"
-                  type="button"
-                  onClick={() => setSendOpen(true)}
-                >
-                  <ArrowCounterClockwiseIcon aria-hidden="true" />
-                  Resend
-                </Button>
-              ) : null}
-              {canVoid(inv.status, hasPayments) ? (
-                <Button
-                  variant="danger"
-                  type="button"
-                  onClick={() => setVoidOpen(true)}
-                >
-                  <ProhibitIcon aria-hidden="true" />
-                  Void
-                </Button>
-              ) : null}
-            </>
+            </div>
           )
         }
       />
@@ -234,19 +245,36 @@ export function InvoiceDetail({
         </p>
       ) : null}
 
-      <section className="card @container p-5 md:p-6 mb-5">
-        <div className="grid grid-cols-2 @[600px]:grid-cols-4 gap-x-6 gap-y-5">
-          <Stat label="Amount" value={fmtDollar(inv.amount)} />
-          <Stat label="Paid" value={fmtDollar(paid)} />
-          <Stat label="Outstanding" value={fmtDollar(outstanding)} />
+      <section className="card @container p-4 md:p-6 mb-4 md:mb-5">
+        <div className="grid grid-cols-2 @[720px]:grid-cols-4 gap-x-3 @[720px]:gap-x-6 gap-y-4">
+          <Stat
+            label="Amount"
+            value={fmtDollar(inv.amount)}
+            valueClassName={STAT_FIGURE}
+          />
+          <Stat
+            label="Paid"
+            value={fmtDollar(paid)}
+            valueClassName={STAT_FIGURE}
+          />
+          <Stat
+            label="Outstanding"
+            value={fmtDollar(outstanding)}
+            valueClassName={STAT_FIGURE}
+          />
           <Stat
             label="Due"
             value={fmtDate(inv.dueDate)}
             size="sm"
-            valueClassName="mt-2.5"
+            valueClassName={overdue ? "mt-2.5 text-[var(--bad)]" : "mt-2.5"}
             sub={
               overdue ? (
-                <span className="font-[560] text-[var(--accent-ink)]">
+                <span className="inline-flex items-center gap-1 font-semibold text-[var(--bad)]">
+                  <WarningCircleIcon
+                    aria-hidden="true"
+                    weight="bold"
+                    className="size-[14px]"
+                  />
                   Overdue
                 </span>
               ) : undefined
@@ -254,39 +282,44 @@ export function InvoiceDetail({
           />
         </div>
         {!isVoid ? (
-          <TapeMeter
-            value={paidShare}
-            size="sm"
-            label="Paid share of the invoice amount"
-            className="mt-6"
-          />
+          <div className="mt-5">
+            <div aria-hidden="true" className="type-label mb-2">
+              Paid share of the invoice amount
+            </div>
+            <TapeMeter
+              value={paidShare}
+              label="Paid share of the invoice amount"
+            />
+          </div>
         ) : null}
       </section>
 
       <div className="@container">
-        <div className="grid grid-cols-1 @[680px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-5 items-start">
+        <div className="grid grid-cols-1 @[680px]:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-4 md:gap-5 items-start">
           <Card title="Breakdown (from estimate)">
             {lines.length === 0 ? (
               <p className="text-[14px] text-[var(--muted)]">
                 Line breakdown is captured when the invoice is sent.
               </p>
             ) : (
-              <table className="w-full text-[14px]">
+              <table className="w-full -mt-1">
                 <tbody>
                   {lines.map((l, i) => (
                     <tr
                       key={`${l.name}-${i}`}
                       className="border-b border-[var(--line)] last:border-b-0 align-top"
                     >
-                      <td className="py-2.5 pr-3">
-                        <div className="font-[600]">{l.name}</div>
+                      <td className="py-3 pr-4">
+                        <div className="text-[15px] leading-5 font-semibold">
+                          {l.name}
+                        </div>
                         {l.description ? (
-                          <div className="mt-0.5 text-[13px] text-[var(--muted)]">
+                          <div className="mt-0.5 text-[13px] leading-[18px] text-[var(--muted)]">
                             {l.description}
                           </div>
                         ) : null}
                       </td>
-                      <td className="py-2.5 text-right type-figure whitespace-nowrap">
+                      <td className="py-3 text-right type-figure text-[15px] leading-5 whitespace-nowrap">
                         {fmtDollar(l.amount)}
                       </td>
                     </tr>
@@ -296,25 +329,27 @@ export function InvoiceDetail({
             )}
             {paid > 0 ? (
               <>
-                <div className="flex justify-between gap-3 text-[14px] border-t border-[var(--line-2)] mt-2 pt-2.5">
-                  <span className="text-[var(--ink-2)]">Invoice total</span>
+                <div className="flex justify-between gap-3 text-[14px] leading-5 text-[var(--ink-2)] border-t border-[var(--line-2)] mt-1 pt-3">
+                  <span>Invoice total</span>
                   <span className="type-figure">{fmtDollar(inv.amount)}</span>
                 </div>
-                <div className="flex justify-between gap-3 text-[14px] pt-1.5">
-                  <span className="text-[var(--ink-2)]">Paid to date</span>
+                <div className="flex justify-between gap-3 text-[14px] leading-5 text-[var(--ink-2)] pt-1.5">
+                  <span>Paid to date</span>
                   <span className="type-figure">−{fmtDollar(paid)}</span>
                 </div>
               </>
             ) : null}
             <div className="flex items-baseline justify-between gap-3 border-t border-[var(--line-2)] mt-2.5 pt-3">
-              <span className="text-[15px] font-[650]">Balance due</span>
-              <span className="type-stat text-[22px]">
+              <span className="text-[15px] leading-5 font-semibold">
+                Balance due
+              </span>
+              <span className="type-stat text-[22px] leading-7">
                 {fmtDollar(outstanding)}
               </span>
             </div>
           </Card>
 
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-4 md:gap-5">
             <Card title="Payments">
               {inv.payments.length === 0 ? (
                 <p className="text-[14px] text-[var(--muted)]">
@@ -337,8 +372,8 @@ export function InvoiceDetail({
               ) : (
                 <ol className="border-l border-[var(--line-2)] pl-4 flex flex-col gap-3">
                   {inv.invoiceEvents.map((e) => (
-                    <li key={e.id} className="text-[14px] leading-snug">
-                      <span className="capitalize font-[560] text-[var(--ink)]">
+                    <li key={e.id} className="text-[14px] leading-5">
+                      <span className="capitalize font-semibold text-[var(--ink)]">
                         {e.type.replace(/_/g, " ")}
                       </span>
                       {e.actorName ? (
@@ -346,7 +381,7 @@ export function InvoiceDetail({
                           , {e.actorName}
                         </span>
                       ) : null}
-                      <div className="mt-0.5 text-[13px] text-[var(--muted)]">
+                      <div className="mt-0.5 type-figure text-[13px] leading-[18px] font-normal text-[var(--muted)]">
                         {fmtDate(e.createdAt)}
                       </div>
                     </li>

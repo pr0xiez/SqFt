@@ -93,7 +93,7 @@ export function LocationsCard({
             <li key={loc.id} className="flex flex-col gap-2.5 py-3.5">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="text-[14.5px] font-[600] tracking-[-0.01em]">
+                  <span className="text-[15px] leading-5 font-semibold tracking-[-0.01em]">
                     {loc.address}
                   </span>
                   {loc.label ? <Tag>{loc.label}</Tag> : null}

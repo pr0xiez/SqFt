@@ -29,17 +29,17 @@ export default async function AdminDashboardPage() {
       />
 
       <div className="card grid grid-cols-2 overflow-hidden mb-6">
-        <div className="px-5 py-5 md:px-6 md:py-6 border-r border-[var(--line)]">
-          <Stat label="Organizations" value={orgCount} />
+        <div className="p-4 md:p-6 border-r border-[var(--line)]">
+          <Stat size="lg" label="Organizations" value={orgCount} />
         </div>
-        <div className="px-5 py-5 md:px-6 md:py-6">
-          <Stat label="Users" value={userCount} />
+        <div className="p-4 md:p-6">
+          <Stat size="lg" label="Users" value={userCount} />
         </div>
       </div>
 
       <Link
         href="/admin/orgs"
-        className="group card flex items-center gap-4 p-5 md:p-6 no-underline text-[var(--ink)] transition-colors hover:bg-[var(--hover)]"
+        className="group card flex items-center gap-4 p-4 md:p-6 no-underline text-[var(--ink)] transition-colors duration-[160ms] ease-[var(--ease)] hover:bg-[var(--hover)]"
       >
         <span className="flex items-center justify-center size-10 shrink-0 rounded-[var(--r)] bg-[var(--surface-2)] text-[var(--ink-2)]">
           <BuildingsIcon aria-hidden="true" className="size-5" />
@@ -52,7 +52,7 @@ export default async function AdminDashboardPage() {
         </span>
         <ArrowRightIcon
           aria-hidden="true"
-          className="size-5 shrink-0 text-[var(--muted)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
+          className="size-5 shrink-0 text-[var(--muted)] transition-transform duration-[160ms] ease-[var(--ease)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
         />
       </Link>
     </div>

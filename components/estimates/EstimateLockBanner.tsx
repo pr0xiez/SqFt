@@ -26,17 +26,17 @@ export function EstimateLockBanner({
         })
       : "";
     return (
-      <div className="mb-6 flex items-start gap-3 px-4 py-3.5 rounded-[var(--r)] bg-[color-mix(in_oklab,var(--ok)_10%,transparent)] border border-[color-mix(in_oklab,var(--ok)_35%,transparent)]">
+      <div className="mb-6 flex items-start gap-3 px-4 py-3.5 rounded-[var(--r-in)] bg-[var(--ok-wash)] border border-[color-mix(in_oklab,var(--ok)_30%,transparent)]">
         <CheckCircleIcon
           aria-hidden="true"
           weight="fill"
-          className="size-[22px] shrink-0 text-[var(--ok)]"
+          className="size-[22px] shrink-0 mt-px text-[var(--ok)]"
         />
         <div className="flex-1 min-w-0">
-          <div className="text-[15px] font-[600] text-[var(--ok)]">
+          <div className="text-[15px] leading-[22px] font-semibold text-[var(--ok)]">
             Approved{date ? ` on ${date}` : ""}
           </div>
-          <div className="mt-0.5 text-[13.5px] text-[var(--ink-2)]">
+          <div className="mt-0.5 text-[14px] leading-5 text-[var(--ink-2)]">
             This estimate is locked. Use Revise to make changes.
           </div>
         </div>
@@ -61,18 +61,18 @@ export function EstimateLockBanner({
     : `Declined by customer${date ? ` on ${date}` : ""}`;
 
   return (
-    <div className="mb-6 px-4 py-3.5 rounded-[var(--r)] bg-[var(--accent-wash)] border border-[color-mix(in_oklab,var(--accent-ink)_35%,transparent)]">
+    <div className="mb-6 px-4 py-3.5 rounded-[var(--r-in)] bg-[var(--bad-wash)] border border-[color-mix(in_oklab,var(--bad)_30%,transparent)]">
       <div className="flex items-start gap-3">
         <XCircleIcon
           aria-hidden="true"
           weight="fill"
-          className="size-[22px] shrink-0 text-[var(--accent-ink)]"
+          className="size-[22px] shrink-0 text-[var(--bad)]"
         />
         <div className="flex-1 min-w-0">
-          <div className="text-[15px] font-[600] text-[var(--accent-ink)]">
+          <div className="text-[15px] leading-[22px] font-semibold text-[var(--bad)]">
             {heading}
           </div>
-          <div className="mt-0.5 text-[13.5px] text-[var(--ink-2)]">
+          <div className="mt-0.5 text-[14px] leading-5 text-[var(--ink-2)]">
             This estimate is locked. Use Revise to send a new version.
           </div>
         </div>

@@ -59,14 +59,14 @@ const COLUMNS: ListColumn<EstimateListItem, SortKey>[] = [
     width: 92,
     cell: (q) => (
       <div className="flex flex-col items-start gap-1">
-        <span className={cn(CELL_FIGURE, "font-[600] text-[var(--ink)]")}>
+        <span className={cn(CELL_FIGURE, "font-semibold text-[var(--ink)]")}>
           #{q.estimateNumber}
         </span>
         {q.revisedFromId && (
           <Tag
             icon={ArrowCounterClockwiseIcon}
             title="Revised estimate"
-            className="h-[20px] px-1.5 text-[12px]"
+            className="h-6 px-2 text-[12px]"
           >
             Rev
           </Tag>
@@ -110,7 +110,7 @@ const COLUMNS: ListColumn<EstimateListItem, SortKey>[] = [
     width: 120,
     align: "right",
     cell: (q) => (
-      <span className={cn(CELL_FIGURE, "font-[600]")}>{totalLabel(q)}</span>
+      <span className={cn(CELL_FIGURE, "font-semibold")}>{totalLabel(q)}</span>
     ),
   },
   {

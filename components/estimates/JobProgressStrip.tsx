@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { fmtDay } from "@/components/schedule/ScheduleEventRows";
 import {
   CheckCircleIcon,
@@ -17,19 +18,33 @@ const STEP_LABELS: Record<JobStep["key"], string> = {
   paid: "Paid in full",
 };
 
+/** Money in a step's sub line, set as a figure. */
+function Money({ value }: { value: number }) {
+  return <span className="type-figure">{fmtDollar(value)}</span>;
+}
+
 function stepSub(
   step: JobStep,
   progress: JobProgress,
   billing: EstimateBilling,
   depositPct: number
-): string {
+): ReactNode {
   const billed = billing.invoiced > OVERBILL_EPSILON;
   switch (step.key) {
     case "deposit":
       if (step.state === "done")
-        return `${fmtDollar(progress.depositAmount)} paid`;
+        return (
+          <>
+            <Money value={progress.depositAmount} /> paid
+          </>
+        );
       if (billed) return "Billed, awaiting payment";
-      return `${Math.round(depositPct * 100)}%, ${fmtDollar(progress.depositAmount)}`;
+      return (
+        <>
+          <span className="type-figure">{Math.round(depositPct * 100)}%</span>,{" "}
+          <Money value={progress.depositAmount} />
+        </>
+      );
     case "schedule":
       if (!progress.jobStart) return "Not scheduled";
       return progress.jobFinished
@@ -37,12 +52,20 @@ function stepSub(
         : `Booked for ${fmtDay(progress.jobStart)}`;
     case "final":
       if (step.state === "done") return "Billed in full";
-      return `${fmtDollar(billing.unbilled)} to bill`;
+      return (
+        <>
+          <Money value={billing.unbilled} /> to bill
+        </>
+      );
     case "paid":
       if (step.state === "done") return "All payments in";
-      return billing.outstanding > OVERBILL_EPSILON
-        ? `${fmtDollar(billing.outstanding)} due`
-        : "Nothing due yet";
+      return billing.outstanding > OVERBILL_EPSILON ? (
+        <>
+          <Money value={billing.outstanding} /> due
+        </>
+      ) : (
+        "Nothing due yet"
+      );
   }
 }
 
@@ -84,7 +107,7 @@ export function JobProgressStrip({
               key={step.key}
               aria-current={step.state === "current" ? "step" : undefined}
               className={cn(
-                "relative flex items-start gap-2.5 px-4 py-4 md:px-5 border-[var(--line)]",
+                "relative flex items-start gap-2.5 min-w-0 p-4 md:p-5 border-[var(--line)]",
                 i % 2 === 1 && "border-l",
                 i >= 2 && "border-t @[640px]:border-t-0",
                 i >= 1 && "@[640px]:border-l"
@@ -111,13 +134,13 @@ export function JobProgressStrip({
               <div className="min-w-0">
                 <div
                   className={cn(
-                    "text-[14px] font-[600] tracking-[-0.01em]",
+                    "text-[14px] leading-5 font-semibold tracking-[-0.01em]",
                     step.state === "todo" && "text-[var(--ink-2)]"
                   )}
                 >
                   {STEP_LABELS[step.key]}
                 </div>
-                <div className="mt-0.5 text-[13px] text-[var(--muted)]">
+                <div className="mt-0.5 text-[13px] leading-[18px] text-[var(--muted)]">
                   {stepSub(step, progress, billing, depositPct)}
                 </div>
               </div>

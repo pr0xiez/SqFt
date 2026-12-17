@@ -112,11 +112,11 @@ export function RoomLinkPicker({
       role="dialog"
       aria-label="Link rooms"
       style={{ top, left, width: PANEL_WIDTH }}
-      className="fixed z-[300] max-w-[calc(100vw-24px)] bg-[var(--paper)] border border-[var(--line)] rounded-[var(--r)] shadow-[var(--shadow-md)] overflow-hidden"
+      className="fixed z-[300] max-w-[calc(100vw-24px)] bg-[var(--paper)] border border-[var(--line)] rounded-[var(--r-card)] shadow-[var(--shadow)] overflow-hidden"
     >
       {/* Header */}
-      <div className="flex items-center justify-between gap-3 pl-4 pr-2 py-2 border-b border-[var(--line)]">
-        <div className="text-[14.5px] font-[600]">Link rooms</div>
+      <div className="flex items-center justify-between gap-3 pl-4 pr-1.5 py-1.5 border-b border-[var(--line)]">
+        <div className="text-[15px] font-semibold">Link rooms</div>
         <button
           type="button"
           onClick={onClose}
@@ -148,7 +148,7 @@ export function RoomLinkPicker({
                 className={cn(
                   "w-full flex items-center gap-3 px-4 min-h-[44px] py-2 border-b border-[var(--line)] last:border-b-0 cursor-pointer text-left transition-colors duration-150",
                   checked
-                    ? "bg-[color-mix(in_oklab,var(--ok)_9%,transparent)]"
+                    ? "bg-[var(--accent-wash)]"
                     : "hover:bg-[var(--hover)]"
                 )}
               >
@@ -157,9 +157,9 @@ export function RoomLinkPicker({
                   checked={checked}
                   readOnly
                   tabIndex={-1}
-                  className="size-4 shrink-0 cursor-pointer"
+                  className="size-4 shrink-0 cursor-pointer accent-[var(--accent)]"
                 />
-                <span className="text-[14px] font-[500] flex-1 min-w-0 truncate">
+                <span className="text-[15px] font-medium flex-1 min-w-0 truncate">
                   {r.name || "Untitled room"}
                 </span>
                 <span className="type-figure text-[13px] text-[var(--muted)]">
@@ -169,7 +169,7 @@ export function RoomLinkPicker({
             );
           })
         ) : (
-          <div className="px-4 py-5 text-center text-[13.5px] text-[var(--muted)]">
+          <div className="px-4 py-5 text-center text-[14px] text-[var(--muted)]">
             No rooms. Add rooms in the site measure to enable room-linked items.
           </div>
         )}
@@ -185,7 +185,7 @@ export function RoomLinkPicker({
             id="rp-waste"
             value={wastePct}
             onChange={(e) => setWastePct(Number(e.target.value))}
-            className="field type-figure min-h-[34px] h-[34px] w-[96px] pl-2.5 pr-8 bg-[position:right_9px_center]"
+            className="field type-figure min-h-0 h-11 md:h-9 w-[96px] pl-3 pr-8 bg-[position:right_10px_center]"
           >
             {WASTE_OPTIONS.map((v) => (
               <option key={v} value={v}>
@@ -217,7 +217,7 @@ export function RoomLinkPicker({
       </div>
 
       {/* Preview */}
-      <div className="px-4 py-2.5 border-t border-[var(--line)] text-[13.5px] text-[var(--muted)]">
+      <div className="px-4 py-2.5 border-t border-[var(--line)] text-[14px] text-[var(--muted)]">
         {selectedCount === 0 ? (
           "No rooms selected"
         ) : (
@@ -237,7 +237,7 @@ export function RoomLinkPicker({
               <>
                 {" "}
                 × <span className="type-figure">{wastePct}%</span> ={" "}
-                <span className="type-figure text-[var(--ok)] font-[600]">
+                <span className="type-figure text-[var(--ink)] font-semibold">
                   {totalAmount.toFixed(1)}
                 </span>{" "}
                 {unitLabel}

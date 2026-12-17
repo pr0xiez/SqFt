@@ -112,9 +112,9 @@ export function SendEstimateDialog({
       />
 
       {hasToken && (
-        <label className="flex items-center gap-2.5 min-h-[36px] text-[14px] text-[var(--ink-2)] mb-4 cursor-pointer">
+        <label className="flex items-center gap-2.5 min-h-11 text-[14px] text-[var(--ink-2)] mb-4 cursor-pointer">
           <input
-            className="size-4 shrink-0"
+            className="size-4 shrink-0 accent-[var(--accent)]"
             type="checkbox"
             checked={regenerate}
             onChange={(e) => setRegenerate(e.target.checked)}
@@ -124,7 +124,12 @@ export function SendEstimateDialog({
       )}
 
       <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-2">
-        <Button variant="ghost" onClick={onClose} type="button">
+        <Button
+          variant="ghost"
+          onClick={onClose}
+          type="button"
+          className="max-sm:h-[52px]"
+        >
           Cancel
         </Button>
         <Button
@@ -132,6 +137,7 @@ export function SendEstimateDialog({
           onClick={onSend}
           disabled={!canSend}
           type="button"
+          className="max-sm:h-[52px] max-sm:text-[16px]"
         >
           <PaperPlaneTiltIcon aria-hidden="true" />
           {send.isPending ? "Sending…" : "Send estimate"}

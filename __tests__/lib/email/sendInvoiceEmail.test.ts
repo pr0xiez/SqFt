@@ -18,7 +18,12 @@ describe("sendInvoiceEmail", () => {
       publicUrl: "https://app.sqft.dev/invoice-review/tok",
       payUrl: null,
       customerName: "Alex",
-      org: { name: "All About Hardwood", phone: null, logo: null },
+      org: {
+        name: "All About Hardwood",
+        phone: null,
+        logo: null,
+        brandColor: "#2E6B4F",
+      },
       invoiceNumber: 7465,
       amountDollars: 7403.5,
       dueLabel: "06/06/2026",
@@ -41,7 +46,8 @@ describe("sendInvoiceEmail", () => {
     const call = vi.mocked(sendEmail).mock.calls[0][0];
     const html = await render(call.react);
     expect(html).toContain("$7,403.50");
-    expect(html).toContain("background-color:#e5531a");
+    // The button takes the contractor's colour, with text that passes 4.5:1.
+    expect(html).toContain("background-color:#2E6B4F;color:#FFFFFF");
     expect(html).toContain("Alex");
     expect(html).toContain("All About Hardwood");
     expect(html).toContain('href="https://app.sqft.dev/invoice-review/tok"');

@@ -31,7 +31,7 @@ function LatestEstimate({ siteMeasure }: { siteMeasure: SiteMeasure }) {
   return latest ? (
     <StatusBadge status={latest.status} />
   ) : (
-    <span className="text-[13.5px] text-[var(--muted)]">No estimate yet</span>
+    <span className="text-[14px] text-[var(--muted)]">No estimate yet</span>
   );
 }
 
@@ -41,7 +41,7 @@ const COLUMNS: ListColumn<SiteMeasure>[] = [
     header: "#",
     width: 88,
     cell: (sm) => (
-      <span className={cn(CELL_FIGURE, "font-[600] text-[var(--ink-2)]")}>
+      <span className={cn(CELL_FIGURE, "font-semibold text-[var(--ink-2)]")}>
         #{sm.siteMeasureNumber ?? sm.id}
       </span>
     ),
@@ -72,7 +72,7 @@ const COLUMNS: ListColumn<SiteMeasure>[] = [
         <div className="flex items-center gap-2">
           <LatestEstimate siteMeasure={sm} />
           {versions > 1 && (
-            <span className="text-[13px] text-[var(--muted)] whitespace-nowrap">
+            <span className="text-[14px] text-[var(--muted)] whitespace-nowrap">
               {versions} versions
             </span>
           )}
@@ -91,9 +91,10 @@ const COLUMNS: ListColumn<SiteMeasure>[] = [
       return (
         <span
           className={cn(
-            "text-[13.5px] whitespace-nowrap",
+            "text-[14px] whitespace-nowrap",
+            // a stale measure wants a follow-up: flagged, not an error
             age.overdue
-              ? "text-[var(--accent-ink)] font-[560]"
+              ? "text-[var(--accent-ink)] font-semibold"
               : "text-[var(--muted)]"
           )}
         >
@@ -127,7 +128,7 @@ export function SiteMeasuresTable({ siteMeasures }: Props) {
         foldedMeta={(sm) => <LatestEstimate siteMeasure={sm} />}
         placeholder={
           siteMeasures.length === 0 ? (
-            <p className="px-5 md:px-6 py-6 text-[14px] text-[var(--muted)]">
+            <p className="px-4 md:px-5 py-6 text-[15px] text-[var(--muted)]">
               No site measures yet.
             </p>
           ) : undefined

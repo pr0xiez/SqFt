@@ -360,7 +360,7 @@ describe("buildCustomerTimeline", () => {
     expect(byId("inv-ev-31")).toMatchObject({
       kind: "viewed",
       detail: "Opened 2 times",
-      tone: "warn",
+      tone: "info",
     });
     expect(byId("inv-ev-32")).toBeUndefined();
     expect(byId("inv-ev-33")).toMatchObject({

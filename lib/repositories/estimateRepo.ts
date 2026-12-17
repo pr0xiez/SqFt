@@ -160,6 +160,7 @@ const ESTIMATE_PUBLIC_INCLUDE = {
       address: true,
       licenseNumber: true,
       logo: true,
+      brandColor: true,
       users: {
         where: { role: "admin" },
         orderBy: { id: "asc" },

@@ -104,6 +104,8 @@ export default async function PublicEstimatePage({ params }: Props) {
       licenseNumber: estimate.org.licenseNumber,
       logo: estimate.org.logo,
       ownerEmail: estimate.org.users[0]?.email ?? null,
+      // Live, not from the approval snapshot: it's presentation, not terms.
+      brandColor: estimate.org.brandColor,
     },
     sentAt: estimate.sentAt,
     viewedAt: estimate.viewedAt,

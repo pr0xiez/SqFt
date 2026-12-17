@@ -53,14 +53,12 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="w-full max-w-[400px]">
-      <p className="text-[15px] font-[500] text-[var(--muted)] mb-3">
+    <div className="card w-full max-w-[440px] p-6 md:p-8">
+      <p className="text-[15px] font-medium text-[var(--muted)] mb-2">
         Welcome back
       </p>
-      <h1 className="type-display text-[clamp(2.2rem,1.8rem+1.6vw,3rem)] mb-3">
-        Sign in to SqFt
-      </h1>
-      <p className="text-[16px] text-[var(--ink-2)] mb-9">
+      <h1 className="type-display mb-2">Sign in to SqFt</h1>
+      <p className="text-[16px] leading-6 text-[var(--ink-2)] mb-8">
         Flooring site measures, jobs, and crews.
       </p>
 
@@ -73,11 +71,11 @@ export default function LoginPage() {
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2.5 px-3.5 py-3 rounded-[var(--r)] bg-[var(--accent-wash)] text-[14px] font-[560] text-[var(--accent-ink)] animate-[slideDown_0.24s_var(--ease)_both]"
+            className="flex items-start gap-2.5 px-3.5 py-3 rounded-[var(--r)] bg-[var(--bad-wash)] text-[15px] leading-[22px] font-medium text-[var(--bad)] animate-[slideDown_0.24s_var(--ease)_both]"
           >
             <WarningCircleIcon
               aria-hidden="true"
-              className="size-[18px] shrink-0 mt-px"
+              className="size-[18px] shrink-0 mt-0.5"
             />
             {error}
           </div>
@@ -96,7 +94,7 @@ export default function LoginPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@yourcompany.com"
             aria-invalid={error ? true : undefined}
-            className="field h-12 text-[16px] bg-[var(--surface)]"
+            className="field"
           />
         </div>
 
@@ -113,7 +111,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={error ? true : undefined}
-              className="field h-12 text-[16px] pr-14 bg-[var(--surface)]"
+              className="field pr-14"
             />
             <button
               type="button"
@@ -121,7 +119,7 @@ export default function LoginPage() {
               aria-label="Show password"
               aria-pressed={showPassword}
               title={showPassword ? "Hide password" : "Show password"}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 size-9 rounded-[var(--r-in)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] transition-colors cursor-pointer"
+              className="absolute right-0.5 top-1/2 -translate-y-1/2 size-11 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] transition-colors duration-[160ms] ease-[var(--ease)] cursor-pointer"
             >
               {showPassword ? (
                 <EyeSlashIcon aria-hidden="true" className="size-[18px]" />

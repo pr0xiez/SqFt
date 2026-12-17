@@ -67,7 +67,7 @@ export function PaymentConfirm({ token, sessionId }: Props) {
   if (state === "paid") {
     return (
       <Banner tone="ok" icon="check">
-        <span className="font-[600]">Payment received. Thank you!</span>
+        <span className="font-semibold">Payment received. Thank you!</span>
       </Banner>
     );
   }
@@ -122,9 +122,9 @@ const BANNER_ICONS: Record<string, Icon> = {
 };
 
 const BANNER_TONES = {
-  ok: "bg-[color-mix(in_oklab,var(--ok)_12%,transparent)] text-[var(--ok)]",
-  warn: "bg-[color-mix(in_oklab,var(--warn)_12%,transparent)] text-[var(--warn)]",
-  bad: "bg-[var(--accent-wash)] text-[var(--accent-ink)]",
+  ok: "bg-[var(--ok-wash)] text-[var(--ok)]",
+  warn: "bg-[var(--warn-wash)] text-[var(--warn)]",
+  bad: "bg-[var(--bad-wash)] text-[var(--bad)]",
   neutral: "bg-[var(--surface-2)] text-[var(--ink-2)]",
 } as const;
 
@@ -143,9 +143,9 @@ export function Banner({
   return (
     <div
       role="status"
-      className={`my-6 flex items-start gap-3 rounded-[var(--r)] px-4 py-3.5 text-[14.5px] leading-snug ${BANNER_TONES[tone]}`}
+      className={`mt-6 flex items-start gap-3 rounded-[var(--r)] px-4 py-3.5 text-[15px] leading-[22px] ${BANNER_TONES[tone]}`}
     >
-      <BannerIcon aria-hidden="true" className="size-[18px] shrink-0 mt-px" />
+      <BannerIcon aria-hidden="true" className="size-5 shrink-0 mt-px" />
       <p className="min-w-0">{children}</p>
     </div>
   );

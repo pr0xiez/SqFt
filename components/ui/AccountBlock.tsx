@@ -34,15 +34,15 @@ export function AccountBlock({
           aria-hidden="true"
           className={cn(
             "shrink-0 size-9 rounded-full",
-            "bg-[var(--ink)] text-[var(--bg)]",
+            "bg-[var(--accent-wash)] text-[var(--accent-ink)]",
             "flex items-center justify-center",
-            "text-[12.5px] font-[700] tracking-[0.01em]"
+            "text-[13px] font-semibold"
           )}
         >
           {initials}
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-[620] leading-tight truncate">
+          <div className="text-[14px] font-semibold leading-tight truncate">
             {user?.name ?? "Signed in"}
           </div>
           {user?.role && (
@@ -57,10 +57,10 @@ export function AccountBlock({
           aria-label="Sign out"
           title="Sign out"
           className={cn(
-            "shrink-0 inline-flex items-center justify-center gap-1.5 h-9 rounded-[var(--r)]",
-            "text-[13.5px] font-[560] text-[var(--ink-2)] cursor-pointer",
+            "shrink-0 inline-flex items-center justify-center gap-1.5 h-11 rounded-full",
+            "text-[14px] font-medium text-[var(--ink-2)] cursor-pointer",
             "hover:text-[var(--ink)] hover:bg-[var(--hover)] transition-colors",
-            variant === "inline" ? "px-3 border border-[var(--line-2)]" : "w-9"
+            variant === "inline" ? "px-4 bg-[var(--surface-2)]" : "w-11"
           )}
         >
           <SignOutIcon aria-hidden="true" className="size-[17px]" />

@@ -2,11 +2,12 @@ import { type ButtonHTMLAttributes, forwardRef } from "react";
 import { cn } from "@/lib/cn";
 
 /**
- * - `primary`: safety orange with dark text. The one main action on a screen.
- * - `default`: outlined. Most actions.
- * - `ink`: solid off-black. A strong secondary when outline is too quiet.
+ * Studio buttons are pills.
+ * - `primary`: blueprint. The one main action on a screen.
+ * - `default`: soft grey fill. Most actions.
+ * - `ink`: solid ink. A strong secondary, and the "+ New" launcher.
  * - `ghost`: text only. Tertiary actions, toolbar icons.
- * - `danger`: outlined, orange-ink text. Destructive actions.
+ * - `danger`: red text, red wash on hover. Destructive actions.
  */
 export type ButtonVariant = "default" | "primary" | "ink" | "ghost" | "danger";
 type ButtonSize = "sm" | "md" | "lg" | "icon" | "icon-sm";
@@ -18,23 +19,24 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantStyles: Record<ButtonVariant, string> = {
   default:
-    "bg-transparent border-[color-mix(in_oklab,var(--ink)_28%,transparent)] text-[var(--ink)] hover:border-[var(--ink)] hover:bg-[var(--hover)]",
+    "bg-[var(--surface-2)] text-[var(--ink)] hover:bg-[color-mix(in_oklab,var(--surface-2)_100%,var(--ink)_6%)]",
   primary:
-    "bg-[var(--accent)] border-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)]",
-  ink: "bg-[var(--ink)] border-[var(--ink)] text-[var(--bg)] hover:bg-[var(--ink-2)] hover:border-[var(--ink-2)]",
+    "bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)]",
+  ink: "bg-[var(--ink)] text-[var(--surface)] hover:bg-[var(--ink-2)]",
   ghost:
-    "bg-transparent border-transparent text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--hover)]",
-  danger:
-    "bg-transparent border-[color-mix(in_oklab,var(--accent-ink)_45%,transparent)] text-[var(--accent-ink)] hover:border-[var(--accent-ink)] hover:bg-[var(--accent-wash)]",
+    "bg-transparent text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--hover)]",
+  danger: "bg-transparent text-[var(--bad)] hover:bg-[var(--bad-wash)]",
 };
 
+// `sm` and `icon-sm` draw at 36px on desktop but stay 44px (the tap floor)
+// on phones.
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: "h-[34px] px-3 text-[13.5px] gap-1.5 [&_svg]:size-[15px]",
-  md: "h-10 px-4 text-[14.5px] gap-2 [&_svg]:size-[17px]",
-  lg: "h-12 px-6 text-[16px] gap-2.5 [&_svg]:size-[18px]",
-  /** Square icon-only buttons; give them an aria-label. */
-  icon: "size-10 p-0 [&_svg]:size-[19px]",
-  "icon-sm": "size-[34px] p-0 [&_svg]:size-[17px]",
+  sm: "h-11 md:h-9 px-4 text-[14px] gap-1.5 [&_svg]:size-4",
+  md: "h-11 px-5 text-[15px] gap-2 [&_svg]:size-[18px]",
+  lg: "h-[52px] px-6 text-[16px] gap-2.5 [&_svg]:size-5",
+  /** Round icon-only buttons; give them an aria-label. */
+  icon: "size-11 p-0 [&_svg]:size-5",
+  "icon-sm": "size-11 md:size-9 p-0 [&_svg]:size-[18px]",
 };
 
 /**
@@ -52,9 +54,9 @@ export function buttonClasses({
 } = {}): string {
   return cn(
     "inline-flex items-center justify-center shrink-0 whitespace-nowrap",
-    "border rounded-[var(--r)] cursor-pointer select-none no-underline",
-    "font-[620] [font-stretch:104%] tracking-[-0.005em] leading-none",
-    "transition-[background-color,border-color,color,transform] duration-200 ease-[var(--ease)]",
+    "rounded-full border-0 cursor-pointer select-none no-underline",
+    "font-semibold tracking-[-0.005em] leading-none",
+    "transition-[background-color,color,transform] duration-[160ms] ease-[var(--ease)]",
     "active:scale-[0.98]",
     "disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100",
     variantStyles[variant],

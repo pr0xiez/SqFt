@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getInvoiceByToken = vi.fn();
 const getOrgStripe = vi.fn();
+const getOrgBrandColor = vi.fn();
 const markInvoiceViewed = vi.fn();
 
 vi.mock("@/lib/repositories", () => ({
   getInvoiceByToken: (...args: unknown[]) => getInvoiceByToken(...args),
   getOrgStripe: (...args: unknown[]) => getOrgStripe(...args),
+  getOrgBrandColor: (...args: unknown[]) => getOrgBrandColor(...args),
   markInvoiceViewed: (...args: unknown[]) => markInvoiceViewed(...args),
 }));
 
@@ -43,6 +45,8 @@ describe("PublicInvoicePage", () => {
     getOrgStripe.mockReset();
     markInvoiceViewed.mockReset();
     getOrgStripe.mockResolvedValue({ stripeConnectStatus: "none" });
+    getOrgBrandColor.mockReset();
+    getOrgBrandColor.mockResolvedValue("#2E6B4F");
     markInvoiceViewed.mockResolvedValue(undefined);
   });
 

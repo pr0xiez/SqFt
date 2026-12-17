@@ -10,21 +10,22 @@ import photo from "./contractor-marking-board.jpg";
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-[100dvh] grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
-      <div className="flex flex-col min-h-[100dvh] px-6 sm:px-10">
+      {/* The blueprint grid motif belongs here and on empty states only. */}
+      <div className="flex flex-col min-h-[100dvh] px-4 sm:px-10 bg-[var(--bg)] bg-grid">
         <header className="flex items-center justify-between h-20 shrink-0">
-          <BrandMark />
+          <BrandMark size="lg" />
           <ThemeToggle />
         </header>
-        <main className="flex-1 flex items-center justify-center py-10">
+        <main className="flex-1 flex items-center justify-center py-8 md:py-10">
           {children}
         </main>
-        <footer className="py-6 text-[13px] text-[var(--muted)]">
+        <footer className="py-6 text-[13px] leading-[18px] text-[var(--muted)]">
           © 2026 SqFt. Built for flooring contractors.
         </footer>
       </div>
 
-      <div className="hidden lg:block p-4 pl-0">
-        <div className="relative h-full min-h-[560px] overflow-hidden rounded-[var(--r)] bg-[var(--surface-2)]">
+      <div className="hidden lg:block p-4 pl-0 bg-[var(--bg)]">
+        <div className="relative h-full min-h-[560px] overflow-hidden rounded-[var(--r-sheet)] bg-[var(--surface-2)]">
           <Image
             src={photo}
             alt="A contractor marking a board with a pencil and a tape measure."

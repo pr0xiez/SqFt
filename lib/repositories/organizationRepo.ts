@@ -135,12 +135,22 @@ export function countOrgsForAdmin(): Promise<number> {
   return prisma.organization.count();
 }
 
-/** `{name, phone, logo}` for the estimate-send email header. */
+/** `{name, phone, logo, brandColor}` for the estimate-send email header. */
 export function getOrgSendInfo(orgId: string) {
   return prisma.organization.findUniqueOrThrow({
     where: { id: orgId },
-    select: { name: true, phone: true, logo: true },
+    select: { name: true, phone: true, logo: true, brandColor: true },
   });
+}
+
+/** The org's live brand colour, for the public invoice page (the invoice
+ *  snapshot doesn't carry it). Null when the org is gone. */
+export async function getOrgBrandColor(orgId: string): Promise<string | null> {
+  const org = await prisma.organization.findUnique({
+    where: { id: orgId },
+    select: { brandColor: true },
+  });
+  return org?.brandColor ?? null;
 }
 
 export async function getOrgStripe(orgId: string) {

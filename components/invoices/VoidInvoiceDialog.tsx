@@ -1,8 +1,13 @@
 "use client";
 
+import {
+  DIALOG_ACTIONS,
+  DIALOG_BUTTON,
+} from "@/components/invoices/dialogLayout";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
+import { cn } from "@/lib/cn";
 import { useVoidInvoice } from "@/lib/hooks/useInvoices";
 
 interface Props {
@@ -41,8 +46,13 @@ export function VoidInvoiceDialog({
       sub="This can't be undone. The invoice will be excluded from billing totals."
       maxWidth="400px"
     >
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-2">
-        <Button variant="default" onClick={onClose} type="button">
+      <div className={`${DIALOG_ACTIONS} mt-1`}>
+        <Button
+          variant="default"
+          onClick={onClose}
+          type="button"
+          className={DIALOG_BUTTON}
+        >
           Cancel
         </Button>
         <Button
@@ -50,6 +60,7 @@ export function VoidInvoiceDialog({
           onClick={onConfirm}
           disabled={voidInvoice.isPending}
           type="button"
+          className={cn(DIALOG_BUTTON, "bg-[var(--bad-wash)]")}
         >
           {voidInvoice.isPending ? "Voiding…" : "Void invoice"}
         </Button>

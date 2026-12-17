@@ -919,6 +919,7 @@ export async function getInvoiceForSend(id: number, orgId: string) {
           address: true,
           licenseNumber: true,
           logo: true,
+          brandColor: true,
         },
       },
     },

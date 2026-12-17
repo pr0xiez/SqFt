@@ -35,23 +35,21 @@ function Toast({ title, body, duration = 2400, onDismiss }: ToastProps) {
   return (
     <div
       className={cn(
-        "fixed z-[900] left-4 right-4 sm:left-auto sm:right-6 sm:w-auto",
-        "bottom-[calc(72px+env(safe-area-inset-bottom,0px))] md:bottom-6",
-        "bg-[var(--ink)] text-[var(--bg)] px-4 py-3.5 rounded-[var(--r)]",
-        "shadow-[var(--shadow-md)] sm:max-w-[360px]",
+        "fixed z-[900] left-1/2 -translate-x-1/2 w-max max-w-[calc(100%-32px)] sm:max-w-[420px]",
+        "bottom-[calc(84px+env(safe-area-inset-bottom,0px))] md:bottom-6",
+        "bg-[var(--toast-bg)] text-[var(--toast-fg)] px-5 py-3 rounded-[24px]",
+        "shadow-[var(--shadow)]",
         "transition-[opacity,transform] duration-300 ease-[var(--ease)]",
-        visible
-          ? "opacity-100 translate-y-0"
-          : "opacity-0 translate-y-2.5 pointer-events-none",
+        visible ? "opacity-100" : "opacity-0 pointer-events-none",
         "animate-[slideUp_.36s_var(--ease)_backwards]"
       )}
       role="status"
       aria-live="polite"
     >
-      <div className="text-[14.5px] font-[620] tracking-[-0.005em]">
-        {title}
-      </div>
-      {body && <div className="text-[13.5px] opacity-75 mt-0.5">{body}</div>}
+      <div className="text-[15px] font-medium leading-5">{title}</div>
+      {body && (
+        <div className="text-[14px] leading-5 opacity-75 mt-0.5">{body}</div>
+      )}
     </div>
   );
 }

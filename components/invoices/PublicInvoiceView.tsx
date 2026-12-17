@@ -1,6 +1,8 @@
+import { OrgIdentity } from "@/components/estimates/public-estimate/OrgIdentity";
 import { PayInvoiceButton } from "@/components/invoices/PayInvoiceButton";
 import { Banner, PaymentConfirm } from "@/components/invoices/PaymentConfirm";
 import { StatusBadge } from "@/components/ui/StatusBadge";
+import { brandStyleSheet, brandTokens } from "@/lib/brand/brandTokens";
 import { fmtDollar } from "@/lib/utils";
 
 export interface PublicInvoice {
@@ -30,135 +32,158 @@ export interface PublicInvoice {
     phone: string | null;
     address: string | null;
     logo: string | null;
+    /** `Organization.brandColor`, read live. Missing or invalid: neutral. */
+    brandColor?: string | null;
   };
   customer: { name: string | null; address: string | null } | null;
   lines: Array<{ name: string; description: string | null; amount: number }>;
 }
 
 export function PublicInvoiceView({ invoice }: { invoice: PublicInvoice }) {
+  const settled = invoice.status === "paid";
   return (
-    <main className="min-h-dvh bg-[var(--bg)] px-3 py-4 sm:px-6 sm:py-10 print:p-0 print:bg-transparent">
-      <div className="max-w-[720px] mx-auto">
-        <div className="mb-3 sm:mb-4 print:hidden">
-          <StatusBadge status={invoice.status} />
-        </div>
+    <main
+      data-brand-root=""
+      className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] px-4 pt-5 pb-16 sm:px-8 sm:pt-12 print:p-0 print:bg-transparent"
+    >
+      <style>{brandStyleSheet(brandTokens(invoice.org.brandColor))}</style>
+      <div className="max-w-[760px] mx-auto">
+        <header className="mb-8">
+          <OrgIdentity name={invoice.org.name} logo={invoice.org.logo} />
+          <div className="mt-4 print:hidden">
+            <StatusBadge status={invoice.status} />
+          </div>
+        </header>
 
-        <article className="bg-[var(--paper)] border border-[var(--line)] rounded-[var(--r)] shadow-[var(--shadow)] px-5 py-7 sm:p-10 print:shadow-none">
-          <header className="pb-7 sm:pb-8 border-b border-[var(--line)] mb-7 sm:mb-8 flex flex-col-reverse gap-6 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0">
-              <h1 className="type-display text-[36px] sm:text-[46px]">
-                Invoice
-              </h1>
-              <p className="type-figure text-[13.5px] text-[var(--ink-2)] mt-2.5">
-                #{invoice.invoiceNumber}
-                {invoice.dueLabel ? <> · Due {invoice.dueLabel}</> : null}
-              </p>
-            </div>
-            <div className="min-w-0 sm:text-right">
-              {invoice.org.logo ? (
-                // biome-ignore lint/performance/noImgElement: customer-facing static logo URL
-                <img
-                  src={invoice.org.logo}
-                  alt={invoice.org.name}
-                  height={40}
-                  className="h-10 w-auto mb-2.5 sm:ml-auto"
-                />
+        <article>
+          <div className="@container mb-8">
+            <div className="flex flex-col gap-4 @[560px]:flex-row @[560px]:items-start @[560px]:justify-between @[560px]:gap-8">
+              <div className="min-w-0">
+                <h1 className="type-display">Invoice</h1>
+                <p className="mt-1 text-[16px] leading-6 text-[var(--ink-2)]">
+                  <span className="type-figure">#{invoice.invoiceNumber}</span>
+                  {invoice.dueLabel ? <> · Due {invoice.dueLabel}</> : null}
+                </p>
+              </div>
+              {invoice.org.address || invoice.org.phone ? (
+                <address className="not-italic min-w-0 text-[14px] leading-5 text-[var(--muted)] @[560px]:text-right @[560px]:pt-6">
+                  {invoice.org.address ? (
+                    <div>{invoice.org.address}</div>
+                  ) : null}
+                  {invoice.org.phone ? (
+                    <div className="type-figure text-[var(--ink-2)]">
+                      {invoice.org.phone}
+                    </div>
+                  ) : null}
+                </address>
               ) : null}
-              <div className="type-heading">{invoice.org.name}</div>
-              <div className="text-[13.5px] text-[var(--muted)] leading-relaxed mt-1">
-                {invoice.org.address ? <div>{invoice.org.address}</div> : null}
-                {invoice.org.phone ? (
-                  <div className="type-figure">{invoice.org.phone}</div>
+            </div>
+          </div>
+
+          {invoice.customer || invoice.terms ? (
+            <div className="@container mb-8">
+              <div className="grid grid-cols-1 gap-x-8 gap-y-5 @[560px]:grid-cols-2">
+                {invoice.customer ? (
+                  <section>
+                    <div className="type-label">Bill to</div>
+                    <div className="type-heading mt-1">
+                      {invoice.customer.name}
+                    </div>
+                    {invoice.customer.address ? (
+                      <div className="mt-0.5 text-[15px] leading-[22px] text-[var(--ink-2)] whitespace-pre-line">
+                        {invoice.customer.address}
+                      </div>
+                    ) : null}
+                  </section>
+                ) : null}
+                {invoice.terms ? (
+                  <section>
+                    <div className="type-label">Terms</div>
+                    <div className="mt-1 text-[15px] leading-[22px] text-[var(--ink-2)] whitespace-pre-line">
+                      {invoice.terms}
+                    </div>
+                  </section>
                 ) : null}
               </div>
             </div>
-          </header>
-
-          {invoice.customer || invoice.terms ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-5 mb-8">
-              {invoice.customer ? (
-                <section>
-                  <div className="type-label mb-1.5">Bill to</div>
-                  <div className="text-[17px] font-[620] tracking-[-0.015em]">
-                    {invoice.customer.name}
-                  </div>
-                  {invoice.customer.address ? (
-                    <div className="mt-1 text-[14px] text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
-                      {invoice.customer.address}
-                    </div>
-                  ) : null}
-                </section>
-              ) : null}
-              {invoice.terms ? (
-                <section>
-                  <div className="type-label mb-1.5">Terms</div>
-                  <div className="text-[14px] text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
-                    {invoice.terms}
-                  </div>
-                </section>
-              ) : null}
-            </div>
           ) : null}
 
-          <table className="w-full text-[14.5px] border-collapse">
-            <thead>
-              <tr className="border-b border-[var(--line-2)] text-[13px] text-[var(--muted)]">
-                <th scope="col" className="pb-2.5 pr-4 text-left font-[500]">
-                  Description
-                </th>
-                <th scope="col" className="pb-2.5 text-right font-[500]">
-                  Amount
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {invoice.lines.map((line, i) => (
-                <tr
-                  key={`${line.name}-${i}`}
-                  className="border-b border-[var(--line)]"
-                >
-                  <td className="py-3.5 pr-4 align-top">
-                    <div className="text-[15px] font-[560]">{line.name}</div>
-                    {line.description ? (
-                      <div className="mt-1 text-[13.5px] text-[var(--muted)]">
-                        {line.description}
-                      </div>
-                    ) : null}
-                  </td>
-                  <td className="py-3.5 text-right align-top whitespace-nowrap type-figure">
-                    {fmtDollar(line.amount)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="mt-5 flex flex-col sm:items-end">
-            <div className="w-full sm:w-auto sm:min-w-[300px]">
-              {invoice.paidFormatted ? (
-                <>
-                  <div className="flex justify-between gap-6 py-1 text-[14.5px] text-[var(--ink-2)]">
-                    <span>Invoice total</span>
-                    <span className="type-figure">
-                      {invoice.amountFormatted}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-6 py-1 text-[14.5px] text-[var(--ink-2)]">
-                    <span>Paid to date</span>
-                    <span className="type-figure">
-                      −{invoice.paidFormatted}
-                    </span>
-                  </div>
-                </>
-              ) : null}
-              <div className="flex items-baseline justify-between gap-6 mt-2 pt-3 border-t border-[var(--line-2)]">
-                <span className="text-[15px] font-[650]">Balance due</span>
-                <span className="type-stat text-[32px] sm:text-[40px] text-[var(--ink)] text-right">
-                  {invoice.balanceDueFormatted}
-                </span>
-              </div>
+          <section>
+            <h2 className="type-heading">Line items</h2>
+            <div className="card mt-3 px-4 sm:px-6 py-1 print:shadow-none">
+              <table className="w-full border-collapse">
+                <thead>
+                  <tr className="border-b border-[var(--line-2)] type-label">
+                    <th
+                      scope="col"
+                      className="pt-3 pb-2 pr-4 text-left font-medium"
+                    >
+                      Description
+                    </th>
+                    <th
+                      scope="col"
+                      className="pt-3 pb-2 text-right font-medium"
+                    >
+                      Amount
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {invoice.lines.map((line, i) => (
+                    <tr
+                      key={`${line.name}-${i}`}
+                      className={
+                        i > 0 ? "border-t border-[var(--line)]" : undefined
+                      }
+                    >
+                      <td className="py-3.5 pr-4 align-top">
+                        <div className="text-[16px] leading-6 font-medium">
+                          {line.name}
+                        </div>
+                        {line.description ? (
+                          <div className="mt-0.5 text-[14px] leading-5 text-[var(--muted)]">
+                            {line.description}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-3.5 text-right align-top whitespace-nowrap type-figure text-[16px] leading-6">
+                        {fmtDollar(line.amount)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-          </div>
+          </section>
+
+          <section className="mt-6">
+            {invoice.paidFormatted ? (
+              <div className="mb-2 space-y-2">
+                <div className="flex justify-between gap-4 text-[15px] leading-[22px] text-[var(--ink-2)]">
+                  <span>Invoice total</span>
+                  <span className="type-figure whitespace-nowrap">
+                    {invoice.amountFormatted}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-4 text-[15px] leading-[22px] text-[var(--ink-2)]">
+                  <span>Paid to date</span>
+                  <span className="type-figure whitespace-nowrap">
+                    −{invoice.paidFormatted}
+                  </span>
+                </div>
+              </div>
+            ) : null}
+            <div className="flex items-baseline justify-between gap-3 pt-3 border-t border-[var(--line-2)]">
+              <span className="text-[15px] leading-[22px] font-semibold">
+                Balance due
+              </span>
+              <span
+                className={`type-stat text-[28px] sm:text-[32px] text-right whitespace-nowrap ${settled ? "text-[var(--ink)]" : "text-[var(--brand-ink)]"}`}
+              >
+                {invoice.balanceDueFormatted}
+              </span>
+            </div>
+          </section>
 
           {invoice.payResult === "success" && invoice.sessionId ? (
             // Only a verified session (via PaymentConfirm) may show a confirmation.
@@ -174,13 +199,13 @@ export function PublicInvoiceView({ invoice }: { invoice: PublicInvoice }) {
           ) : null}
 
           {invoice.canPayOnline ? (
-            <div className="mt-8 pt-7 border-t border-[var(--line)] flex sm:justify-end print:hidden">
+            <div className="mt-6 pt-6 border-t border-[var(--line)] flex sm:justify-end print:hidden">
               <PayInvoiceButton token={invoice.token} />
             </div>
           ) : null}
 
           {invoice.paymentInstructions ? (
-            <p className="text-[13.5px] text-[var(--muted)] mt-7 leading-relaxed whitespace-pre-line">
+            <p className="mt-6 text-[13px] leading-5 text-[var(--muted)] whitespace-pre-line">
               {invoice.paymentInstructions}
             </p>
           ) : null}

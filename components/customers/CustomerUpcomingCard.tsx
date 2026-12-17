@@ -18,11 +18,11 @@ export function CustomerUpcomingCard({
   return (
     <Card flush title="Upcoming" className="overflow-hidden">
       {loading && !events ? (
-        <div className="px-5 md:px-6 pb-5">
+        <div className="px-4 md:px-5 pb-5">
           <LoadingLine />
         </div>
       ) : !events || events.length === 0 ? (
-        <p className="px-5 md:px-6 pb-5 text-[14px] text-[var(--muted)]">
+        <p className="px-4 md:px-5 pb-5 text-[15px] leading-[22px] text-[var(--muted)]">
           Nothing on the schedule.
         </p>
       ) : (
