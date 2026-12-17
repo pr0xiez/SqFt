@@ -13,7 +13,7 @@ export function CardLink({
   return (
     <Link
       href={href}
-      className="group inline-flex items-center gap-1 text-[13.5px] font-[560] text-[var(--ink-2)] no-underline whitespace-nowrap hover:text-[var(--ink)]"
+      className="group inline-flex items-center gap-1 min-h-11 text-[14px] font-medium text-[var(--accent-ink)] no-underline whitespace-nowrap hover:underline underline-offset-4"
     >
       {children}
       <ArrowRightIcon

@@ -58,19 +58,19 @@ export default async function SettingsPage() {
           <li key={s.href}>
             <Link
               href={s.href}
-              className="group flex items-center gap-4 px-5 py-4 no-underline text-[var(--ink)] transition-colors duration-150 hover:bg-[var(--hover)] focus-visible:outline-offset-[-2px]"
+              className="group flex items-center gap-3 md:gap-4 min-h-[72px] px-4 md:px-5 py-3.5 no-underline text-[var(--ink)] transition-colors duration-[160ms] ease-[var(--ease)] hover:bg-[var(--hover)] focus-visible:outline-offset-[-2px]"
             >
               <div className="min-w-0 flex-1">
-                <div className="text-[15px] font-[600] tracking-[-0.01em]">
+                <div className="text-[16px] leading-[22px] font-semibold">
                   {s.title}
                 </div>
-                <div className="mt-0.5 text-[13.5px] text-[var(--muted)]">
+                <div className="mt-0.5 text-[14px] leading-5 text-[var(--muted)]">
                   {s.description}
                 </div>
               </div>
               <CaretRightIcon
                 aria-hidden="true"
-                className="size-4 shrink-0 text-[var(--muted)] transition-transform duration-300 ease-[var(--ease)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
+                className="size-5 shrink-0 text-[var(--muted)] transition-transform duration-[160ms] ease-[var(--ease)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
               />
             </Link>
           </li>

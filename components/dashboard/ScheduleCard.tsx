@@ -3,8 +3,14 @@
 import { Card } from "@/components/ui/Card";
 import { CardLink } from "@/components/ui/CardLink";
 import { CrewAvatar } from "@/components/ui/CrewAvatar";
-import { CalendarBlankIcon, CheckIcon } from "@/components/ui/icons";
-import { Tag } from "@/components/ui/StatusBadge";
+import {
+  CalendarBlankIcon,
+  CheckIcon,
+  HammerIcon,
+  type Icon,
+  MapPinIcon,
+} from "@/components/ui/icons";
+import { type StatusTone, Tag } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/cn";
 import type { CalEvent } from "@/lib/hooks/useEvents";
 import { todayStr } from "@/lib/utils";
@@ -13,6 +19,14 @@ const tagLabels: Record<string, string> = {
   job: "Job",
   visit: "Visit",
   other: "Other",
+};
+
+// Event types carry an icon and a word, never colour alone. Jobs are the work
+// itself, so they take the blueprint tint; everything else stays neutral.
+const tagLook: Record<string, { tone: StatusTone; icon: Icon }> = {
+  job: { tone: "info", icon: HammerIcon },
+  visit: { tone: "neutral", icon: MapPinIcon },
+  other: { tone: "neutral", icon: CalendarBlankIcon },
 };
 
 function isPast(ev: CalEvent): boolean {
@@ -44,16 +58,16 @@ export function ScheduleCard({ events }: Props) {
       action={<CardLink href="/schedule">Full calendar</CardLink>}
     >
       {todayEvents.length === 0 ? (
-        <div className="flex items-center gap-3 py-3 text-[14px] text-[var(--muted)]">
+        <div className="flex items-center gap-3 py-3 text-[15px] text-[var(--muted)]">
           <CalendarBlankIcon aria-hidden="true" className="size-5 shrink-0" />
           No events scheduled today.
         </div>
       ) : (
-        <ol className="relative">
+        <ol className="relative -mt-2">
           {/* the timeline rule */}
           <span
             aria-hidden="true"
-            className="absolute top-3 bottom-3 left-[61px] w-px bg-[var(--line)]"
+            className="absolute top-6 bottom-6 left-[61px] w-px bg-[var(--line)]"
           />
           {todayEvents.map((ev) => {
             const completed = isPast(ev);
@@ -61,14 +75,14 @@ export function ScheduleCard({ events }: Props) {
             return (
               <li
                 key={ev.id}
-                className="relative grid grid-cols-[48px_28px_minmax(0,1fr)] items-start py-3"
+                className="relative grid grid-cols-[48px_28px_minmax(0,1fr)] items-start py-3.5 border-b border-[var(--line)] last:border-b-0 last:pb-0"
               >
-                <span className="type-figure text-[13px] text-[var(--muted)] pt-px">
+                <span className="type-figure text-[13px] leading-[18px] text-[var(--muted)] pt-px">
                   {ev.startTime}
                 </span>
-                <span className="relative flex justify-center pt-[5px]">
+                <span className="relative flex justify-center pt-1.5">
                   {completed ? (
-                    <span className="size-[14px] -mt-[2px] flex items-center justify-center bg-[var(--ok)] text-[var(--bg)]">
+                    <span className="size-[14px] -mt-0.5 flex items-center justify-center rounded-full bg-[var(--ok)] text-[var(--surface)]">
                       <CheckIcon
                         aria-hidden="true"
                         weight="bold"
@@ -78,10 +92,10 @@ export function ScheduleCard({ events }: Props) {
                   ) : (
                     <span
                       className={cn(
-                        "size-[10px]",
+                        "size-[10px] rounded-full",
                         ev.type === "job"
                           ? "bg-[var(--accent)]"
-                          : "bg-[var(--bg)] border-2 border-[var(--ink-2)]"
+                          : "bg-[var(--surface)] border-2 border-[var(--ink-2)]"
                       )}
                     />
                   )}
@@ -89,25 +103,26 @@ export function ScheduleCard({ events }: Props) {
                 <div className="min-w-0">
                   <div
                     className={cn(
-                      "text-[14.5px] font-[600] tracking-[-0.01em] truncate",
+                      "text-[15px] leading-5 font-semibold tracking-[-0.01em] truncate",
                       completed &&
                         "text-[var(--muted)] line-through decoration-[var(--line-2)]"
                     )}
                   >
                     {ev.title}
                   </div>
-                  <div className="mt-1.5 flex items-center gap-2.5 flex-wrap text-[13px] text-[var(--muted)]">
-                    <Tag className="h-[20px] text-[12px]">
+                  <div className="mt-1.5 flex items-center gap-2.5 flex-wrap text-[13px] leading-[18px] text-[var(--muted)]">
+                    <Tag
+                      className="h-6"
+                      tone={tagLook[ev.type]?.tone ?? "neutral"}
+                      icon={tagLook[ev.type]?.icon}
+                    >
                       {tagLabels[ev.type] ?? ev.type}
                     </Tag>
                     {ev.assignees.length > 0 && (
                       <span className="flex items-center">
                         {ev.assignees.slice(0, 3).map((m) => (
-                          <span
-                            key={m.id}
-                            className="-ml-1 first:ml-0 rounded-full ring-2 ring-[var(--surface)]"
-                          >
-                            <CrewAvatar name={m.name} size="md" />
+                          <span key={m.id} className="-ml-1 first:ml-0">
+                            <CrewAvatar name={m.name} size="lg" />
                           </span>
                         ))}
                       </span>

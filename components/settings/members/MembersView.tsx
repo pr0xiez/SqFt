@@ -70,10 +70,10 @@ export function MembersView({
       <AddMemberForm onCreated={upsert} />
 
       {archived.length > 0 && (
-        <div className="mt-10">
+        <div className="mt-8 md:mt-10">
           <h2 className="type-heading mb-3">
             Archived{" "}
-            <span className="type-figure text-[15px] text-[var(--muted)]">
+            <span className="type-figure text-[15px] font-normal text-[var(--muted)]">
               ({archived.length})
             </span>
           </h2>

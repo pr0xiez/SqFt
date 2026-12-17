@@ -107,3 +107,16 @@ describe("PublicInvoiceView", () => {
     expect(screen.getByText(/payment cancelled/i)).toBeDefined();
   });
 });
+
+describe("PublicInvoiceView contractor colour", () => {
+  it("scopes the brand tokens to the page root", () => {
+    const { container } = renderInvoice({
+      org: { ...base.org, brandColor: "#FFD21F" },
+    });
+    const css =
+      container.querySelector("[data-brand-root] style")?.textContent ?? "";
+    expect(css).toContain("--brand: #FFD21F;");
+    // Yellow is too light for white text: the button text is ink.
+    expect(css).toContain("--on-brand: #17181A;");
+  });
+});

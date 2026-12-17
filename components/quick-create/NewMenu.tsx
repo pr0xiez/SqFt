@@ -53,10 +53,10 @@ export function NewMenu({ collapsed = false }: { collapsed?: boolean }) {
         aria-label="New"
         title="New"
         className={buttonClasses({
-          variant: "primary",
+          variant: "ink",
           size: "md",
           className: collapsed
-            ? "size-10 px-0"
+            ? "size-11 px-0"
             : "w-full justify-between pl-3.5 pr-3",
         })}
       >
@@ -84,8 +84,8 @@ export function NewMenu({ collapsed = false }: { collapsed?: boolean }) {
           role="menu"
           className={cn(
             "absolute z-[300] w-[248px] p-1.5",
-            "bg-[var(--paper)] border border-[var(--line)] rounded-[var(--r)]",
-            "shadow-[var(--shadow-md)] animate-[slideDown_.2s_var(--ease)_both]",
+            "bg-[var(--paper)] border border-[var(--card-border)] rounded-[var(--r-card)]",
+            "shadow-[var(--shadow)] animate-[slideDown_.2s_var(--ease)_both]",
             collapsed ? "left-full top-0 ml-2" : "left-0 top-full mt-1.5"
           )}
         >
@@ -97,11 +97,11 @@ export function NewMenu({ collapsed = false }: { collapsed?: boolean }) {
                 type="button"
                 role="menuitem"
                 onClick={() => choose(e.kind)}
-                className="w-full flex items-center gap-2.5 text-left px-2.5 h-10 rounded-[var(--r-in)] text-[14px] font-[560] text-[var(--ink)] cursor-pointer hover:bg-[var(--hover)]"
+                className="w-full flex items-center gap-3 text-left px-3 h-11 rounded-[var(--r)] text-[15px] font-medium text-[var(--ink)] cursor-pointer hover:bg-[var(--hover)]"
               >
                 <EntryIcon
                   aria-hidden="true"
-                  className="size-[17px] text-[var(--muted)]"
+                  className="size-5 text-[var(--muted)]"
                 />
                 {e.label}
               </button>

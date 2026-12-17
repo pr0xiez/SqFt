@@ -58,7 +58,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 
   return (
     <fieldset
-      className={cn("seg p-[2px] [&>*]:min-h-[28px] [&>*]:px-2", className)}
+      className={cn("seg [&>*]:min-h-10 [&>*]:px-3", className)}
       aria-label="Theme"
     >
       {OPTIONS.map(({ value, label, Icon }) => (
@@ -70,7 +70,7 @@ export function ThemeToggle({ className }: { className?: string }) {
           aria-pressed={choice === value}
           title={label}
         >
-          <Icon aria-hidden="true" className="size-[15px]" />
+          <Icon aria-hidden="true" className="size-[18px]" />
         </button>
       ))}
     </fieldset>

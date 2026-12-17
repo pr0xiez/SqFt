@@ -10,7 +10,13 @@ export interface SendInvoiceEmailInput {
   publicUrl: string;
   payUrl: string | null;
   customerName: string;
-  org: { name: string; phone: string | null; logo: string | null };
+  org: {
+    name: string;
+    phone: string | null;
+    logo: string | null;
+    /** `Organization.brandColor`; missing or invalid renders neutral. */
+    brandColor?: string | null;
+  };
   invoiceNumber: number;
   amountDollars: number;
   dueLabel: string | null;
@@ -29,6 +35,7 @@ export function sendInvoiceEmail(
       orgName: input.org.name,
       orgPhone: input.org.phone,
       orgLogo: input.org.logo,
+      brandColor: input.org.brandColor,
       invoiceNumber: input.invoiceNumber,
       amountFormatted: fmtDollar(input.amountDollars),
       dueLabel: input.dueLabel,

@@ -24,11 +24,11 @@ export function CustomerInvoicesCard({
   return (
     <Card flush title="Invoices" className="overflow-hidden">
       {loading && !invoices ? (
-        <div className="px-5 md:px-6 pb-5">
+        <div className="px-4 md:px-5 pb-5">
           <LoadingLine />
         </div>
       ) : !invoices || invoices.length === 0 ? (
-        <p className="px-5 md:px-6 pb-5 text-[14px] text-[var(--muted)]">
+        <p className="px-4 md:px-5 pb-5 text-[15px] leading-[22px] text-[var(--muted)]">
           No invoices yet. Bill from an approved estimate.
         </p>
       ) : (
@@ -44,35 +44,45 @@ export function CustomerInvoicesCard({
               <li key={inv.id} className="border-t border-[var(--line)]">
                 <Link
                   href={`/invoices/${inv.id}`}
-                  className="group flex items-center gap-3 px-5 md:px-6 py-3 min-h-[56px] no-underline transition-colors hover:bg-[var(--hover)]"
+                  className="group flex items-center gap-3 px-4 md:px-5 py-3 min-h-16 sm:min-h-14 no-underline transition-colors duration-[160ms] hover:bg-[var(--hover)]"
                 >
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[14.5px] font-[600] tracking-[-0.01em]">
-                      Invoice{" "}
-                      <span className="type-figure">#{inv.invoiceNumber}</span>
+                  {/* Phones stack the badge under the invoice; wider rows run inline. */}
+                  <span className="flex-1 min-w-0 flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                    <span className="block w-full min-w-0 sm:flex-1">
+                      <span className="block text-[15px] leading-5 font-semibold tracking-[-0.01em]">
+                        Invoice{" "}
+                        <span className="type-figure">
+                          #{inv.invoiceNumber}
+                        </span>
+                      </span>
+                      <span className="block mt-0.5 text-[13px] leading-[18px] text-[var(--muted)] truncate">
+                        Estimate{" "}
+                        <span className="type-figure">
+                          #{inv.estimateNumber}
+                        </span>
+                        {inv.dueDate
+                          ? `, due ${formatShortDate(inv.dueDate)}`
+                          : ""}
+                      </span>
                     </span>
-                    <span className="block mt-0.5 text-[13px] text-[var(--muted)] truncate">
-                      Estimate{" "}
-                      <span className="type-figure">#{inv.estimateNumber}</span>
-                      {inv.dueDate
-                        ? `, due ${formatShortDate(inv.dueDate)}`
-                        : ""}
-                    </span>
+                    <StatusBadge
+                      status={overdue ? "overdue" : inv.status}
+                      className="shrink-0"
+                    />
                   </span>
-                  <StatusBadge status={overdue ? "overdue" : inv.status} />
-                  <span className="w-[104px] shrink-0 text-right">
-                    <span className="block type-figure text-[14px] font-[600]">
+                  <span className="shrink-0 sm:w-[104px] text-right">
+                    <span className="block type-figure text-[14px] leading-5">
                       {fmtDollar(inv.amount)}
                     </span>
                     {owing ? (
-                      <span className="block type-figure text-[12.5px] text-[var(--muted)]">
+                      <span className="block type-figure text-[13px] leading-[18px] text-[var(--muted)]">
                         {fmtDollar(balance)} due
                       </span>
                     ) : null}
                   </span>
                   <CaretRightIcon
                     aria-hidden="true"
-                    className="hidden sm:block size-[14px] shrink-0 text-[var(--muted)] transition-transform duration-300 ease-[var(--ease)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
+                    className="size-4 sm:size-3.5 shrink-0 text-[var(--muted)] transition-transform duration-[160ms] ease-[var(--ease)] group-hover:translate-x-0.5 group-hover:text-[var(--ink)]"
                   />
                 </Link>
               </li>

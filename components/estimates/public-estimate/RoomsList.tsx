@@ -7,11 +7,9 @@ interface Props {
 export function RoomsList({ rooms }: Props) {
   if (rooms.length === 0) return null;
   return (
-    <section className="mb-8 sm:mb-9">
-      <h2 className="text-[14px] font-[620] text-[var(--ink)] mb-3">
-        Rooms included
-      </h2>
-      <div className="flex flex-wrap gap-2">
+    <section className="mb-8">
+      <h2 className="type-heading">Rooms included</h2>
+      <ul className="card mt-3 px-4 sm:px-6 py-1 divide-y divide-[var(--line)] print:shadow-none">
         {rooms.map((r) => {
           const sqft = Math.round(roomSqft(r));
           const boxes = roomSegments(r);
@@ -23,21 +21,21 @@ export function RoomsList({ rooms }: Props) {
                 ? `${first.w}×${first.l}`
                 : "";
           return (
-            <span
+            <li
               key={r.id}
-              className="inline-flex items-baseline gap-2 min-h-[32px] py-1.5 px-2.5 rounded-[var(--r)] border border-[var(--line)] bg-[var(--surface)] text-[13.5px]"
+              className="flex items-center justify-between gap-3 min-h-[52px] py-2"
             >
-              <strong className="text-[var(--ink)] font-[600]">
+              <span className="min-w-0 text-[16px] leading-6 font-medium text-[var(--ink)]">
                 {r.name || "Room"}
-              </strong>
-              <span className="type-figure text-[13px] text-[var(--muted)]">
+              </span>
+              <span className="type-figure text-[14px] leading-5 text-[var(--muted)] whitespace-nowrap">
                 {dim ? `${dim} · ` : ""}
                 {sqft} sqft
               </span>
-            </span>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </section>
   );
 }

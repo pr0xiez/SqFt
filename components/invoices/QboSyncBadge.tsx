@@ -7,6 +7,7 @@ import {
   ArrowsClockwiseIcon,
   ProhibitIcon,
   WarningCircleIcon,
+  WarningIcon,
 } from "@/components/ui/icons";
 import { Tag } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
@@ -60,13 +61,15 @@ export function QboSyncBadge({
 
   if (!qboSync) return null;
 
+  // Drawn inside a 28px pill; the ::after pads the hit area out to 44px.
   const inlineAction =
-    "underline underline-offset-2 font-[600] hover:no-underline disabled:opacity-50";
+    "relative underline underline-offset-2 font-semibold hover:no-underline disabled:opacity-50 after:absolute after:-inset-x-1 after:-inset-y-2 after:content-['']";
 
   if (qboSync.state === "synced") {
     return (
       <Tag
         tone={qboSync.lastError ? "pending" : "ok"}
+        icon={qboSync.lastError ? WarningIcon : undefined}
         title={qboSync.lastError ?? "This invoice is synced to QuickBooks"}
       >
         {qboSync.lastError

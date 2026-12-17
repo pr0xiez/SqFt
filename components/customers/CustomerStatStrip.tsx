@@ -1,5 +1,6 @@
 "use client";
 
+import { WarningCircleIcon } from "@/components/ui/icons";
 import { Stat } from "@/components/ui/Stat";
 import { cn } from "@/lib/cn";
 import type { CustomerMoneySummary } from "@/lib/customers/activity";
@@ -7,10 +8,15 @@ import { relativeTime } from "@/lib/estimateStatus";
 import { fmtBig, fmtDollar, formatShortDate } from "@/lib/utils";
 
 /**
- * Four figures in one bordered band, divided by hairlines (like the dashboard
- * KPI strip); folds to a 2-column grid on phones. The estimate figures come
- * with the customer; the balance waits for their invoices (`moneyReady`).
+ * Four figures in one card, divided by hairlines (like the dashboard KPI
+ * strip); folds to a 2-column grid on phones. The estimate figures come with
+ * the customer; the balance waits for their invoices (`moneyReady`).
  */
+
+// Stat figures grow with the room they have: 24 in the phone's 2-column
+// grid, 28 once the four sit in a row, 32 at full desktop width.
+const VALUE_SIZE =
+  "@[680px]:text-[28px] @[920px]:text-[32px] @[920px]:leading-9";
 export function CustomerStatStrip({
   summary: s,
   moneyReady,
@@ -50,7 +56,12 @@ export function CustomerStatStrip({
       label: "Balance due",
       value: moneyReady ? fmtDollar(s.balanceDue) : "-",
       sub: !moneyReady ? undefined : s.overdueCount > 0 ? (
-        <span className="font-[560] text-[var(--accent-ink)]">
+        <span className="inline-flex items-center gap-1 font-medium text-[var(--bad)]">
+          <WarningCircleIcon
+            aria-hidden="true"
+            weight="bold"
+            className="size-3.5 shrink-0"
+          />
           {s.overdueCount} overdue
         </span>
       ) : s.invoiced > 0 ? (
@@ -61,7 +72,7 @@ export function CustomerStatStrip({
       tone: !moneyReady
         ? "text-[var(--muted)]"
         : s.overdueCount > 0
-          ? "text-[var(--accent-ink)]"
+          ? "text-[var(--bad)]"
           : s.balanceDue > 0
             ? "text-[var(--ink)]"
             : "text-[var(--muted)]",
@@ -81,7 +92,7 @@ export function CustomerStatStrip({
           <div
             key={cell.label}
             className={cn(
-              "px-5 py-5 md:px-6 border-[var(--line)]",
+              "p-4 @[680px]:px-6 @[680px]:py-5 border-[var(--line)]",
               // hairlines between cells: 2 columns on phones, 4 when there's room
               i % 2 === 0 && "border-r",
               i === 1 && "@[680px]:border-r",
@@ -92,7 +103,7 @@ export function CustomerStatStrip({
               label={cell.label}
               value={cell.value}
               size="md"
-              valueClassName={cell.tone}
+              valueClassName={cn(VALUE_SIZE, cell.tone)}
               sub={cell.sub}
             />
           </div>

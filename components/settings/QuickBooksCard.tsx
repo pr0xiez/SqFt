@@ -1,7 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
-import { WarningCircleIcon } from "@/components/ui/icons";
+import {
+  CheckCircleIcon,
+  CircleDashedIcon,
+  WarningCircleIcon,
+} from "@/components/ui/icons";
 import { Tag } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/cn";
 import type { QboStatus } from "@/lib/hooks/useQbo";
@@ -25,21 +29,25 @@ export function QuickBooksCard({ status }: { status: QboStatus }) {
     connection !== null && connection.status === "disconnected";
 
   return (
-    <section className="card p-5 md:p-6">
+    <section className="card p-4 md:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
             <h2 className="type-heading">QuickBooks Online</h2>
             {connection === null ? (
-              <Tag>Not connected</Tag>
+              <Tag icon={CircleDashedIcon}>Not connected</Tag>
             ) : needsReauth ? (
-              <Tag tone="bad">Needs reconnect</Tag>
+              <Tag tone="bad" icon={WarningCircleIcon}>
+                Needs reconnect
+              </Tag>
             ) : (
-              <Tag tone="ok">Connected</Tag>
+              <Tag tone="ok" icon={CheckCircleIcon}>
+                Connected
+              </Tag>
             )}
           </div>
           {connection === null ? (
-            <p className="text-[14px] text-[var(--muted)] max-w-[60ch]">
+            <p className="text-[16px] leading-6 sm:text-[15px] sm:leading-[22px] text-[var(--ink-2)] max-w-[60ch]">
               Push customers, sent invoices, and payments into your QuickBooks
               company. Included, no extra fee. SqFt stays the source of truth;
               changes in QuickBooks never change SqFt records. Sent invoices,
@@ -47,16 +55,19 @@ export function QuickBooksCard({ status }: { status: QboStatus }) {
               automatic sync that runs once a day.
             </p>
           ) : (
-            <p className="text-[14px] text-[var(--muted)]">
+            <p className="text-[16px] leading-6 sm:text-[15px] sm:leading-[22px] text-[var(--ink-2)]">
               Connected to{" "}
-              <strong className="font-[600] text-[var(--ink)]">
+              <strong className="font-semibold text-[var(--ink)]">
                 {connection.companyName ?? "your company"}
               </strong>
-              {connection.lastSyncedAt
-                ? ` · last synced ${new Date(
-                    connection.lastSyncedAt
-                  ).toLocaleString("en-US")}`
-                : null}
+              {connection.lastSyncedAt ? (
+                <>
+                  {" · last synced "}
+                  <span className="type-figure text-[14px]">
+                    {new Date(connection.lastSyncedAt).toLocaleString("en-US")}
+                  </span>
+                </>
+              ) : null}
             </p>
           )}
         </div>
@@ -75,18 +86,18 @@ export function QuickBooksCard({ status }: { status: QboStatus }) {
 
       {needsReauth ? (
         <div
-          className="mt-5 flex gap-3 rounded-[var(--r)] bg-[var(--accent-wash)] px-4 py-3.5"
+          className="mt-5 flex gap-3 rounded-[var(--r)] bg-[var(--bad-wash)] px-4 py-3.5"
           role="alert"
         >
           <WarningCircleIcon
             aria-hidden="true"
-            className="size-[18px] shrink-0 mt-px text-[var(--accent-ink)]"
+            className="size-5 shrink-0 mt-px text-[var(--bad)]"
           />
           <div className="min-w-0">
-            <p className="text-[14px] font-[600] text-[var(--ink)]">
+            <p className="text-[15px] leading-[22px] font-semibold text-[var(--ink)]">
               QuickBooks needs to be reconnected
             </p>
-            <p className="mt-1 mb-3 text-[13.5px] text-[var(--ink-2)]">
+            <p className="mt-1 mb-3 text-[14px] leading-5 text-[var(--ink-2)]">
               The authorization expired or was revoked. Pending syncs are held
               (nothing is lost) and resume as soon as you reconnect.
             </p>
@@ -107,7 +118,7 @@ export function QuickBooksCard({ status }: { status: QboStatus }) {
         <Button
           variant="primary"
           type="button"
-          className="mt-5"
+          className="mt-5 max-sm:w-full max-sm:h-[52px] max-sm:text-[16px]"
           onClick={() => connect.mutate()}
           disabled={connect.isPending}
         >
@@ -132,7 +143,7 @@ export function QuickBooksCard({ status }: { status: QboStatus }) {
             <dd
               className={cn(
                 "type-stat mt-1.5 text-[22px]",
-                health.failed > 0 && "text-[var(--accent-ink)]"
+                health.failed > 0 && "text-[var(--bad)]"
               )}
             >
               {health.failed}
@@ -143,8 +154,10 @@ export function QuickBooksCard({ status }: { status: QboStatus }) {
 
       {connection !== null && !needsReauth ? (
         <div className="mt-5 pt-5 border-t border-[var(--line)] max-w-[60ch]">
-          <h3 className="text-[14px] font-[600]">Automatic sync</h3>
-          <p className="mt-1 text-[13.5px] text-[var(--ink-2)]">
+          <h3 className="text-[16px] leading-[22px] font-semibold">
+            Automatic sync
+          </h3>
+          <p className="mt-1.5 text-[15px] leading-[22px] sm:text-[14px] text-[var(--ink-2)]">
             Sent invoices, payments, and voids go to QuickBooks right away.
             Customer edits and retries of anything that didn't go through wait
             for the automatic sync, which runs once a day. Opening this page
@@ -154,7 +167,7 @@ export function QuickBooksCard({ status }: { status: QboStatus }) {
       ) : null}
 
       {connection !== null ? (
-        <p className="mt-5 text-[13px] text-[var(--muted)]">
+        <p className="mt-5 text-[13px] leading-5 text-[var(--muted)]">
           Stripe payments post gross: record Stripe's processing fee in
           QuickBooks from your Stripe statement.
         </p>

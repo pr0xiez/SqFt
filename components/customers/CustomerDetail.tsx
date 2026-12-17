@@ -47,6 +47,9 @@ interface Props {
   customerId: number;
 }
 
+/** Phones: header actions are full-width 52px pills, one per line. */
+const PHONE_LG_BUTTON = "max-sm:w-full max-sm:h-[52px] max-sm:text-[16px]";
+
 /**
  * The customer hub: who they are and how to reach them, every job in flight
  * (site measures and estimates), what they owe, what's booked, and a timeline
@@ -200,7 +203,7 @@ export function CustomerDetailView({ customerId }: Props) {
         locations={locations}
         actions={
           <>
-            <Button onClick={scheduleVisit}>
+            <Button onClick={scheduleVisit} className={PHONE_LG_BUTTON}>
               <CalendarPlusIcon aria-hidden="true" />
               Schedule visit
             </Button>
@@ -208,6 +211,7 @@ export function CustomerDetailView({ customerId }: Props) {
               variant="primary"
               onClick={startSiteMeasure}
               disabled={createSiteMeasure.isPending}
+              className={PHONE_LG_BUTTON}
             >
               <RulerIcon aria-hidden="true" />
               New site measure
@@ -223,7 +227,7 @@ export function CustomerDetailView({ customerId }: Props) {
       />
 
       <div className="@container">
-        <div className="grid grid-cols-1 @[780px]:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+        <div className="grid grid-cols-1 @[820px]:grid-cols-[minmax(0,1fr)_360px] gap-6 items-start">
           <div className="flex flex-col gap-6 min-w-0">
             <CustomerPipeline
               siteMeasures={siteMeasures}
@@ -273,14 +277,14 @@ export function CustomerDetailView({ customerId }: Props) {
                   setPickingLocation(false);
                   void handleNewSiteMeasure(loc.id);
                 }}
-                className="w-full flex items-center gap-3 text-left px-2 py-2.5 min-h-[52px] rounded-[var(--r)] cursor-pointer hover:bg-[var(--hover)] disabled:opacity-50"
+                className="w-full flex items-center gap-3 text-left px-2 py-2.5 min-h-[52px] rounded-[var(--r-in)] cursor-pointer transition-colors duration-[160ms] ease-[var(--ease)] hover:bg-[var(--hover)] disabled:opacity-50"
               >
                 <MapPinIcon
                   aria-hidden="true"
                   className="size-[18px] shrink-0 text-[var(--muted)]"
                 />
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[14.5px] font-[600] tracking-[-0.01em]">
+                  <span className="block text-[15px] leading-5 font-semibold tracking-[-0.01em]">
                     {loc.address}
                   </span>
                   <span className="block text-[13px] text-[var(--muted)]">

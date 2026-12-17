@@ -14,7 +14,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
 import {
   CELL,
-  CELL_FIGURE,
   CELL_PRIMARY,
   TABLE_HEAD_CELL,
   TABLE_SHELL,
@@ -50,7 +49,11 @@ export function LineItemTemplatesView() {
         meta="Predefined line items your team can drop into any estimate. Editing a template does not change estimates that already used it."
         actions={
           !adding && (
-            <Button variant="primary" onClick={() => setAdding(true)}>
+            <Button
+              variant="primary"
+              className="max-sm:w-full max-sm:h-[52px] max-sm:text-[16px]"
+              onClick={() => setAdding(true)}
+            >
               <PlusIcon aria-hidden="true" />
               Add template
             </Button>
@@ -240,7 +243,7 @@ function AddRow(props: {
   const [rate, setRate] = useState<number | null>(0);
   const [unitLabel, setUnitLabel] = useState("sqft");
   return (
-    <div className="card @container p-5 md:p-6 mb-4">
+    <div className="card @container p-4 md:p-6 mb-4">
       <h2 className="type-heading mb-4">New template</h2>
       <TemplateFields
         isNew
@@ -328,7 +331,7 @@ function TemplateRow({
 
   if (editing) {
     return (
-      <li className="px-3.5 md:px-5 py-4 border-b border-[var(--line)] last:border-b-0">
+      <li className="px-4 md:px-5 py-4 border-b border-[var(--line)] last:border-b-0">
         <TemplateFields
           name={name}
           setName={setName}
@@ -363,21 +366,23 @@ function TemplateRow({
   return (
     <li
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 py-3.5 border-b border-[var(--line)] last:border-b-0",
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 py-4 @[560px]:py-3 border-b border-[var(--line)] last:border-b-0",
         TEMPLATE_GRID,
         archived && "text-[var(--ink-2)]"
       )}
     >
       <div className={cn(CELL, "col-span-2 @[560px]:col-span-1 min-w-0")}>
-        <div className={CELL_PRIMARY}>{template.name}</div>
+        <div className={cn(CELL_PRIMARY, "@max-[560px]:text-[16px]")}>
+          {template.name}
+        </div>
         {template.description && (
-          <div className="mt-1 text-[13.5px] text-[var(--muted)] whitespace-pre-wrap">
+          <div className="mt-1 text-[14px] leading-5 text-[var(--muted)] whitespace-pre-wrap">
             {template.description}
           </div>
         )}
       </div>
       <div className={cn(CELL, "@[560px]:text-right whitespace-nowrap")}>
-        <span className={cn(CELL_FIGURE, "font-[600]")}>
+        <span className="type-figure text-[15px]">
           {fmtDollar(template.rate)}
         </span>
         <span className="text-[13px] text-[var(--muted)]">
@@ -394,11 +399,6 @@ function TemplateRow({
         <Button
           size="sm"
           variant={archived ? "default" : "ghost"}
-          className={
-            archived
-              ? undefined
-              : "hover:text-[var(--accent-ink)] hover:bg-[var(--accent-wash)]"
-          }
           onClick={toggleArchive}
         >
           {archived ? "Restore" : "Archive"}

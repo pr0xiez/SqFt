@@ -27,9 +27,9 @@ export function SaveBar({ dirty, saving, onSave, onRevert }: Props) {
         "fixed left-1/2 -translate-x-1/2 z-[60]",
         "bottom-[calc(80px+env(safe-area-inset-bottom,0px))] md:bottom-6",
         "w-[calc(100%-28px)] max-w-[460px] md:w-auto md:max-w-none",
-        "flex items-center justify-between gap-4 pl-4 pr-2 py-2",
-        "bg-[var(--paper)] border border-[var(--line-2)] rounded-[var(--r)]",
-        "shadow-[var(--shadow-md)] transition-[opacity,transform] duration-200 ease-[var(--ease)]",
+        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pl-4 pr-2 py-2",
+        "bg-[var(--paper)] border border-[var(--line-2)] rounded-[var(--r-card)]",
+        "shadow-[var(--shadow)] transition-[opacity,transform] duration-[280ms] ease-[var(--ease)]",
         dirty
           ? "opacity-100 translate-y-0 pointer-events-auto"
           : "opacity-0 translate-y-3 pointer-events-none",
@@ -37,14 +37,14 @@ export function SaveBar({ dirty, saving, onSave, onRevert }: Props) {
       role="status"
       aria-live="polite"
     >
-      <span className="text-[14px] font-[560] text-[var(--ink)] whitespace-nowrap">
+      <span className="text-[14px] leading-5 font-semibold text-[var(--ink)] whitespace-nowrap">
         Unsaved changes
       </span>
       <div className="flex gap-1.5">
         <Button
           type="button"
           variant="ghost"
-          size="sm"
+          size="md"
           onClick={onRevert}
           disabled={saving}
         >
@@ -53,7 +53,7 @@ export function SaveBar({ dirty, saving, onSave, onRevert }: Props) {
         <Button
           type="button"
           variant="primary"
-          size="sm"
+          size="md"
           onClick={onSave}
           disabled={saving}
         >

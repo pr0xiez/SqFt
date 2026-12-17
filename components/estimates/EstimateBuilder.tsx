@@ -49,6 +49,9 @@ interface Props {
 /** How the header's billing action opens the invoice dialog. */
 type BillAction = "deposit" | "balance";
 
+/** Header actions fill the width on phones, at the 52px phone size. */
+const PHONE_ACTION = "max-sm:w-full max-sm:h-[52px] max-sm:text-[16px]";
+
 export function EstimateBuilderView({ estimateId }: Props) {
   const { data: estimate, isLoading } = useEstimate(estimateId);
   const { data: templates = [] } = useLineItemTemplates();
@@ -137,36 +140,58 @@ export function EstimateBuilderView({ estimateId }: Props) {
 
   const PRIMARY: Record<JobAction, ReactNode> = {
     send: (
-      <Button variant="primary" onClick={() => setSendDialogOpen(true)}>
+      <Button
+        variant="primary"
+        className={PHONE_ACTION}
+        onClick={() => setSendDialogOpen(true)}
+      >
         <PaperPlaneTiltIcon aria-hidden="true" />
         Send to customer
       </Button>
     ),
     resend: (
-      <Button variant="primary" onClick={() => setSendDialogOpen(true)}>
+      <Button
+        variant="primary"
+        className={PHONE_ACTION}
+        onClick={() => setSendDialogOpen(true)}
+      >
         <PaperPlaneTiltIcon aria-hidden="true" />
         Resend
       </Button>
     ),
     bill_deposit: (
-      <Button variant="primary" onClick={() => setBillAction("deposit")}>
+      <Button
+        variant="primary"
+        className={PHONE_ACTION}
+        onClick={() => setBillAction("deposit")}
+      >
         <ReceiptIcon aria-hidden="true" />
         Bill deposit
       </Button>
     ),
     schedule_job: (
-      <Button variant="primary" onClick={openSchedule}>
+      <Button variant="primary" className={PHONE_ACTION} onClick={openSchedule}>
         <CalendarPlusIcon aria-hidden="true" />
         Schedule job
       </Button>
     ),
     bill_balance: (
-      <Button variant="primary" onClick={() => setBillAction("balance")}>
+      <Button
+        variant="primary"
+        className={PHONE_ACTION}
+        onClick={() => setBillAction("balance")}
+      >
         <ReceiptIcon aria-hidden="true" />
         Bill balance
       </Button>
     ),
-    revise: <ReviseButton estimateId={estimate.id} variant="primary" />,
+    revise: (
+      <ReviseButton
+        estimateId={estimate.id}
+        variant="primary"
+        className={PHONE_ACTION}
+      />
+    ),
   };
 
   const operations = (
@@ -208,7 +233,7 @@ export function EstimateBuilderView({ estimateId }: Props) {
                 {!locked && <MetaSep />}
                 <Link
                   href={`/customers/${customer.id}`}
-                  className="font-[560] text-[var(--ink-2)] no-underline hover:text-[var(--ink)] hover:underline underline-offset-[3px]"
+                  className="font-medium text-[var(--ink-2)] no-underline hover:text-[var(--ink)] hover:underline underline-offset-[3px]"
                 >
                   {customer.name}
                 </Link>
@@ -225,7 +250,7 @@ export function EstimateBuilderView({ estimateId }: Props) {
             {estimate.revisedFrom && (
               <Link
                 href={`/estimates/${estimate.revisedFrom.id}`}
-                className="inline-flex items-center gap-1.5 font-[500] text-[var(--accent-ink)] hover:underline"
+                className="inline-flex items-center gap-1.5 font-medium text-[var(--accent-ink)] hover:underline"
               >
                 <ArrowCounterClockwiseIcon
                   aria-hidden="true"
@@ -241,13 +266,13 @@ export function EstimateBuilderView({ estimateId }: Props) {
               <Link
                 key={rev.id}
                 href={`/estimates/${rev.id}`}
-                className="group inline-flex items-center gap-1.5 font-[500] text-[var(--accent-ink)] hover:underline"
+                className="group inline-flex items-center gap-1.5 font-medium text-[var(--accent-ink)] hover:underline"
               >
                 Revised by E
                 <span className="type-figure">#{rev.estimateNumber}</span>
                 <ArrowRightIcon
                   aria-hidden="true"
-                  className="size-[14px] transition-transform duration-300 ease-[var(--ease)] group-hover:translate-x-0.5"
+                  className="size-[14px] transition-transform duration-[160ms] ease-[var(--ease)] group-hover:translate-x-0.5"
                 />
               </Link>
             ))}
@@ -259,13 +284,14 @@ export function EstimateBuilderView({ estimateId }: Props) {
               <ReviseButton
                 estimateId={estimate.id}
                 variant={next ? "default" : "ink"}
+                className={PHONE_ACTION}
               />
             )}
             {approved &&
               progressReady &&
               !scheduled &&
               next !== "schedule_job" && (
-                <Button onClick={openSchedule}>
+                <Button className={PHONE_ACTION} onClick={openSchedule}>
                   <CalendarPlusIcon aria-hidden="true" />
                   Schedule job
                 </Button>

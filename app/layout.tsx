@@ -1,21 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-// Archivo with its width axis: body copy runs at 100%, display type at ~118%
-// (see `type-display` / `type-title` in globals.css). Same pairing as the
-// marketing site in www/.
-const archivo = Archivo({
+// Studio type: Geist for everything, Geist Mono for figures only (see
+// `type-figure` / `type-stat` in globals.css). Same pairing as the marketing
+// site in www/.
+const geist = Geist({
   subsets: ["latin"],
-  axes: ["wdth"],
-  variable: "--font-archivo",
+  variable: "--font-geist",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  weight: "variable",
-  variable: "--font-jetbrains",
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
@@ -38,8 +36,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f2f2ef" },
-    { media: "(prefers-color-scheme: dark)", color: "#121211" },
+    { media: "(prefers-color-scheme: light)", color: "#F7F7F5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1012" },
   ],
 };
 
@@ -51,9 +49,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      // globals.css smooth-scrolls in-page anchors; this tells Next to turn it
+      // off during route changes.
+      data-scroll-behavior="smooth"
       // The theme script below sets data-theme before hydration.
       suppressHydrationWarning
-      className={`h-full antialiased ${archivo.variable} ${jetbrainsMono.variable}`}
+      className={`h-full antialiased ${geist.variable} ${geistMono.variable}`}
     >
       {/* Inline script prevents a flash of the wrong theme. No stored choice
           means "follow the OS", which the CSS handles on its own. */}

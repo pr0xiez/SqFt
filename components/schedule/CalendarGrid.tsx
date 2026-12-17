@@ -12,6 +12,7 @@ import {
   type EventFormDefaults,
   EventFormPanel,
 } from "@/components/schedule/EventFormPanel";
+import { eventIcon, eventIconTone } from "@/components/schedule/eventMeta";
 import { Button } from "@/components/ui/Button";
 import {
   ArrowDownIcon,
@@ -47,13 +48,15 @@ import {
 } from "@/lib/schedule/grid";
 import { addDays, dateStr, getWeekStart, todayStr } from "@/lib/utils";
 
-// Event blocks: an opaque surface with the type tint layered on top, so the
-// hour lines never show through, and a 3px type-coloured left edge.
+// Event blocks: an opaque fill (so the hour lines never show through) and a
+// 3px left edge per type. The type also shows as an icon on every chip, so
+// colour is never the only signal; jobs carry the blueprint wash, visits are
+// neutral grey, "other" is an outlined white chip. No status colours here.
 const EVENT_BLOCK: Record<string, string> = {
-  job: "[background-image:linear-gradient(var(--accent-wash),var(--accent-wash))] border-l-[var(--accent)]",
-  visit:
-    "[background-image:linear-gradient(color-mix(in_oklab,var(--warn)_16%,transparent),color-mix(in_oklab,var(--warn)_16%,transparent))] border-l-[var(--warn)]",
-  other: "bg-[var(--surface-2)] border-l-[var(--line-2)]",
+  job: "bg-[var(--accent-wash)] border-l-[var(--accent)]",
+  visit: "bg-[var(--surface-2)] border-l-[var(--muted)]",
+  other:
+    "bg-[var(--surface)] border-l-[var(--line-2)] shadow-[inset_0_0_0_1px_var(--line-2)]",
 };
 
 export function ScheduleView({ canEdit }: { canEdit: boolean }) {
@@ -246,6 +249,7 @@ export function ScheduleView({ canEdit }: { canEdit: boolean }) {
               <Button
                 variant="primary"
                 size="sm"
+                className="max-sm:flex-1"
                 onClick={() => openNewEvent(today)}
               >
                 <PlusIcon aria-hidden="true" />
@@ -294,7 +298,7 @@ export function ScheduleView({ canEdit }: { canEdit: boolean }) {
         >
           {/* Header row */}
           <div className="border-b border-r border-[var(--line)] px-1.5 py-2 text-right">
-            <span className="text-[12px] font-[500] text-[var(--muted)]">
+            <span className="text-[12px] leading-4 font-medium text-[var(--muted)]">
               {days[0]?.toLocaleDateString("en-US", { month: "short" })}
             </span>
           </div>
@@ -306,14 +310,14 @@ export function ScheduleView({ canEdit }: { canEdit: boolean }) {
                 key={ds}
                 type="button"
                 className={cn(
-                  "px-2 py-2 text-center border-b border-l border-[var(--line)] transition-colors w-full",
+                  "px-1 py-2 text-center border-b border-l border-[var(--line)] transition-colors duration-[160ms] w-full",
                   canEdit && "cursor-pointer hover:bg-[var(--hover)]"
                 )}
                 onClick={() => canEdit && openNewEvent(ds)}
               >
                 <div
                   className={cn(
-                    "text-[12.5px] font-[500] mb-0.5",
+                    "text-[12.5px] leading-[18px] font-medium",
                     isToday ? "text-[var(--accent-ink)]" : "text-[var(--muted)]"
                   )}
                 >
@@ -321,7 +325,7 @@ export function ScheduleView({ canEdit }: { canEdit: boolean }) {
                 </div>
                 <div
                   className={cn(
-                    "type-figure text-[18px] font-[600] leading-tight",
+                    "type-figure text-[18px] font-semibold leading-[22px]",
                     isToday ? "text-[var(--accent-ink)]" : "text-[var(--ink)]"
                   )}
                 >
@@ -424,6 +428,7 @@ export function ScheduleView({ canEdit }: { canEdit: boolean }) {
                     const widthPct = 100 / totalLanes;
                     const leftPct = lane * widthPct;
                     const matches = eventMatchesCrew(ev, crewFilter);
+                    const TypeIcon = eventIcon(ev.type);
 
                     return (
                       <button
@@ -444,11 +449,11 @@ export function ScheduleView({ canEdit }: { canEdit: boolean }) {
                         className={cn(
                           "cal-event",
                           matches && "crew-match",
-                          "rounded-[var(--r-in)] px-[7px] py-[5px] text-left text-[var(--ink)] bg-[var(--surface)] overflow-hidden cursor-pointer border-l-[3px] transition-[opacity,outline-color] duration-[120ms] outline outline-1 outline-transparent -outline-offset-1 hover:outline-[var(--line-2)] hover:z-10",
+                          "rounded-[var(--r-in)] px-1.5 py-[5px] text-left text-[var(--ink)] overflow-hidden cursor-pointer border-l-[3px] transition-[opacity,outline-color] duration-[160ms] outline outline-1 outline-transparent -outline-offset-1 hover:outline-[var(--field-border)] hover:z-10",
                           EVENT_BLOCK[ev.type] ?? EVENT_BLOCK.other
                         )}
                       >
-                        <div className="flex items-center gap-1 text-[12.5px] font-[600] leading-[1.2] tracking-[-0.01em]">
+                        <div className="flex items-center gap-1 min-w-0 text-[12.5px] font-semibold leading-4 tracking-[-0.01em]">
                           {clippedStart && (
                             <ArrowUpIcon
                               aria-hidden="true"
@@ -461,15 +466,23 @@ export function ScheduleView({ canEdit }: { canEdit: boolean }) {
                               className="size-3 shrink-0 text-[var(--muted)]"
                             />
                           )}
-                          <span className="truncate">{ev.title}</span>
+                          <TypeIcon
+                            aria-hidden="true"
+                            weight="bold"
+                            className={cn(
+                              "size-3 shrink-0",
+                              eventIconTone(ev.type)
+                            )}
+                          />
+                          <span className="truncate min-w-0">{ev.title}</span>
                         </div>
                         {height > 30 && (
-                          <div className="type-figure text-[12px] text-[var(--ink-2)] mt-0.5 whitespace-nowrap truncate">
+                          <div className="type-figure text-[12px] leading-4 text-[var(--ink-2)] mt-0.5 whitespace-nowrap truncate">
                             {ev.startTime}-{ev.endTime}
                           </div>
                         )}
                         {height > 46 && ev.assignees.length > 0 && (
-                          <div className="text-[12px] text-[var(--muted)] mt-0.5 truncate">
+                          <div className="text-[12px] leading-4 text-[var(--muted)] mt-0.5 truncate">
                             {ev.assignees.map((m) => m.name).join(" · ")}
                           </div>
                         )}

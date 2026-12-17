@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { CheckIcon } from "@/components/ui/icons";
+import { CheckIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { readApiError } from "@/lib/api/errors";
 
 interface Props {
@@ -36,12 +36,12 @@ export function PublicEstimateAcceptBlock({ token, onDeclineClick }: Props) {
   }
 
   return (
-    <section className="mt-10 pt-8 border-t border-[var(--line)] print:hidden">
-      <div className="type-label mb-1.5">Approve</div>
-      <h2 className="type-display text-[24px] sm:text-[28px] mb-2">
-        Ready to move forward?
-      </h2>
-      <p className="text-[15px] text-[var(--ink-2)] leading-snug mb-6 max-w-[52ch]">
+    <section className="card mt-8 p-5 sm:p-6 print:hidden">
+      <div className="text-[13px] leading-[18px] font-medium text-[var(--brand-ink)]">
+        Approve
+      </div>
+      <h2 className="type-title mt-1.5">Ready to move forward?</h2>
+      <p className="mt-2 text-[16px] leading-6 text-[var(--ink-2)] max-w-[52ch]">
         Approve this estimate to get on the schedule. We'll follow up to confirm
         the details.
       </p>
@@ -49,18 +49,22 @@ export function PublicEstimateAcceptBlock({ token, onDeclineClick }: Props) {
       {error && (
         <div
           role="alert"
-          className="mb-4 rounded-[var(--r)] bg-[var(--accent-wash)] px-3.5 py-2.5 text-[14px] text-[var(--accent-ink)]"
+          className="mt-4 flex items-start gap-2.5 rounded-[var(--r)] bg-[var(--bad-wash)] px-4 py-3 text-[15px] leading-[22px] text-[var(--bad)]"
         >
-          {error}
+          <WarningCircleIcon
+            aria-hidden="true"
+            className="size-[18px] shrink-0 mt-0.5"
+          />
+          <span className="min-w-0">{error}</span>
         </div>
       )}
 
-      <div className="flex flex-col sm:flex-row gap-2.5">
+      <div className="mt-5 flex flex-col gap-3">
         <Button
           type="button"
           variant="primary"
           size="lg"
-          className="w-full sm:w-auto sm:flex-1 px-5"
+          className="w-full"
           disabled={submitting}
           onClick={onApprove}
         >
@@ -71,7 +75,7 @@ export function PublicEstimateAcceptBlock({ token, onDeclineClick }: Props) {
           type="button"
           variant="default"
           size="lg"
-          className="w-full sm:w-auto"
+          className="w-full"
           onClick={onDeclineClick}
         >
           Decline

@@ -55,7 +55,7 @@ export function Modal({
     <div className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center">
       {/* Backdrop: click to dismiss. */}
       <div
-        className="absolute inset-0 bg-[var(--scrim)] backdrop-blur-[3px] animate-[fade-in_.24s_ease_both]"
+        className="absolute inset-0 bg-[var(--scrim)] animate-[fade-in_.24s_ease_both]"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -69,21 +69,26 @@ export function Modal({
         tabIndex={-1}
         className={cn(
           "relative w-full sm:w-[calc(100%-32px)] max-h-[calc(100dvh-24px)] overflow-y-auto",
-          "bg-[var(--paper)] border border-[var(--line)] shadow-[var(--shadow-md)]",
-          "rounded-t-[var(--r)] sm:rounded-[var(--r)]",
-          "px-5 pt-6 pb-[calc(20px+env(safe-area-inset-bottom,0px))] sm:p-7",
+          "bg-[var(--paper)] border border-[var(--card-border)] shadow-[var(--shadow)]",
+          "rounded-t-[var(--r-sheet)] sm:rounded-[20px]",
+          "px-5 pt-3 pb-[calc(20px+env(safe-area-inset-bottom,0px))] sm:p-7",
           "animate-[slideUp_.32s_var(--ease)_both] focus-visible:outline-none"
         )}
         style={{ maxWidth }}
       >
+        {/* grab handle: phones only, where the dialog is a bottom sheet */}
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-4 h-1 w-9 rounded-full bg-[var(--line-2)] sm:hidden"
+        />
         <h2
           id={titleId}
-          className={cn("type-display text-[22px]", sub ? "mb-1.5" : "mb-5")}
+          className={cn("type-heading text-[20px]", sub ? "mb-1" : "mb-5")}
         >
           {title}
         </h2>
         {sub ? (
-          <p className="text-[14px] text-[var(--ink-2)] mb-5">{sub}</p>
+          <p className="text-[15px] text-[var(--ink-2)] mb-5">{sub}</p>
         ) : null}
         {children}
       </div>

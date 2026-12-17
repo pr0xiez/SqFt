@@ -1,7 +1,8 @@
 import { Stat } from "@/components/ui/Stat";
 import type { DashboardKpis } from "@/lib/hooks/useDashboardKPIs";
 
-type Trend = "up" | "down" | "flat";
+/** `attention`: a count worth acting on (expiring soon), not a change. */
+type Trend = "up" | "down" | "flat" | "attention";
 
 interface KpiCell {
   label: string;
@@ -46,7 +47,7 @@ function buildCells(kpis: DashboardKpis): KpiCell[] {
         kpis.expiringSoonCount > 0
           ? `${kpis.expiringSoonCount} expiring soon`
           : "None expiring soon",
-      trend: kpis.expiringSoonCount > 0 ? "down" : "flat",
+      trend: kpis.expiringSoonCount > 0 ? "attention" : "flat",
     },
     {
       label: "Win rate, 30 days",
@@ -73,8 +74,9 @@ function buildCells(kpis: DashboardKpis): KpiCell[] {
 
 const trendColor: Record<Trend, string> = {
   up: "text-[var(--ok)]",
-  down: "text-[var(--accent-ink)]",
+  down: "text-[var(--ink-2)]",
   flat: "text-[var(--muted)]",
+  attention: "text-[var(--accent-ink)]",
 };
 
 interface Props {
@@ -82,34 +84,47 @@ interface Props {
 }
 
 /**
- * The KPI strip. Five figures in one bordered band, divided by hairlines; it
- * folds to a 2-column grid on phones instead of scrolling sideways.
+ * The KPI strip. On phones each figure is its own card, two per row with the
+ * last one full width; when the container has room the five figures share
+ * one card, divided by hairlines.
  */
 export function KpiPipeline({ kpis }: Props) {
   const cells = buildCells(kpis);
 
   return (
     <div className="@container mb-6">
-      <div className="card grid grid-cols-2 @[700px]:grid-cols-5 overflow-hidden">
+      <div
+        className={[
+          "grid grid-cols-2 gap-3",
+          "@[700px]:grid-cols-5 @[700px]:gap-0 @[700px]:overflow-hidden",
+          "@[700px]:bg-[var(--surface)] @[700px]:rounded-[var(--r-card)]",
+          "@[700px]:border @[700px]:border-[var(--card-border)] @[700px]:shadow-[var(--shadow-sm)]",
+        ].join(" ")}
+      >
         {cells.map((cell, i) => {
           const isLast = i === cells.length - 1;
           return (
             <div
               key={cell.label}
               className={[
-                "px-5 py-5 md:px-6 md:py-6 border-[var(--line)]",
-                // hairlines between cells: 2 columns on phones, 5 when there's room
-                i % 2 === 0 && !isLast ? "border-r" : "",
-                isLast ? "col-span-2 @[700px]:col-span-1" : "@[700px]:border-r",
-                i >= 2 ? "border-t @[700px]:border-t-0" : "",
+                "card p-4 min-w-0",
+                "@[700px]:rounded-none @[700px]:shadow-none @[700px]:bg-transparent",
+                "@[700px]:px-6 @[700px]:py-5 @[700px]:border-y-0 @[700px]:border-l-0",
+                isLast
+                  ? "col-span-2 @[700px]:col-span-1 @[700px]:border-r-0"
+                  : "@[700px]:border-r @[700px]:border-[var(--line)]",
               ].join(" ")}
             >
               <Stat
                 label={cell.label}
                 value={cell.value}
-                size="md"
+                size="lg"
                 sub={
-                  <span className={trendColor[cell.trend]}>{cell.delta}</span>
+                  <span
+                    className={`text-[14px] leading-5 ${trendColor[cell.trend]}`}
+                  >
+                    {cell.delta}
+                  </span>
                 }
               />
             </div>

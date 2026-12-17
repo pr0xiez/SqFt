@@ -1,15 +1,20 @@
 @import "tailwindcss";
 
-/* ── SqFt app design system ──────────────────────────────────────────────────
-   Shares the marketing site's language (www/styles.css): Archivo (variable,
-   width + weight) for everything, JetBrains Mono for figures, a neutral
-   off-white / off-black base and one safety-orange accent.
+/* ── SqFt app design system: Studio ─────────────────────────────────────────
+   docs/superpowers/specs/2026-12-15-studio-system.md is the source of truth.
+   Geist for everything, Geist Mono for figures only, a warm white / near
+   black base and one blueprint accent, rationed: one primary button per view,
+   the active nav item, selection and progress.
 
    Rules worth keeping:
-   - One radius (--r, 6px) for every control, card, badge and panel. Elements
-     nested inside a 6px control use --r-in (4px). Circles only for avatars.
-   - Orange fills (--accent) always carry dark text (--on-accent). Orange text
-     uses --accent-ink, which is dark enough to read on every surface.
+   - Shapes: buttons, badges and chips are pills; fields and controls use --r
+     (12px), things nested in them --r-in (8px); cards --r-card (16px); sheets
+     --r-sheet (24px).
+   - Blueprint fills carry --on-accent text. Blueprint text uses --accent-ink.
+     Green, amber and red (--ok, --warn, --bad) mean status only, always with
+     an icon and a word.
+   - Cards: a soft shadow in light, a 1px line in dark (--shadow-sm,
+     --card-border).
    - Mono is for figures (money, areas, quantities, record numbers), not labels.
    - Theme: follows the OS unless the user picks one; ThemeToggle writes
      <html data-theme="light|dark">, no attribute means "system".
@@ -19,47 +24,46 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces: page, card, recessed/selected, elevated paper */
-  --bg: #f2f2ef;
-  --surface: #fafaf8;
-  --surface-2: #e8e8e3;
-  --paper: #fdfdfb;
-
-  /* Ink */
-  --ink: #151514;
-  --ink-2: #3d3d38;
-  --muted: #64645e;
-
-  /* Lines. --field-border is the 3:1 edge every input gets. */
-  --line: #d7d7d1;
-  --line-2: #c3c3bc;
-  --field-border: #8b8b85;
-
-  /* Interaction washes, usable on any surface */
-  --hover: rgb(21 21 20 / 0.045);
-  --press: rgb(21 21 20 / 0.085);
-
-  /* Accent: safety orange */
-  --accent: #e5531a;
-  --accent-ink: #b33a0e;
-  --on-accent: #151514;
-  --accent-hover: color-mix(in oklab, var(--accent) 86%, var(--ink));
-  --accent-wash: color-mix(in oklab, var(--accent) 12%, transparent);
-
-  /* Status. Text-safe on every surface; tint with color-mix for fills. */
-  --ok: #2b6a41;
-  --warn: #8a5800;
-  --bad: var(--accent-ink);
-
-  /* Elevation: overlays only. Cards stay flat. */
-  --shadow: 0 1px 0 rgb(21 21 20 / 0.04), 0 18px 40px -22px rgb(21 21 20 / 0.28);
-  --shadow-md:
-    0 1px 0 rgb(21 21 20 / 0.04), 0 24px 56px -22px rgb(21 21 20 / 0.36);
-  --scrim: rgb(12 12 11 / 0.42);
+  --bg: #F7F7F5;
+  --surface: #FFFFFF;
+  --surface-2: #F0F0EC;
+  --paper: #FFFFFF;
+  --ink: #17181A;
+  --ink-2: #3F4247;
+  --muted: #686C73;
+  --line: #E6E6E1;
+  --line-2: #D6D6D0;
+  --field-border: #8A8E95;
+  --hover: rgb(23 24 26 / 0.045);
+  --press: rgb(23 24 26 / 0.085);
+  --accent: #2347D1;
+  --on-accent: #FFFFFF;
+  --accent-hover: #1A3AA8;
+  --accent-ink: #2347D1;
+  --accent-wash: #EEF1FC;
+  --ok: #1F7A4C;
+  --ok-wash: #E6F2EB;
+  --warn: #9A5B00;
+  --warn-wash: #FBF0DF;
+  --bad: #C0362C;
+  --bad-wash: #FBE9E7;
+  --focus: #2347D1;
+  --grid: rgb(35 71 209 / 0.07);
+  --seg-on: #FFFFFF;
+  --toast-bg: #17181A;
+  --toast-fg: #FFFFFF;
+  --card-border: transparent;
+  --shadow-sm: 0 1px 2px rgb(23 24 26 / 0.06), 0 8px 24px rgb(23 24 26 / 0.06);
+  --shadow: 0 2px 4px rgb(23 24 26 / 0.06), 0 16px 48px rgb(23 24 26 / 0.14);
+  --shadow-md: var(--shadow);
+  --scrim: rgb(15 16 18 / 0.4);
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%23686C73' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
 
   /* Shape */
-  --r: 6px;
-  --r-in: 4px;
+  --r: 12px;
+  --r-in: 8px;
+  --r-card: 16px;
+  --r-sheet: 24px;
 
   /* Spacing, 4px base */
   --s-1: 4px;
@@ -73,24 +77,20 @@
 
   /* Type */
   --font-sans:
-    var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
-  --font-mono:
-    var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
   --font-display: var(--font-sans);
-  --ls-tight: -0.028em;
-  --ls-snug: -0.012em;
-  --ls-mono: 0.02em;
-  --ls-cap: 0.06em;
+  --ls-tight: -0.025em;
+  --ls-snug: -0.01em;
+  --ls-mono: 0;
+  --ls-cap: 0.04em;
 
   /* Motion */
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --t-fast: 0.12s;
-  --t-base: 0.18s;
-  --t-slow: 0.32s;
-
-  /* Select caret (Phosphor CaretDown), recoloured per theme */
-  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%2364645e' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
+  --t-fast: 0.16s;
+  --t-base: 0.2s;
+  --t-slow: 0.28s;
 }
 
 /* Dark tokens, declared twice: once for the OS preference (when the user has
@@ -98,53 +98,81 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #121211;
-    --surface: #1a1a18;
-    --surface-2: #242421;
-    --paper: #1e1e1c;
-    --ink: #edede9;
-    --ink-2: #c4c4bd;
-    --muted: #96968e;
-    --line: #2f2f2b;
-    --line-2: #3d3d38;
-    --field-border: #6f6f69;
-    --hover: rgb(237 237 233 / 0.05);
-    --press: rgb(237 237 233 / 0.09);
-    --accent: #f05f27;
-    --accent-ink: #ff8352;
-    --on-accent: #151514;
-    --ok: #6fc28e;
-    --warn: #e2ad4a;
-    --shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 18px 44px -20px rgb(0 0 0 / 0.7);
-    --shadow-md: 0 1px 0 rgb(0 0 0 / 0.3), 0 26px 60px -20px rgb(0 0 0 / 0.8);
+    --bg: #0F1012;
+    --surface: #17181B;
+    --surface-2: #1F2024;
+    --paper: #1F2024;
+    --ink: #EDEDEF;
+    --ink-2: #C4C6CC;
+    --muted: #9A9EA6;
+    --line: #2A2C31;
+    --line-2: #383A40;
+    --field-border: #70747C;
+    --hover: rgb(237 237 239 / 0.05);
+    --press: rgb(237 237 239 / 0.09);
+    --accent: #6E8BFF;
+    --on-accent: #0F1012;
+    --accent-hover: #8FA4FF;
+    --accent-ink: #8FA4FF;
+    --accent-wash: #1C2340;
+    --ok: #4CC38A;
+    --ok-wash: #16291F;
+    --warn: #E0A54A;
+    --warn-wash: #2E2414;
+    --bad: #FF7A6E;
+    --bad-wash: #331A18;
+    --focus: #8FA4FF;
+    --grid: rgb(110 139 255 / 0.08);
+    --seg-on: #383A40;
+  --toast-bg: #2A2C31;
+  --toast-fg: #EDEDEF;
+    /* dark cards use a line instead of a shadow */
+    --card-border: var(--line);
+    --shadow-sm: none;
+    --shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+    --shadow-md: var(--shadow);
     --scrim: rgb(0 0 0 / 0.6);
-    --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%2396968e' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
+    --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%239A9EA6' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
   }
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121211;
-  --surface: #1a1a18;
-  --surface-2: #242421;
-  --paper: #1e1e1c;
-  --ink: #edede9;
-  --ink-2: #c4c4bd;
-  --muted: #96968e;
-  --line: #2f2f2b;
-  --line-2: #3d3d38;
-  --field-border: #6f6f69;
-  --hover: rgb(237 237 233 / 0.05);
-  --press: rgb(237 237 233 / 0.09);
-  --accent: #f05f27;
-  --accent-ink: #ff8352;
-  --on-accent: #151514;
-  --ok: #6fc28e;
-  --warn: #e2ad4a;
-  --shadow: 0 1px 0 rgb(0 0 0 / 0.3), 0 18px 44px -20px rgb(0 0 0 / 0.7);
-  --shadow-md: 0 1px 0 rgb(0 0 0 / 0.3), 0 26px 60px -20px rgb(0 0 0 / 0.8);
+  --bg: #0F1012;
+  --surface: #17181B;
+  --surface-2: #1F2024;
+  --paper: #1F2024;
+  --ink: #EDEDEF;
+  --ink-2: #C4C6CC;
+  --muted: #9A9EA6;
+  --line: #2A2C31;
+  --line-2: #383A40;
+  --field-border: #70747C;
+  --hover: rgb(237 237 239 / 0.05);
+  --press: rgb(237 237 239 / 0.09);
+  --accent: #6E8BFF;
+  --on-accent: #0F1012;
+  --accent-hover: #8FA4FF;
+  --accent-ink: #8FA4FF;
+  --accent-wash: #1C2340;
+  --ok: #4CC38A;
+  --ok-wash: #16291F;
+  --warn: #E0A54A;
+  --warn-wash: #2E2414;
+  --bad: #FF7A6E;
+  --bad-wash: #331A18;
+  --focus: #8FA4FF;
+  --grid: rgb(110 139 255 / 0.08);
+  --seg-on: #383A40;
+  --toast-bg: #2A2C31;
+  --toast-fg: #EDEDEF;
+  /* dark cards use a line instead of a shadow */
+  --card-border: var(--line);
+  --shadow-sm: none;
+  --shadow: 0 16px 48px rgb(0 0 0 / 0.5);
+  --shadow-md: var(--shadow);
   --scrim: rgb(0 0 0 / 0.6);
-  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%2396968e' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
+  --caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath fill='%239A9EA6' d='M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E");
 }
 
 /* ── TAILWIND v4 THEME ───────────────────────────────────────────────────── */
@@ -162,19 +190,22 @@
   --color-field-border: var(--field-border);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-accent-wash: var(--accent-wash);
   --color-on-accent: var(--on-accent);
   --color-ok: var(--ok);
+  --color-ok-wash: var(--ok-wash);
   --color-warn: var(--warn);
+  --color-warn-wash: var(--warn-wash);
   --color-bad: var(--bad);
+  --color-bad-wash: var(--bad-wash);
   --color-hover: var(--hover);
 
   --font-sans:
-    var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
-  --font-mono:
-    var(--font-jetbrains), ui-monospace, "SF Mono", Menlo, monospace;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
   --font-display:
-    var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
     sans-serif;
 
   --tracking-tight: var(--ls-tight);
@@ -182,58 +213,63 @@
   --tracking-mono: var(--ls-mono);
   --tracking-cap: var(--ls-cap);
 
-  /* One radius. Every rounded-* step resolves to it, except the nested and
-     hairline steps. */
-  --radius-xs: 2px;
+  /* Studio radii: small things 8, controls 12, cards 16, sheets 24. Pills
+     (buttons, badges, chips) use rounded-full. */
+  --radius-xs: 4px;
   --radius-sm: var(--r-in);
   --radius: var(--r);
   --radius-md: var(--r);
   --radius-lg: var(--r);
-  --radius-xl: var(--r);
-  --radius-2xl: var(--r);
-  --radius-3xl: var(--r);
+  --radius-xl: var(--r-card);
+  --radius-2xl: var(--r-card);
+  --radius-3xl: var(--r-sheet);
+
+  --shadow-sm: var(--shadow-sm);
+  --shadow-lg: var(--shadow);
 
   --ease-brand: var(--ease);
 }
 
 /* ── TYPE UTILITIES ──────────────────────────────────────────────────────── */
 
-/* Wide display face, as on the marketing site. */
+/* Big public headings (customer review pages, sign-in). */
 @utility type-display {
   font-family: var(--font-display);
-  font-stretch: 118%;
-  font-weight: 760;
+  font-weight: 600;
   letter-spacing: var(--ls-tight);
-  line-height: 1.04;
+  line-height: 1.12;
   text-wrap: balance;
+  font-size: clamp(2.125rem, 1.8rem + 1vw, 2.5rem);
 }
 
-/* Page titles: one size everywhere. */
+/* Page titles: 24/30 on phones, 28/32 on desktop. */
 @utility type-title {
   font-family: var(--font-display);
-  font-stretch: 118%;
-  font-weight: 760;
-  letter-spacing: var(--ls-tight);
-  line-height: 1.04;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   text-wrap: balance;
-  font-size: clamp(1.75rem, 1.35rem + 1.25vw, 2.45rem);
+  font-size: 24px;
+  @media (min-width: 768px) {
+    font-size: 28px;
+    line-height: 1.15;
+  }
 }
 
-/* Card and section headings. */
+/* Card and section headings, dialog titles. */
 @utility type-heading {
   font-family: var(--font-display);
-  font-stretch: 112%;
-  font-weight: 700;
-  letter-spacing: -0.016em;
-  line-height: 1.2;
-  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: var(--ls-snug);
+  line-height: 1.33;
+  font-size: 18px;
 }
 
 /* Field, column and stat labels: sentence case, never uppercase. */
 @utility type-label {
   font-size: 13px;
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 18px;
   color: var(--muted);
 }
 
@@ -241,26 +277,26 @@
 @utility type-figure {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
+  font-weight: 500;
   letter-spacing: 0;
 }
 
-/* Big stat values (KPI tiles, totals). */
+/* Big stat values (KPI tiles, totals): 28/32 phone, 32/36 desktop. */
 @utility type-stat {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
 }
 
-/* The one eyebrow style. Rationed: at most one per screen. */
+/* Kept for compatibility; Studio has no uppercase eyebrows, so it renders
+   as a muted label. */
 @utility type-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 500;
-  letter-spacing: var(--ls-cap);
-  text-transform: uppercase;
-  color: var(--accent-ink);
+  line-height: 18px;
+  color: var(--muted);
 }
 
 /* Horizontal scrollers (filter chips on phones) without a visible bar. */
@@ -269,6 +305,14 @@
   &::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* The blueprint grid motif: sign-in and empty states only. */
+@utility bg-grid {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /* ── BASE ────────────────────────────────────────────────────────────────── */
@@ -298,7 +342,6 @@
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.5;
-    font-stretch: 100%;
     background: var(--bg);
     color: var(--ink);
     min-height: 100dvh;
@@ -308,12 +351,12 @@
   }
 
   ::selection {
-    background: color-mix(in oklab, var(--accent) 30%, transparent);
+    background: color-mix(in oklab, var(--accent) 24%, transparent);
     color: var(--ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
 
@@ -324,8 +367,6 @@
     accent-color: var(--accent);
   }
 
-  /* Every native field gets the brand field treatment unless a component
-     styles it explicitly with utilities (utilities win over this layer). */
   input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]),
   select,
   textarea {
@@ -342,26 +383,27 @@
 /* ── COMPONENT CLASSES ───────────────────────────────────────────────────── */
 
 @layer components {
-  /* Text inputs, selects and textareas. Recessed: one step below the card
-     they sit on. Add bg-[var(--surface)] when the field sits on the page bg. */
+  /* Text inputs, selects and textareas: 48px on phones, 44 on desktop,
+     white fill, 12px corners. */
   .field {
     display: block;
     width: 100%;
-    min-height: 40px;
-    padding: 0 12px;
+    min-height: 48px;
+    padding: 0 14px;
     font-size: 16px; /* 16px stops iOS zooming on focus */
     line-height: 1.4;
     color: var(--ink);
-    background: var(--bg);
+    background: var(--surface);
     border: 1px solid var(--field-border);
     border-radius: var(--r);
     transition:
-      border-color var(--t-fast) ease,
-      background-color var(--t-fast) ease;
+      border-color var(--t-fast) var(--ease),
+      box-shadow var(--t-fast) var(--ease);
   }
   @media (min-width: 768px) {
     .field {
-      font-size: 14.5px;
+      min-height: 44px;
+      font-size: 15px;
     }
   }
   .field:hover:not(:disabled):not(:focus) {
@@ -369,12 +411,12 @@
   }
   .field:focus,
   .field:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--focus);
     outline-offset: 1px;
-    border-color: var(--accent);
+    border-color: var(--focus);
   }
   .field[aria-invalid="true"] {
-    border-color: var(--accent-ink);
+    border-color: var(--bad);
   }
   .field:disabled,
   .field[readonly] {
@@ -386,17 +428,17 @@
     cursor: default;
   }
   textarea.field {
-    min-height: 88px;
-    padding: 10px 12px;
+    min-height: 96px;
+    padding: 12px 14px;
     line-height: 1.5;
     resize: vertical;
   }
   select.field {
     appearance: none;
-    padding-right: 34px;
+    padding-right: 38px;
     background-image: var(--caret);
     background-repeat: no-repeat;
-    background-position: right 11px center;
+    background-position: right 14px center;
     background-size: 14px 14px;
     cursor: pointer;
   }
@@ -405,8 +447,9 @@
   .field-label {
     display: block;
     margin-bottom: 6px;
-    font-size: 13.5px;
-    font-weight: 600;
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 500;
     color: var(--ink-2);
   }
   .field-hint {
@@ -417,73 +460,61 @@
   .field-error {
     margin-top: 6px;
     font-size: 13px;
-    font-weight: 560;
-    color: var(--accent-ink);
+    font-weight: 500;
+    color: var(--bad);
   }
 
-  /* Flat card. Elevation is reserved for overlays. */
+  /* White card on the warm ground: soft shadow in light, a line in dark. */
   .card {
     background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
+    border: 1px solid var(--card-border);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-sm);
   }
 
-  /* Segmented control: a recessed track with an ink "thumb". */
+  /* Segmented control: a pill track with a raised pill thumb. */
   .seg {
     display: inline-flex;
     gap: 2px;
     padding: 3px;
-    background: var(--bg);
-    border: 1px solid var(--line);
-    border-radius: var(--r);
+    background: var(--surface-2);
+    border-radius: 999px;
   }
   .seg > * {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 6px;
-    min-height: 30px;
-    padding: 0 12px;
-    font-size: 13.5px;
-    font-weight: 560;
+    min-height: 34px;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 500;
     color: var(--ink-2);
-    border-radius: var(--r-in);
+    border-radius: 999px;
     cursor: pointer;
     user-select: none;
     transition:
-      background-color var(--t-fast) ease,
-      color var(--t-fast) ease;
+      background-color var(--t-fast) var(--ease),
+      color var(--t-fast) var(--ease);
   }
   .seg > *:hover {
     color: var(--ink);
-    background: var(--hover);
   }
   .seg > [aria-pressed="true"],
   .seg > [aria-checked="true"],
   .seg > [aria-selected="true"],
   .seg > [data-active="true"] {
-    background: var(--ink);
-    color: var(--bg);
+    background: var(--seg-on);
+    color: var(--ink);
+    box-shadow: var(--shadow-sm);
   }
 
-  /* The tape-measure blade from the marketing site, as a progress meter.
-     Width of the blade = progress. Ticks: feet, half-feet, quarters. */
+  /* TapeMeter's fill. Studio drops the tape ticks: a plain blueprint bar. */
   .tape-blade {
-    --tick: rgb(21 21 20 / 0.82);
     position: relative;
     height: 100%;
-    border-radius: 2px;
-    background:
-      linear-gradient(to right, var(--tick) 1.5px, transparent 1.5px) 0 0 /
-        24px 55% repeat-x,
-      linear-gradient(to right, var(--tick) 1px, transparent 1px) 0 0 / 12px
-        34% repeat-x,
-      linear-gradient(to right, var(--tick) 1px, transparent 1px) 0 0 / 6px
-        20% repeat-x,
-      var(--accent);
-    box-shadow:
-      inset 0 -1px 0 rgb(0 0 0 / 0.14),
-      inset 0 1px 0 rgb(255 255 255 / 0.18);
+    border-radius: 999px;
+    background: var(--accent);
   }
 }
 
@@ -517,7 +548,7 @@
   }
 }
 
-/* The blade pulls out once when a meter mounts. */
+/* The meter fills once when it mounts. */
 @keyframes tape-pull {
   from {
     clip-path: inset(0 100% 0 0);

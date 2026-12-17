@@ -14,23 +14,28 @@ import { cn } from "@/lib/cn";
 /**
  * Status tones. Colour is never the only signal: every status also carries
  * its own icon and label.
+ * - `neutral`: drafts, void, plain tags.
+ * - `info`: out with the customer (sent, viewed). Blueprint.
+ * - `pending`: needs attention but isn't wrong (partial). Amber.
+ * - `ok` / `bad`: done, or gone wrong.
  */
-export type StatusTone = "neutral" | "pending" | "ok" | "bad";
+export type StatusTone = "neutral" | "info" | "pending" | "ok" | "bad";
 
 export const TONE_CLASSES: Record<StatusTone, string> = {
   neutral: "text-[var(--ink-2)] bg-[var(--surface-2)]",
-  pending:
-    "text-[var(--warn)] bg-[color-mix(in_oklab,var(--warn)_14%,transparent)]",
-  ok: "text-[var(--ok)] bg-[color-mix(in_oklab,var(--ok)_14%,transparent)]",
-  bad: "text-[var(--accent-ink)] bg-[var(--accent-wash)]",
+  info: "text-[var(--accent-ink)] bg-[var(--accent-wash)]",
+  pending: "text-[var(--warn)] bg-[var(--warn-wash)]",
+  ok: "text-[var(--ok)] bg-[var(--ok-wash)]",
+  bad: "text-[var(--bad)] bg-[var(--bad-wash)]",
 };
 
 /** Text colour only, for inline status words (e.g. in a meta line). */
 export const TONE_TEXT: Record<StatusTone, string> = {
   neutral: "text-[var(--muted)]",
+  info: "text-[var(--accent-ink)]",
   pending: "text-[var(--warn)]",
   ok: "text-[var(--ok)]",
-  bad: "text-[var(--accent-ink)]",
+  bad: "text-[var(--bad)]",
 };
 
 type StatusMeta = { tone: StatusTone; label: string; icon: Icon };
@@ -38,8 +43,8 @@ type StatusMeta = { tone: StatusTone; label: string; icon: Icon };
 /** Estimate + invoice statuses share one vocabulary of tones. */
 const STATUS_META: Record<string, StatusMeta> = {
   draft: { tone: "neutral", label: "Draft", icon: PencilSimpleLineIcon },
-  sent: { tone: "pending", label: "Sent", icon: PaperPlaneTiltIcon },
-  viewed: { tone: "pending", label: "Viewed", icon: EyeIcon },
+  sent: { tone: "info", label: "Sent", icon: PaperPlaneTiltIcon },
+  viewed: { tone: "info", label: "Viewed", icon: EyeIcon },
   approved: { tone: "ok", label: "Approved", icon: CheckCircleIcon },
   declined: { tone: "bad", label: "Declined", icon: XCircleIcon },
   partial: { tone: "pending", label: "Partial", icon: CircleHalfIcon },
@@ -63,7 +68,7 @@ export function statusTone(status: string): StatusTone {
 }
 
 const BADGE_BASE =
-  "inline-flex items-center gap-1 h-[22px] px-[7px] rounded-[var(--r)] text-[12.5px] font-[560] leading-none whitespace-nowrap align-middle";
+  "inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full text-[13px] font-medium leading-none whitespace-nowrap align-middle";
 
 /** A status pill for an estimate or invoice status. */
 export function StatusBadge({
@@ -80,8 +85,12 @@ export function StatusBadge({
   const StatusIcon = meta.icon;
   return (
     <span className={cn(BADGE_BASE, TONE_CLASSES[meta.tone], className)}>
-      <StatusIcon aria-hidden="true" weight="bold" className="size-[13px]" />
-      {label ?? meta.label}
+      <StatusIcon aria-hidden="true" weight="bold" className="size-[14px]" />
+      {status === "void" ? (
+        <span className="line-through">{label ?? meta.label}</span>
+      ) : (
+        (label ?? meta.label)
+      )}
     </span>
   );
 }
@@ -106,7 +115,7 @@ export function Tag({
       className={cn(BADGE_BASE, TONE_CLASSES[tone], className)}
     >
       {TagIcon ? (
-        <TagIcon aria-hidden="true" weight="bold" className="size-[13px]" />
+        <TagIcon aria-hidden="true" weight="bold" className="size-[14px]" />
       ) : null}
       {children}
     </span>

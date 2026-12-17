@@ -47,7 +47,7 @@ export function SideNav() {
           <Link
             href="/"
             aria-label="SqFt home"
-            className="no-underline rounded-[var(--r-in)]"
+            className="no-underline rounded-[var(--r-in)] py-1"
           >
             <BrandMark />
           </Link>
@@ -57,7 +57,7 @@ export function SideNav() {
           onClick={toggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="size-8 rounded-[var(--r)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] transition-colors cursor-pointer"
+          className="size-9 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] transition-colors cursor-pointer"
         >
           <SidebarSimpleIcon aria-hidden="true" className="size-[18px]" />
         </button>
@@ -128,9 +128,9 @@ function IconRail({
             aria-label={item.label}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "size-10 rounded-[var(--r)] flex items-center justify-center transition-colors",
+              "size-11 rounded-full flex items-center justify-center transition-colors",
               active
-                ? "text-[var(--accent)] bg-[var(--surface)] shadow-[inset_0_0_0_1px_var(--line)]"
+                ? "text-[var(--accent)] bg-[var(--surface)] shadow-[var(--shadow-sm)] border border-[var(--card-border)]"
                 : "text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)]"
             )}
           >

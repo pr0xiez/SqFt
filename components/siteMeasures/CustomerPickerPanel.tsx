@@ -77,11 +77,11 @@ export function CustomerPickerPanel({
       role="dialog"
       aria-label="Change customer"
       style={{ top, left, width: PANEL_WIDTH }}
-      className="fixed z-[300] max-w-[calc(100vw-24px)] bg-[var(--paper)] border border-[var(--line)] rounded-[var(--r)] shadow-[var(--shadow-md)] overflow-hidden"
+      className="fixed z-[300] max-w-[calc(100vw-24px)] bg-[var(--paper)] rounded-[var(--r-card)] shadow-[var(--shadow)] overflow-hidden"
     >
       {/* Header */}
       <div className="flex items-center justify-between gap-3 pl-4 pr-2 py-2 border-b border-[var(--line)]">
-        <div className="text-[14.5px] font-[600]">Change customer</div>
+        <div className="type-heading">Change customer</div>
         <button
           type="button"
           onClick={onClose}
@@ -104,7 +104,7 @@ export function CustomerPickerPanel({
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search name, phone, email…"
           aria-label="Search customers"
-          className="field min-h-[36px] h-[36px]"
+          className="field"
         />
       </div>
 
@@ -124,13 +124,13 @@ export function CustomerPickerPanel({
                   onClose();
                 }}
                 className={cn(
-                  "w-full flex flex-col items-start gap-0.5 px-4 py-2.5 min-h-[44px] border-b border-[var(--line)] last:border-b-0 text-left transition-colors duration-150",
+                  "w-full flex flex-col items-start gap-0.5 px-4 py-2.5 min-h-11 border-b border-[var(--line)] last:border-b-0 text-left transition-colors duration-[160ms] ease-[var(--ease)]",
                   isCurrent
                     ? "bg-[var(--surface-2)] cursor-default"
                     : "hover:bg-[var(--hover)] cursor-pointer"
                 )}
               >
-                <span className="flex items-center gap-2 text-[14px] font-[600] tracking-[-0.01em]">
+                <span className="flex items-center gap-2 text-[15px] font-semibold tracking-[-0.01em]">
                   {c.name}
                   {isCurrent ? <Tag>current</Tag> : null}
                 </span>
@@ -143,7 +143,7 @@ export function CustomerPickerPanel({
             );
           })
         ) : (
-          <div className="px-4 py-5 text-center text-[13.5px] text-[var(--muted)]">
+          <div className="px-4 py-5 text-center text-[14px] text-[var(--muted)]">
             {query.trim() ? `No customers match "${query}".` : "No customers."}
           </div>
         )}

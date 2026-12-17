@@ -70,7 +70,9 @@ one look, but the owner wants a new visual direction, and both have drifted:
    canvas. **Drawn** (2026-12-16): 44 boards on the canvas `Studio screens`
    page, phone beside desktop, open sheets and dialogs below each screen.
 4. **Build.** Marketing site PR first (branch `redesign/marketing-site`); then
-   the App on one branch.
+   the App on one branch (`redesign/app`): the shared tokens and
+   `components/ui` first, then each domain's screens against its boards.
+   Customer-facing pages take the contractor's colour via `lib/brand/`.
 
 ## Usability follow-ups
 
@@ -104,6 +106,14 @@ Found during the redesign, deliberately not fixed in it:
   changes and archive apply with no confirm or undo. Temporary passwords are
   typed in plain-text fields. Template delete uses `confirm()`. Org status
   shows raw values (`past_due`). Quick invoice rows show raw lowercase status.
+- **Found while building the App:** the QuickBooks badge reads "QuickBooks
+  ✓" (a text glyph; tests select by it). Email labels are uppercase
+  ("ESTIMATE #", "DUE") and the invoice review page has no "Powered by sqft"
+  footer, both copy changes. `ListTable`'s folded phone row can't put a
+  figure on the right, so the phone estimates list keeps the total on the
+  second line. On phones the estimate's next-step button sits below Revise
+  (the board has it above), to keep tab order. The seeded invoices have no
+  full snapshot and 44-character tokens, so their review pages 404 locally.
 - **Sign-in and Marketing site:** sign-in has no "Forgot password" and no
   hint that accounts are invite-only; its error uses the accent wash. The
   Marketing site's contact form only opens the email app.

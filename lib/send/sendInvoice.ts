@@ -95,6 +95,7 @@ const invoiceSendable: Sendable<InvoiceForSend, InvoicePrepared> = {
           name: invoice.org.name,
           phone: invoice.org.phone,
           logo: invoice.org.logo,
+          brandColor: invoice.org.brandColor,
         },
         invoiceNumber: invoice.invoiceNumber,
         amountDollars: invoice.amount,

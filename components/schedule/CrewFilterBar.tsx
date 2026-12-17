@@ -35,12 +35,12 @@ export function CrewFilterBar({
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 mb-4">
       <div className="flex items-center gap-2.5 min-w-0 max-w-full">
         <span className="type-label shrink-0">Crew</span>
-        <div className="flex gap-1.5 min-w-0 overflow-x-auto no-scrollbar">
+        <div className="flex gap-1.5 min-w-0 overflow-x-auto no-scrollbar py-1 -my-1">
           <button
             type="button"
             onClick={() => onChange("all")}
             aria-pressed={active === "all"}
-            className={cn(CHIP, "px-3", chipState(active === "all"))}
+            className={cn(CHIP, "px-3.5", chipState(active === "all"))}
           >
             <span>All</span>
             <span className={countClass(active === "all")}>{total}</span>
@@ -54,13 +54,9 @@ export function CrewFilterBar({
                 type="button"
                 onClick={() => onChange(m.id)}
                 aria-pressed={isActive}
-                className={cn(CHIP, "pl-1.5 pr-3", chipState(isActive))}
+                className={cn(CHIP, "pl-[5px] pr-3", chipState(isActive))}
               >
-                <CrewAvatar
-                  name={m.name}
-                  size="lg"
-                  className={isActive ? "ring-1 ring-[var(--bg)]" : undefined}
-                />
+                <CrewAvatar name={m.name} size="sm" />
                 <span>{m.name}</span>
                 <span className={countClass(isActive)}>{c}</span>
               </button>
@@ -68,11 +64,11 @@ export function CrewFilterBar({
           })}
         </div>
       </div>
-      <div className="text-[13px] text-[var(--muted)] md:ml-auto">
+      <div className="text-[13px] leading-[18px] text-[var(--muted)] md:ml-auto">
         {activeName ? (
           <>
             Filtered to{" "}
-            <strong className="text-[var(--ink)] font-[600]">
+            <strong className="text-[var(--ink)] font-semibold">
               {activeName}
             </strong>{" "}
             · {focusCount} event{focusCount === 1 ? "" : "s"} this week
@@ -80,7 +76,9 @@ export function CrewFilterBar({
         ) : (
           <>
             Showing{" "}
-            <strong className="text-[var(--ink)] font-[600]">all crews</strong>{" "}
+            <strong className="text-[var(--ink)] font-semibold">
+              all crews
+            </strong>{" "}
             · {total} event{total === 1 ? "" : "s"} this week
           </>
         )}
@@ -89,19 +87,19 @@ export function CrewFilterBar({
   );
 }
 
-/** Matches FilterPill: ink fill when active, outlined otherwise. */
+/** Matches FilterPill: 36px pills with a 44px hit area, ink fill when active. */
 const CHIP =
-  "inline-flex items-center gap-2 shrink-0 whitespace-nowrap h-[36px] border rounded-[var(--r)] cursor-pointer text-[13.5px] font-[560] transition-[background-color,border-color,color,transform] duration-200 ease-[var(--ease)] active:scale-[0.97]";
+  "relative inline-flex items-center gap-2 shrink-0 whitespace-nowrap h-9 border rounded-full cursor-pointer text-[13.5px] font-medium before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] transition-[background-color,border-color,color,transform] duration-[160ms] ease-[var(--ease)] active:scale-[0.98]";
 
 function chipState(active: boolean): string {
   return active
-    ? "bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]"
-    : "bg-transparent text-[var(--ink-2)] border-[var(--line-2)] hover:border-[var(--ink-2)] hover:text-[var(--ink)]";
+    ? "bg-[var(--ink)] text-[var(--surface)] border-[var(--ink)]"
+    : "bg-[var(--surface)] text-[var(--ink-2)] border-[var(--line)] hover:border-[var(--line-2)] hover:text-[var(--ink)]";
 }
 
 function countClass(active: boolean): string {
   return cn(
     "type-figure leading-none text-[12px]",
-    active ? "text-[var(--bg)] opacity-70" : "text-[var(--muted)]"
+    active ? "text-[var(--surface)] opacity-70" : "text-[var(--muted)]"
   );
 }

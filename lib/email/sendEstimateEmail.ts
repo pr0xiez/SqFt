@@ -8,7 +8,13 @@ export interface SendEstimateEmailInput {
   message?: string;
   publicUrl: string;
   customerName: string;
-  org: { name: string; phone: string | null; logo: string | null };
+  org: {
+    name: string;
+    phone: string | null;
+    logo: string | null;
+    /** `Organization.brandColor`; missing or invalid renders neutral. */
+    brandColor?: string | null;
+  };
   estimateNumber: number;
   totalDollars: number;
   replyTo: string;
@@ -26,6 +32,7 @@ export function sendEstimateEmail(
       orgName: input.org.name,
       orgPhone: input.org.phone,
       orgLogo: input.org.logo,
+      brandColor: input.org.brandColor,
       estimateNumber: input.estimateNumber,
       totalFormatted: fmtDollar(input.totalDollars),
       message: input.message,

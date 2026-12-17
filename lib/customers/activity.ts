@@ -191,7 +191,7 @@ export function upcomingEvents(
 
 // ── Timeline ──────────────────────────────────────────────────────────────
 
-export type TimelineTone = "default" | "ok" | "warn" | "bad";
+export type TimelineTone = "default" | "info" | "ok" | "warn" | "bad";
 
 /** What kind of moment an entry is, for its icon. */
 export type TimelineKind =
@@ -301,7 +301,7 @@ function sharedEventEntry(
         kind: "viewed",
         title: `${ctx.label} viewed`,
         detail: viewDetail(views.length),
-        tone: "warn",
+        tone: "info",
       });
     default:
       return null;

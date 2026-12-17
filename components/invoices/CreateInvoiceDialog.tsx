@@ -2,6 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import {
+  DIALOG_ACTIONS,
+  DIALOG_BUTTON,
+} from "@/components/invoices/dialogLayout";
 import { Button } from "@/components/ui/Button";
 import { ArrowRightIcon, MinusIcon, PlusIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/Modal";
@@ -103,7 +107,7 @@ export function CreateInvoiceDialog({
             type="button"
             aria-pressed={mode === m}
             onClick={() => setMode(m)}
-            className="flex-1 min-h-[36px] px-2 text-center"
+            className="flex-1 min-h-11 sm:min-h-9 px-2 text-center leading-[18px]"
           >
             {label}
           </button>
@@ -228,8 +232,13 @@ export function CreateInvoiceDialog({
         </div>
       ) : null}
 
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-4">
-        <Button variant="default" onClick={onClose} type="button">
+      <div className={`${DIALOG_ACTIONS} mt-6`}>
+        <Button
+          variant="default"
+          onClick={onClose}
+          type="button"
+          className={DIALOG_BUTTON}
+        >
           Cancel
         </Button>
         <Button
@@ -237,6 +246,7 @@ export function CreateInvoiceDialog({
           onClick={onCreate}
           disabled={!canSubmit}
           type="button"
+          className={DIALOG_BUTTON}
         >
           {create.isPending ? "Creating…" : "Create draft"}
           {create.isPending ? null : <ArrowRightIcon aria-hidden="true" />}

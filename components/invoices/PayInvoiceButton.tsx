@@ -74,7 +74,7 @@ export function PayInvoiceButton({ token }: Props) {
       size="lg"
       onClick={handlePay}
       disabled={pending}
-      className="w-full sm:w-auto sm:min-w-[220px]"
+      className="w-full sm:w-auto sm:min-w-[240px]"
     >
       <CreditCardIcon aria-hidden="true" />
       {pending ? "Redirecting…" : "Pay now"}

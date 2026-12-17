@@ -238,3 +238,26 @@ describe("accept / decline actions", () => {
     });
   });
 });
+
+describe("PublicEstimateView contractor colour", () => {
+  it("scopes the brand tokens to the page root and shows the contractor's initials", () => {
+    const { container } = renderView({
+      org: { ...base.org, brandColor: "#2E6B4F" },
+    });
+    const root = container.querySelector("[data-brand-root]");
+    expect(root).not.toBeNull();
+    expect(root?.querySelector("style")?.textContent).toContain(
+      "--brand: #2E6B4F;"
+    );
+    expect(screen.getByText("AA")).toBeTruthy();
+  });
+
+  it("falls back to ink when the org has no usable colour", () => {
+    const { container } = renderView({
+      org: { ...base.org, brandColor: "not-a-colour" },
+    });
+    expect(container.querySelector("style")?.textContent).toContain(
+      "--brand: #17181A;"
+    );
+  });
+});

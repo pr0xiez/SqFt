@@ -23,30 +23,30 @@ function WeekCell({
     <div className="flex flex-col gap-1.5 min-w-0">
       <div
         className={cn(
-          "text-[12.5px] whitespace-nowrap",
+          "text-[13px] leading-[18px] whitespace-nowrap",
           week.isCurrent
-            ? "font-[620] text-[var(--accent-ink)]"
-            : "font-[500] text-[var(--muted)]"
+            ? "font-semibold text-[var(--accent-ink)]"
+            : "text-[var(--muted)]"
         )}
       >
         {week.label}
       </div>
       <div
         className={cn(
-          "type-figure text-[15px] font-[600] tracking-[-0.02em]",
-          week.isFuture && "text-[var(--muted)] font-[500]"
+          "type-figure text-[16px] leading-[22px] font-semibold",
+          week.isFuture && "text-[var(--muted)] font-medium"
         )}
       >
         ${fmtWholeDollar(week.amount)}
         {week.isFuture && (
-          <span className="font-sans text-[12.5px] font-[400]"> to go</span>
+          <span className="font-sans text-[13px] font-normal"> to go</span>
         )}
       </div>
-      <div className="h-[3px] relative bg-[var(--line)]">
+      <div className="h-2 relative rounded-full bg-[var(--surface-2)]">
         {!week.isFuture && pct > 0 && (
           <div
             className={cn(
-              "absolute inset-y-0 left-0",
+              "absolute inset-y-0 left-0 rounded-full",
               week.isCurrent ? "bg-[var(--accent)]" : "bg-[var(--ink-2)]"
             )}
             style={{ width: `${pct}%` }}
@@ -77,10 +77,10 @@ export function RevenueCard({ revenue }: Props) {
       title="Booked revenue"
       sub="Approved estimates this month"
       action={
-        <div className="text-right text-[13px] text-[var(--muted)] leading-snug">
+        <div className="text-right text-[13px] leading-[18px] text-[var(--muted)]">
           <span
             className={cn(
-              "font-[620]",
+              "font-semibold",
               aheadOfPace ? "text-[var(--ok)]" : "text-[var(--ink-2)]"
             )}
           >
@@ -92,17 +92,17 @@ export function RevenueCard({ revenue }: Props) {
       }
     >
       <div className="flex items-baseline gap-2 flex-wrap">
-        <span className="type-stat text-[clamp(2rem,1.5rem+1.6vw,2.75rem)]">
+        <span className="type-stat text-[28px] leading-8 md:text-[32px] md:leading-9">
           ${fmtWholeDollar(mtdTotal)}
         </span>
-        <span className="text-[14px] text-[var(--muted)]">
+        <span className="text-[14px] leading-5 text-[var(--muted)]">
           of <span className="type-figure">${fmtWholeDollar(monthGoal)}</span>{" "}
           goal
         </span>
       </div>
 
       <TapeMeter
-        className="mt-9 mb-7"
+        className="mt-8 mb-7"
         value={goalRatio}
         marker={paceRatio}
         markerLabel="Pace"
@@ -111,7 +111,7 @@ export function RevenueCard({ revenue }: Props) {
 
       <div className="@container">
         <div
-          className="grid gap-x-4 gap-y-5 pt-5 border-t border-[var(--line)] grid-cols-2 @[480px]:grid-cols-[repeat(var(--weeks),minmax(0,1fr))]"
+          className="grid gap-x-6 gap-y-5 pt-5 border-t border-[var(--line)] grid-cols-2 @[480px]:grid-cols-[repeat(var(--weeks),minmax(0,1fr))]"
           style={{ "--weeks": weeks.length } as React.CSSProperties}
         >
           {weeks.map((week) => (

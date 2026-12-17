@@ -54,7 +54,9 @@ export function DashboardView() {
         title={
           <>
             {greeting || "Hello"},{" "}
-            <span className="text-[var(--muted)] font-[560]">{firstName}.</span>
+            <span className="text-[var(--muted)] font-medium">
+              {firstName}.
+            </span>
           </>
         }
       />
@@ -62,7 +64,10 @@ export function DashboardView() {
       {kpis ? (
         <KpiPipeline kpis={kpis} />
       ) : (
-        <div className="card h-[130px] mb-6 animate-pulse" aria-hidden="true" />
+        <div
+          className="card h-[130px] mb-6 bg-[var(--surface-2)] animate-pulse"
+          aria-hidden="true"
+        />
       )}
 
       <div className="@container mb-6">

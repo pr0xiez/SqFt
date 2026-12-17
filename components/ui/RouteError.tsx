@@ -43,13 +43,11 @@ export function RouteError({
       )}
     >
       <div className="max-w-[540px]">
-        <p className="flex items-center gap-2 type-figure text-[14px] text-[var(--accent-ink)] mb-4">
+        <p className="flex items-center gap-2 type-figure text-[14px] text-[var(--bad)] mb-4">
           <WarningCircleIcon aria-hidden="true" className="size-[18px]" />
           Error
         </p>
-        <h1 className="type-display text-[clamp(1.8rem,1.5rem+1.4vw,2.4rem)]">
-          Something went wrong.
-        </h1>
+        <h1 className="type-display">Something went wrong.</h1>
         <p className="mt-4 text-[16px] text-[var(--ink-2)] max-w-[46ch]">
           This page hit an unexpected problem. Your data is safe. Try again, and
           if it keeps happening, head back and retry from there.
