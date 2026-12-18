@@ -73,7 +73,7 @@ describe("authorizeCredentials", () => {
     });
     expect(findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { email: "alice@example.com" },
+        where: { loginEmail: "alice@example.com" },
       })
     );
     expect(compare).toHaveBeenCalledWith("correct-password", "hashed-password");

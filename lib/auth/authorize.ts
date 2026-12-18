@@ -17,6 +17,7 @@ import { authenticateCredentials } from "@/lib/auth/login";
 
 const loginSchema = z.object({
   email: z.string().email(),
+  orgSlug: z.string().trim().optional(),
   password: z.string().min(8),
 });
 
@@ -26,5 +27,5 @@ export async function authorizeCredentials(credentials: unknown) {
 
   const { email, password } = parsed.data;
 
-  return authenticateCredentials(email, password);
+  return authenticateCredentials(email, password, parsed.data.orgSlug);
 }

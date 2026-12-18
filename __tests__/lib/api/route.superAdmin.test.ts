@@ -40,9 +40,15 @@ describe("apiRoute({ superAdmin: true })", () => {
     expect(res.status).toBe(401);
   });
 
-  it("403 FORBIDDEN when session email is not in the allowlist", async () => {
+  it("403 FORBIDDEN for a tenant member with an allowlisted contact email", async () => {
     mockAuth.mockResolvedValueOnce({
-      user: { id: "u1", orgId: "o1", role: "admin", email: "nobody@x.test" },
+      user: {
+        id: "u1",
+        orgId: "o1",
+        role: "admin",
+        email: "boss@sqft.dev",
+        isSuperAdmin: false,
+      },
     } as any);
     const handler = apiRoute({ superAdmin: true }, async () => ({ ok: true }));
     const res = await handler(makeRequest("GET"), noParams);
@@ -60,9 +66,15 @@ describe("apiRoute({ superAdmin: true })", () => {
     expect(res.status).toBe(403);
   });
 
-  it("200 and runs the handler when email is in the allowlist (case-insensitive)", async () => {
+  it("200 and runs the handler for a platform super-admin session", async () => {
     mockAuth.mockResolvedValueOnce({
-      user: { id: "u1", orgId: "o1", role: "admin", email: "BOSS@SQFT.dev" },
+      user: {
+        id: "u1",
+        orgId: "o1",
+        role: "admin",
+        email: "BOSS@SQFT.dev",
+        isSuperAdmin: true,
+      },
     } as any);
     const handler = apiRoute({ superAdmin: true }, async ({ orgId }) => ({
       orgId,

@@ -1,10 +1,8 @@
-import { PrismaAdapter } from "@auth/prisma-adapter";
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { authorizeCredentials } from "@/lib/auth/authorize";
 import { mapTokenToSessionFields } from "@/lib/auth/session";
 import { isSuperAdmin } from "@/lib/auth/superAdmin";
-import { prisma } from "@/lib/prisma";
 import { findAuthState } from "@/lib/repositories/userRepo";
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -28,7 +26,7 @@ declare module "next-auth" {
 }
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: PrismaAdapter(prisma),
+  // Credentials + JWT only. PrismaAdapter assumes globally unique User.email.
   session: { strategy: "jwt", maxAge: SESSION_MAX_AGE_SECONDS },
   trustHost: true,
   pages: {
@@ -39,6 +37,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     Credentials({
       name: "credentials",
       credentials: {
+        orgSlug: { label: "Organization code", type: "text" },
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
@@ -61,6 +60,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (!authState || authState.archived) return null;
         token.orgId = authState.orgId;
         token.role = authState.role;
+        token.loginEmail = authState.loginEmail;
       }
       return token;
     },
@@ -71,7 +71,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.orgId = fields.orgId;
         session.user.role = fields.role;
       }
-      session.user.isSuperAdmin = isSuperAdmin(session.user.email);
+      session.user.isSuperAdmin = isSuperAdmin(
+        typeof token.loginEmail === "string" ? token.loginEmail : null
+      );
       return session;
     },
   },

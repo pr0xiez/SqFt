@@ -21,7 +21,6 @@ import {
   ValidationError,
 } from "@/lib/api/errors";
 import { hasMinRole } from "@/lib/auth/permissions";
-import { isSuperAdmin } from "@/lib/auth/superAdmin";
 import { logError, logMutation, logRequest, maskTokenPath } from "@/lib/logger";
 import { getOrgId, requireSession } from "@/lib/tenant";
 
@@ -52,7 +51,7 @@ type RouteOptions<TInput> = {
   /** Minimum role required to access this route. Omit for any-authenticated. */
   minRole?: "lead" | "admin";
   /**
-   * When true, the route requires a session AND the session user's email must
+   * When true, the route requires a session AND the session user's loginEmail must
    * be in `SUPER_ADMIN_EMAILS`. Returns 403 FORBIDDEN otherwise. Mutually
    * exclusive with `minRole` (superAdmin takes precedence if both are set).
    */
@@ -84,7 +83,7 @@ export function apiRoute<TInput, TParams>(
     let orgId: string;
     if (options.superAdmin) {
       const session = await requireSession();
-      if (!isSuperAdmin(session.user.email)) {
+      if (!session.user.isSuperAdmin) {
         throw new ForbiddenError();
       }
       orgId = session.user.orgId;

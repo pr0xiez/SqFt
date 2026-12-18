@@ -1,17 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EmailTakenError } from "@/lib/api/errors";
 
-/**
- * Tests for lib/repositories/userRepo#createUser's P2002 handling.
- *
- * Callers (app/api/users, app/api/admin/orgs/[orgId]/users) pre-flight-check
- * email uniqueness via findByEmail, but that check is racy under concurrency
- * (issue #230): two requests can both pass the pre-flight and race to
- * insert, and the loser hits the User.email unique index. createUser must
- * catch that Prisma P2002 and rethrow it as the typed EmailTakenError
- * instead of letting it surface as a generic 500.
- */
-
+// A preflight read can race a concurrent insert (#230). Both unique
+// indexes must surface the same EmailTakenError as a preflight conflict.
 const userCreate = vi.fn();
 
 vi.mock("@/lib/prisma", () => ({
@@ -28,7 +19,7 @@ describe("createUser (email race)", () => {
   it("rethrows Prisma P2002 on email as EmailTakenError", async () => {
     const p2002 = Object.assign(new Error("Unique constraint failed"), {
       code: "P2002",
-      meta: { target: ["email"] },
+      meta: { target: ["orgId", "email"] },
     });
     userCreate.mockRejectedValueOnce(p2002);
 

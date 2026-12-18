@@ -286,13 +286,13 @@ describe("createOrganization (rollback)", () => {
     ).rejects.toBeInstanceOf(OnboardingError);
   });
 
-  it("rethrows Prisma P2002 on email as EmailTakenError", async () => {
+  it("rethrows Prisma P2002 on loginEmail as EmailTakenError", async () => {
     // Simulate a race: pre-flight check passes, transaction-time write hits
-    // the User.email unique index.
+    // the User.loginEmail unique index.
     userFindUnique.mockResolvedValueOnce(null);
     const p2002 = Object.assign(new Error("Unique constraint"), {
       code: "P2002",
-      meta: { target: ["email"] },
+      meta: { target: ["loginEmail"] },
     });
     userCreate.mockRejectedValueOnce(p2002);
     await expect(

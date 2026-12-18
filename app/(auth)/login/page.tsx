@@ -13,6 +13,7 @@ import {
 
 export default function LoginPage() {
   const router = useRouter();
+  const [orgSlug, setOrgSlug] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -30,6 +31,7 @@ export default function LoginPage() {
 
     setLoading(true);
     const result = await signIn("credentials", {
+      orgSlug,
       email,
       password,
       redirect: false,
@@ -37,7 +39,9 @@ export default function LoginPage() {
 
     if (result?.error) {
       setLoading(false);
-      setError("Incorrect email or password.");
+      setError(
+        "Incorrect email or password. Check your organization code if you have one."
+      );
       return;
     }
 
@@ -80,6 +84,20 @@ export default function LoginPage() {
             {error}
           </div>
         )}
+
+        <div>
+          <label htmlFor="orgSlug" className="field-label">
+            Organization code (if provided)
+          </label>
+          <input
+            id="orgSlug"
+            className="field"
+            autoCapitalize="none"
+            autoComplete="off"
+            value={orgSlug}
+            onChange={(e) => setOrgSlug(e.target.value)}
+          />
+        </div>
 
         <div>
           <label htmlFor="email" className="field-label">

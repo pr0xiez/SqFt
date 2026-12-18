@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ArrowRightIcon, BuildingsIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Stat } from "@/components/ui/Stat";
-import { isSuperAdmin } from "@/lib/auth/superAdmin";
 import { countOrgsForAdmin } from "@/lib/repositories/organizationRepo";
 import { countUsersForAdmin } from "@/lib/repositories/userRepo";
 import { requireSession } from "@/lib/tenant";
@@ -14,7 +13,7 @@ export default async function AdminDashboardPage() {
   // non-super-admins, but Next runs the page body in parallel with the layout,
   // so skip the queries when the caller isn't allowed.
   const session = await requireSession();
-  if (!isSuperAdmin(session.user.email)) return null;
+  if (!session.user.isSuperAdmin) return null;
 
   const [orgCount, userCount] = await Promise.all([
     countOrgsForAdmin(),

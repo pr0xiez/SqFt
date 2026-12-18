@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { AdminOrgDetailView } from "@/components/admin/orgs/detail/AdminOrgDetailView";
 import type { MemberRow } from "@/components/settings/members/types";
-import { isSuperAdmin } from "@/lib/auth/superAdmin";
 import { getOrgById, listUsers } from "@/lib/repositories";
 import { requireSession } from "@/lib/tenant";
 
@@ -13,7 +12,7 @@ export default async function AdminOrgDetailPage({
   params: Promise<{ orgId: string }>;
 }) {
   const session = await requireSession();
-  if (!isSuperAdmin(session.user.email)) return null;
+  if (!session.user.isSuperAdmin) return null;
 
   const { orgId } = await params;
   const org = await getOrgById(orgId);
