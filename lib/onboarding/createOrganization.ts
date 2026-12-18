@@ -13,7 +13,7 @@
 import bcrypt from "bcryptjs";
 import { EmailTakenError } from "@/lib/api/errors";
 import { prisma } from "@/lib/prisma";
-import { findByEmail } from "@/lib/repositories/userRepo";
+import { findByLoginEmail } from "@/lib/repositories/userRepo";
 import {
   DEFAULT_LINE_ITEM_TEMPLATES,
   type DefaultLineItemTemplate,
@@ -53,10 +53,7 @@ export async function createOrganization(
   const seedKind = args.seed ?? "minimal";
   const passwordHash = await hashIfNeeded(args.admin.password);
 
-  // Pre-flight: email uniqueness check. The User.email column has a unique
-  // index so the transaction would also catch this, but we surface a typed
-  // error message instead of a Prisma P2002.
-  const existingUser = await findByEmail(args.admin.email.toLowerCase());
+  const existingUser = await findByLoginEmail(args.admin.email.toLowerCase());
   if (existingUser) throw new EmailTakenError();
 
   const baseSlug = args.org.slug ?? kebabSlug(args.org.name);
@@ -79,6 +76,7 @@ export async function createOrganization(
         data: {
           name: args.admin.name,
           email: args.admin.email.toLowerCase(),
+          loginEmail: args.admin.email.toLowerCase(),
           password: passwordHash,
           role: "admin",
           orgId: org.id,
@@ -100,7 +98,7 @@ export async function createOrganization(
     if (err instanceof EmailTakenError || err instanceof SlugExhaustedError) {
       throw err;
     }
-    if (isPrismaUniqueViolation(err, "email")) throw new EmailTakenError();
+    if (isPrismaUniqueViolation(err, "loginEmail")) throw new EmailTakenError();
     throw new OnboardingError(
       err instanceof Error ? err.message : "Failed to create organization"
     );

@@ -5,7 +5,7 @@ vi.mock("@/lib/repositories", () => ({
   getOrgById: vi.fn(),
   listUsers: vi.fn(),
   createUser: vi.fn(),
-  findByEmail: vi.fn(),
+  findByLoginEmail: vi.fn(),
   applyUserPatch: vi.fn(),
 }));
 vi.mock("bcryptjs", () => ({
@@ -38,6 +38,7 @@ function asSuperAdmin() {
       orgId: "operator-org",
       role: "admin",
       email: "boss@sqft.dev",
+      isSuperAdmin: true,
     },
     // biome-ignore lint/suspicious/noExplicitAny: test stub
   } as any);
@@ -142,7 +143,7 @@ describe("POST /api/admin/orgs/[orgId]/users", () => {
     asSuperAdmin();
     // biome-ignore lint/suspicious/noExplicitAny: partial stub
     vi.mocked(repos.getOrgById).mockResolvedValueOnce({ id: "org1" } as any);
-    vi.mocked(repos.findByEmail).mockResolvedValueOnce(
+    vi.mocked(repos.findByLoginEmail).mockResolvedValueOnce(
       // biome-ignore lint/suspicious/noExplicitAny: partial stub
       { id: "existing" } as any
     );
@@ -155,7 +156,7 @@ describe("POST /api/admin/orgs/[orgId]/users", () => {
     asSuperAdmin();
     // biome-ignore lint/suspicious/noExplicitAny: partial stub
     vi.mocked(repos.getOrgById).mockResolvedValueOnce({ id: "org1" } as any);
-    vi.mocked(repos.findByEmail).mockResolvedValueOnce(null);
+    vi.mocked(repos.findByLoginEmail).mockResolvedValueOnce(null);
     vi.mocked(repos.createUser).mockResolvedValueOnce(
       // biome-ignore lint/suspicious/noExplicitAny: partial stub
       { id: "m2", email: "new@org.test" } as any
@@ -167,6 +168,7 @@ describe("POST /api/admin/orgs/[orgId]/users", () => {
       email: "new@org.test",
       role: "crew",
       password: "hashed-pw",
+      emailOnlyLogin: true,
     });
   });
 });

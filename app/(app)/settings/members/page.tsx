@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { MembersView } from "@/components/settings/members/MembersView";
 import type { MemberRow } from "@/components/settings/members/types";
-import { listUsers } from "@/lib/repositories";
+import { getOrgById, listUsers } from "@/lib/repositories";
 import { requireSession } from "@/lib/tenant";
 
 export const metadata = { title: "Members" };
@@ -12,7 +12,11 @@ export default async function MembersPage() {
     redirect("/settings");
   }
 
-  const users = await listUsers(session.user.orgId, { includeArchived: true });
+  const [org, users] = await Promise.all([
+    getOrgById(session.user.orgId),
+    listUsers(session.user.orgId, { includeArchived: true }),
+  ]);
+  if (!org) redirect("/settings");
 
   const initial: MemberRow[] = users.map((u) => ({
     id: u.id,
@@ -24,5 +28,11 @@ export default async function MembersPage() {
     createdAt: u.createdAt.toISOString(),
   }));
 
-  return <MembersView initial={initial} currentUserId={session.user.id} />;
+  return (
+    <MembersView
+      orgSlug={org.slug}
+      initial={initial}
+      currentUserId={session.user.id}
+    />
+  );
 }

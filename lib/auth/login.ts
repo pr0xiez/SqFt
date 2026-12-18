@@ -24,9 +24,10 @@ export type AuthenticatedUser = {
 /** All failures return null. Lockout writes are atomic across server instances. */
 export async function authenticateCredentials(
   email: string,
-  password: string
+  password: string,
+  orgSlug?: string
 ): Promise<AuthenticatedUser | null> {
-  const user = await findCredentialsUser(email);
+  const user = await findCredentialsUser(email, orgSlug);
   const locked = !!user?.lockedUntil && user.lockedUntil.getTime() > Date.now();
   const eligible = !!user && !user.archived && !locked;
   const valid = await bcrypt.compare(

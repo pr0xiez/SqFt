@@ -50,6 +50,16 @@ DB on every request after sign-in (`lib/auth.ts`'s `jwt` callback, via
 `userRepo.findAuthState`): archiving a user or changing their role takes effect
 on their next request, not just their next login, and `session.maxAge` is 7
 days (not the NextAuth default of 30).
+Member emails are unique within an organization, including archived rows.
+`POST /api/users` checks only that org and creates a member with null
+`loginEmail`. Local conflicts, including insert races, return 409
+`EMAIL_TAKEN` (`lib/repositories/userRepo.ts`). Members created here need
+the organization code (slug) shown on Members to sign in. With a code,
+`lib/repositories/loginRepo.ts` selects only that org’s account. Without one,
+it selects only by unique `loginEmail`, preserved for existing accounts and
+set by platform provisioning. Only this field can qualify for the super-admin
+allowlist (`lib/auth.ts`). Password checks and lockouts target one user ID.
+
 Credential login (`lib/auth/authorize.ts` → `lib/auth/login.ts`) uses
 `loginRepo`'s atomic database statement to lock after five failed attempts
 for 15 minutes. An expired lock starts a fresh attempt budget, and attempts
@@ -67,7 +77,7 @@ the caller's session. The self-org and super-admin user create/patch routes
 share one request-validation schema (`lib/users/schema.ts` —
 `userCreateSchema` / `userPatchSchema`) and one orchestration helper
 (`applyUserPatch` in `userRepo.ts`, role → profile → archived → re-fetch);
-only the self-demote/self-archive guards differ, injected into
+for patches the self-demote/self-archive guards differ, injected into
 `applyUserPatch` as callback hooks.
 
 The editable **Schedule Manager** grid (`/schedule`, **lead+ only** — crew is
