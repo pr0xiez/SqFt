@@ -7,6 +7,8 @@ import type { EstimateInput, LineItemCalc, LineView, RoomItem } from "./types";
  *  the caller), not a customer.address field. */
 export interface EstimateSnapshotMeta {
   estimateNumber: number;
+  terms: string;
+  validityDays: number;
   date: Date | string;
   customer: {
     name: string | null;
@@ -68,6 +70,8 @@ type EstimateSnapshotLineItem = {
  *  error right here instead of a silent runtime cast. */
 export type EstimateSnapshot = {
   estimateNumber: number;
+  terms: string;
+  validityDays: number;
   date: string;
   markupPct: number;
   depositPct: number;
@@ -102,6 +106,8 @@ export function snapshotEstimate(
 
   return {
     estimateNumber: meta.estimateNumber,
+    terms: meta.terms,
+    validityDays: meta.validityDays,
     date: typeof meta.date === "string" ? meta.date : meta.date.toISOString(),
     markupPct: input.markupPct,
     depositPct: input.depositPct,

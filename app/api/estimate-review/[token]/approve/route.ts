@@ -17,6 +17,8 @@ export const POST = publicRoute({}, async ({ req, params }) => {
 
   const snap = snapshotEstimate(fromPrismaEstimate(estimate), {
     estimateNumber: estimate.estimateNumber,
+    terms: estimate.terms,
+    validityDays: estimate.validityDays,
     date: estimate.date,
     customer: estimate.siteMeasure.location.customer
       ? {

@@ -27,11 +27,11 @@ export function LineItemsTable({ lineItems, subtotals }: Props) {
               key={li.id}
               className={`${ROW} min-h-[52px] py-3.5 items-baseline ${i > 0 ? "border-t border-[var(--line)]" : ""}`}
             >
-              <div className="min-w-0">
+              <div className="min-w-0 wrap-anywhere">
                 <div className="text-[16px] leading-6 font-medium">
                   {li.name}
                 </div>
-                {li.description ? (
+                {li.description?.trim() ? (
                   <div className="mt-0.5 text-[14px] leading-5 text-[var(--muted)] whitespace-pre-wrap">
                     {li.description}
                   </div>

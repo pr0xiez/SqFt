@@ -44,6 +44,9 @@ const snapshotLineItemSchema = z.object({
 
 const estimateSnapshotSchema = z.object({
   estimateNumber: z.number().int(),
+  // Older approvals predate the display of terms and validity.
+  terms: z.string().optional(),
+  validityDays: z.number().int().optional(),
   date: z.string(),
   markupPct: finite,
   depositPct: finite,

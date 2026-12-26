@@ -71,6 +71,8 @@ const input: EstimateInput = {
 
 const meta: EstimateSnapshotMeta = {
   estimateNumber: 5001,
+  terms: "Balance due on completion.",
+  validityDays: 14,
   date: new Date("2026-05-01T00:00:00Z"),
   customer: {
     name: "J. Henderson",
@@ -97,6 +99,8 @@ describe("parseEstimateSnapshot", () => {
     const parsed = parseEstimateSnapshot(persisted());
     expect(parsed).not.toBeNull();
     expect(parsed?.estimateNumber).toBe(5001);
+    expect(parsed?.terms).toBe(meta.terms);
+    expect(parsed?.validityDays).toBe(meta.validityDays);
     expect(parsed?.markupPct).toBe(35);
     expect(parsed?.items).toHaveLength(3);
     expect(parsed?.lineItems).toHaveLength(2);

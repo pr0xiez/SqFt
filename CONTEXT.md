@@ -301,6 +301,14 @@ opens the grid on that day's week.
 
 ## Estimate Approval
 
+The customer review page (`app/estimate-review/[token]/page.tsx`) shows line
+descriptions, terms and validity above Approve. `createEstimate` in
+`lib/repositories/estimateRepo.ts` copies workspace defaults into
+`Estimate.terms` and `validityDays` at creation. Later changes to defaults
+do not affect existing quotes. `snapshotEstimate` (`lib/estimateView/snapshot.ts`)
+freezes both fields at approval. Older approvals omit any terms or validity
+period that the customer did not see.
+
 Approval is **one-click**: the customer opens the public estimate-review page
 (`/estimate-review/[token]`) and presses a single button, which POSTs to
 `/api/estimate-review/[token]/approve` with no body. There is no drawn

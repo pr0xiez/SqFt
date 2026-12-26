@@ -4,6 +4,7 @@ import {
   PublicEstimateView,
 } from "@/components/estimates/PublicEstimateView";
 import { isEstimateLocked } from "@/lib/estimateStatus";
+import { fromPrismaEstimate } from "@/lib/estimateView";
 import {
   estimateViewFromSnapshot,
   parseEstimateSnapshot,
@@ -13,7 +14,6 @@ import {
 import { logError } from "@/lib/logger";
 import { getEstimateByToken, markEstimateViewed } from "@/lib/repositories";
 import { isValidTokenShape, trackPublicView } from "@/lib/tokens";
-import { parseQtyMode, parseRoomSegments } from "@/lib/utils";
 
 export const metadata = {
   title: "Estimate",
@@ -57,52 +57,57 @@ export default async function PublicEstimatePage({ params }: Props) {
     });
   }
 
-  const live: PublicEstimate = {
+  // Choose the whole document once. Missing fields on historical approvals
+  // must stay absent even if the live estimate now has a value.
+  const source = snap ?? estimate;
+  const customer = snap
+    ? snap.customer
+    : estimate.siteMeasure.location.customer;
+  const input = snap
+    ? { items: snapshotRoomItems(snap), lineItems: snapshotLineItemCalcs(snap) }
+    : fromPrismaEstimate(estimate);
+
+  const view: PublicEstimate = {
     id: estimate.id,
-    estimateNumber: estimate.estimateNumber,
+    estimateNumber: source.estimateNumber,
     status: estimate.status as PublicEstimate["status"],
-    date: estimate.date,
-    markupPct: estimate.markupPct,
-    depositPct: estimate.depositPct,
+    date: source.date,
+    terms: source.terms,
+    validityDays: source.validityDays,
+    markupPct: source.markupPct,
+    depositPct: source.depositPct,
     siteMeasure: {
       id: estimate.siteMeasure.id,
       siteMeasureNumber: estimate.siteMeasure.siteMeasureNumber,
     },
-    customer: estimate.siteMeasure.location.customer
+    customer: customer
       ? {
-          name: estimate.siteMeasure.location.customer.name,
-          address: estimate.siteMeasure.location.address,
-          email: estimate.siteMeasure.location.customer.email,
+          name: customer.name ?? "",
+          address: snap
+            ? (snap.customer?.address ?? null)
+            : estimate.siteMeasure.location.address,
+          email: customer.email ?? null,
         }
       : null,
-    items: estimate.siteMeasure.items.map((i) => ({
-      id: i.id,
-      type: i.type === "room" ? "room" : "note",
-      shape: i.shape === "rect" ? "rect" : null,
-      w: i.w,
-      l: i.l,
-      segments: parseRoomSegments(i.segments),
-      name: i.name,
-      note: i.note,
-      text: i.text,
-    })),
-    lineItems: estimate.lineItems.map((li) => ({
-      id: li.id,
-      name: li.name,
-      rate: li.rate,
-      qtyMode: parseQtyMode(li.qtyMode),
-      qty: li.qty,
-      wastePct: li.wastePct,
-      unitLabel: li.unitLabel,
-      linkedRoomIds: li.linkedRoomIds,
-      sortOrder: li.sortOrder,
-    })),
+    // Only room geometry and names belong on the customer document.
+    items: input.items
+      .filter((item) => item.type === "room")
+      .map(({ id, type, name, shape, w, l, segments }) => ({
+        id,
+        type,
+        name,
+        shape,
+        w,
+        l,
+        segments,
+      })),
+    lineItems: input.lineItems,
     org: {
-      name: estimate.org.name,
-      phone: estimate.org.phone,
-      address: estimate.org.address,
-      licenseNumber: estimate.org.licenseNumber,
-      logo: estimate.org.logo,
+      name: source.org.name,
+      phone: source.org.phone ?? null,
+      address: source.org.address ?? null,
+      licenseNumber: source.org.licenseNumber ?? null,
+      logo: source.org.logo ?? null,
       ownerEmail: estimate.org.users[0]?.email ?? null,
       // Live, not from the approval snapshot: it's presentation, not terms.
       brandColor: estimate.org.brandColor,
@@ -113,36 +118,6 @@ export default async function PublicEstimatePage({ params }: Props) {
     declinedAt: estimate.declinedAt,
     declineReason: estimate.declineReason,
   };
-
-  // The snapshot overrides everything the customer signed; lifecycle
-  // timestamps and the org contact email (shown for follow-up questions)
-  // stay live.
-  const view: PublicEstimate = snap
-    ? {
-        ...live,
-        estimateNumber: snap.estimateNumber,
-        date: snap.date,
-        markupPct: snap.markupPct,
-        depositPct: snap.depositPct,
-        customer: snap.customer
-          ? {
-              name: snap.customer.name ?? "",
-              address: snap.customer.address ?? null,
-              email: snap.customer.email ?? null,
-            }
-          : null,
-        items: snapshotRoomItems(snap),
-        lineItems: snapshotLineItemCalcs(snap),
-        org: {
-          ...live.org,
-          name: snap.org.name,
-          phone: snap.org.phone ?? null,
-          address: snap.org.address ?? null,
-          licenseNumber: snap.org.licenseNumber ?? null,
-          logo: snap.org.logo ?? null,
-        },
-      }
-    : live;
 
   return (
     <PublicEstimateView
