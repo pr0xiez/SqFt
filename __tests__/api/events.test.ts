@@ -70,8 +70,30 @@ describe("GET /api/events", () => {
     };
     mockList.mockResolvedValue([
       job,
-      { ...job, id: 14, assignees: [] },
+      {
+        ...job,
+        id: 14,
+        title: "Install: Morgan Linden",
+        assignees: [],
+        customer: { id: 8, name: "Morgan Linden", phone: "5550199" },
+        address: "217 Private Way",
+        notes: "Ring the back bell",
+      },
       { ...job, id: 15, type: "visit" },
+      {
+        ...job,
+        id: 16,
+        type: "visit",
+        title: "Measure: 217 Private Way",
+        assignees: [],
+      },
+      {
+        ...job,
+        id: 17,
+        type: "Private Way",
+        title: "Ring the back bell",
+        assignees: [],
+      },
     ]);
     const res = await listGET(
       makeRequest("GET", "http://x/api/events"),
@@ -89,15 +111,18 @@ describe("GET /api/events", () => {
       },
       {
         id: 14,
+        title: "Scheduled job",
         canOpenWorkOrder: false,
         customer: null,
         address: null,
         notes: null,
       },
       { id: 15, canOpenWorkOrder: false },
+      { id: 16, title: "Scheduled visit" },
+      { id: 17, type: "other", title: "Scheduled event" },
     ]);
     expect(JSON.stringify(events)).not.toMatch(
-      /estimate|customerId|deposit|rate|\$|7\.50/i
+      /Morgan|5550199|Private Way|back bell|estimate|customerId|deposit|rate|\$|7\.50/i
     );
   });
 

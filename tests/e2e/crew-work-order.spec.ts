@@ -1,13 +1,42 @@
-import { expect, type Page, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
 import { todayStr } from "../../lib/utils";
 import { loginAsFreshOrg } from "./fixtures/org";
-import { createCustomerAndEstimate, createEstimate } from "./fixtures/seed";
+import {
+  createCustomer,
+  createEstimate,
+  createLocation,
+} from "./fixtures/seed";
 import { addUserToOrg, loginAsTestUser } from "./fixtures/users";
 
 // Flight uses "$" for references. Match currency amounts separately from
 // those references, and check both money keys and seeded numeric values.
 const financial =
-  /[€£¥]|\$[ ,]*\d+[.,]\d{2}|9876\.54|7654\.39|deposit|invoic|payment|margin|markup|subtotal|currency|pricing|price|billing|\b(?:rate|tax|total|amount|balanceDue)\b/i;
+  /[€£¥]|\$[ ,]*\d+[.,]\d{2}|1,?725\.77|5,?752\.58|476\.38|4\.75|quoted|allowance|collect a check|9876\.54|7654\.39|deposit|invoic|payment|margin|markup|subtotal|currency|pricing|price|billing|\b(?:rate|tax|total|amount|balanceDue)\b/i;
+
+const privateSite = /Morgan|Linden|Private Way|5550199|back bell/i;
+const street = "100 North Sycamore Heights Boulevard";
+const address = `${street}, Columbus, OH 43215`;
+
+async function createSite(
+  api: APIRequestContext,
+  name: string,
+  phone: string,
+  street: string
+) {
+  const { id: customerId } = await createCustomer(api, { name });
+  await expect(
+    await api.patch(`/api/customers/${customerId}`, { data: { phone } })
+  ).toBeOK();
+  const { id: locationId } = await createLocation(api, customerId, { street });
+  const res = await api.post("/api/site-measures", { data: { locationId } });
+  await expect(res).toBeOK();
+  return { customerId, siteMeasureId: (await res.json()).id };
+}
 
 async function checkLinks(page: Page, allowed: string[]) {
   await expect(page.locator("a:visible")).toHaveCount(allowed.length);
@@ -28,14 +57,12 @@ for (const width of [1280, 390]) {
     const { org } = await loginAsFreshOrg(browser, office);
     const user = await addUserToOrg(browser, org, "crew");
     const api = office.request;
-    const { customerId, siteMeasureId } = await createCustomerAndEstimate(api);
-    expect(
-      (
-        await api.patch(`/api/customers/${customerId}`, {
-          data: { phone: "6145550142" },
-        })
-      ).ok()
-    ).toBeTruthy();
+    const { customerId, siteMeasureId } = await createSite(
+      api,
+      "Test Customer",
+      "6145550142",
+      street
+    );
     const rooms = [
       {
         name: "Living room",
@@ -95,14 +122,37 @@ for (const width of [1280, 390]) {
       date: todayStr(),
       startTime: "08:00",
       endTime: "15:30",
-      notes: "Use the side entrance. Deposit $7654.39.",
+      notes: [
+        "Use the side entrance. Deposit $7654.39.",
+        "13 oak treads; balance subfloor before laying LVP.",
+        "Use 1/4-round trim, no charge for closet threshold.",
+        "Homeowner paid deposit — leave 2 extra boxes in garage.",
+        "Collect a check for 1,725.77 before starting.",
+        "Quoted 5,752.58 for oak. Allowance 476.38 for stair kit.",
+        "COD 1725.77. Labor: 4.75 per square foot.",
+        "5,752.58 due on completion. Deposit due. 1,725.77",
+      ].join("\n"),
       assigneeIds: [user.id],
     };
     const booking = await api.post("/api/events", { data: job });
     expect(booking.status()).toBe(201);
     const { id } = await booking.json();
+    const hidden = await createSite(
+      api,
+      "Morgan Linden",
+      "6145550199",
+      "217 Private Way"
+    );
+    const hiddenEstimate = await createEstimate(api, hidden.siteMeasureId);
     const other = await api.post("/api/events", {
-      data: { ...job, title: "Another assignment", assigneeIds: [] },
+      data: {
+        ...job,
+        customerId: hidden.customerId,
+        estimateId: hiddenEstimate.id,
+        title: "Install: Morgan Linden",
+        notes: "Ring the back bell",
+        assigneeIds: [],
+      },
     });
     expect(other.status()).toBe(201);
     const otherId = (await other.json()).id;
@@ -132,12 +182,55 @@ for (const width of [1280, 390]) {
       name: /Oak flooring installation/,
     });
     await expect(card).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const cardAddress = card.getByText(address, { exact: true });
+    await expect(cardAddress).toBeVisible();
+    expect(
+      await cardAddress.evaluate((el) => el.scrollWidth - el.clientWidth)
+    ).toBe(0);
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth
+      )
+    ).toBe(true);
+    expect(
+      await cardAddress.evaluate((el) => el.getBoundingClientRect().right)
+    ).toBeLessThanOrEqual(width);
     const home = "/my-schedule";
     const order = `${home}/${id}`;
+    const agenda = await page.request.get("/api/events");
+    await expect(agenda).toBeOK();
+    const json = await agenda.text();
+    expect(json).not.toMatch(privateSite);
+    expect(json).not.toMatch(financial);
+    const denied = `${home}/${otherId}`;
+    for (const path of [home, order, denied]) {
+      for (const rsc of [false, true]) {
+        const res = await page.request.get(path, {
+          headers: rsc ? { RSC: "1" } : undefined,
+          maxRedirects: 0,
+        });
+        // Next can stream a notFound() result over an already-started 200.
+        const body = await res.text();
+        if (path === denied && rsc) {
+          expect(body).toContain("NEXT_HTTP_ERROR_FALLBACK;404");
+        } else {
+          expect(res.status()).toBe(path === denied ? 404 : 200);
+        }
+        expect(res.headers()["content-type"]).toContain(
+          rsc ? "text/x-component" : "text/html"
+        );
+        expect(body).not.toMatch(privateSite);
+        if (path === order) {
+          expect(body).toContain("13 treads");
+          expect(body).not.toMatch(financial);
+        }
+      }
+    }
     const nav = width === 390 ? [] : [home, home];
     const contact = [
       "tel:6145550142",
-      "https://www.google.com/maps/search/?api=1&query=100%20Test%20Ave%2C%20Columbus%2C%20OH%2043215",
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
     ];
     if (width === 390) {
       await page.getByRole("button", { name: "Open menu" }).click();
@@ -155,6 +248,18 @@ for (const width of [1280, 390]) {
       await card.click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await checkLinks(page, [...nav, ...contact, order, `${order}#rooms`]);
+      const sheet = page.getByRole("dialog");
+      expect(
+        await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)
+      ).toBe(true);
+      for (const instruction of [
+        "balance subfloor before laying LVP",
+        "Use 1/4-round trim",
+        "leave 2 extra boxes in garage",
+      ]) {
+        await expect(sheet).toContainText(instruction);
+        expect(json).toContain(instruction);
+      }
       expect(await page.content()).not.toMatch(financial);
       await page.getByRole("link", { name }).click();
       await expect(page).toHaveURL(target);
@@ -164,6 +269,13 @@ for (const width of [1280, 390]) {
       await expect(page.getByText("460 sq ft", { exact: true })).toBeVisible();
       await expect(page.getByText(/Stairs have 13 treads/)).toBeVisible();
       await expect(page.getByText(/Use the side entrance/)).toBeVisible();
+      await expect(
+        page.getByText(/balance subfloor before laying LVP/)
+      ).toBeVisible();
+      await expect(page.getByText(/Use 1\/4-round trim/)).toBeVisible();
+      await expect(
+        page.getByText(/leave 2 extra boxes in garage/)
+      ).toBeVisible();
       await expect(page.getByText(/Protect the fireplace/)).toBeVisible();
       await expect(page.getByText("White oak planks")).toBeVisible();
       await expect(page.getByText("7.5 hours")).toBeVisible();
@@ -184,9 +296,10 @@ for (const width of [1280, 390]) {
       await expect(card).toBeVisible();
     }
     await page.getByRole("button", { name: "Team" }).click();
-    await page.getByRole("button", { name: /Another assignment/ }).click();
+    await page.getByRole("button", { name: /Scheduled job/ }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
     await checkLinks(page, nav);
+    expect(await page.content()).not.toMatch(privateSite);
     await page.getByRole("button", { name: "Close", exact: true }).click();
     expect(errors).toEqual([]);
 
@@ -194,15 +307,8 @@ for (const width of [1280, 390]) {
     expect(bodies.some((body) => body.includes("canOpenWorkOrder"))).toBe(true);
     for (const body of bodies) {
       expect(body).not.toMatch(financial);
+      expect(body).not.toMatch(privateSite);
     }
-    const denied = await page.request.get(`${home}/${otherId}`);
-    expect(denied.status()).toBe(404);
-    expect(await denied.text()).not.toContain("13 treads");
-    const html = await page.request.get(order, { maxRedirects: 0 });
-    expect(html.status()).toBe(200);
-    const body = await html.text();
-    expect(body).toContain("13 treads");
-    expect(body).not.toMatch(financial);
     for (const path of [
       "/api/org",
       `/api/estimates/${estimateId}`,

@@ -5,6 +5,13 @@ import { createEvent, listEvents } from "@/lib/repositories";
 import { crewText } from "@/lib/schedule/workOrder";
 import { requireSession } from "@/lib/tenant";
 
+// Job titles often contain a customer name or address, even when auto-generated.
+const teamTitle = {
+  job: "Scheduled job",
+  visit: "Scheduled visit",
+  other: "Scheduled event",
+};
+
 export const GET = apiRoute(async ({ orgId }) => {
   const { user } = await requireSession();
   const events = await listEvents(orgId);
@@ -14,11 +21,13 @@ export const GET = apiRoute(async ({ orgId }) => {
   // a work order, and crew never need the office record links.
   return events.map((event) => {
     const assigned = event.assignees.some((person) => person.id === user.id);
+    const type =
+      event.type === "job" || event.type === "visit" ? event.type : "other";
     return {
       id: event.id,
       orgId: event.orgId,
-      type: event.type,
-      title: crewText(event.title) ?? "Scheduled event",
+      type,
+      title: (assigned ? crewText(event.title) : null) ?? teamTitle[type],
       date: event.date,
       endDate: event.endDate,
       startTime: event.startTime,

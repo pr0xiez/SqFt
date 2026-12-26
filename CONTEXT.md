@@ -83,8 +83,9 @@ for patches the self-demote/self-archive guards differ, injected into
 The editable **Schedule Manager** grid (`/schedule`, **lead+ only** — crew is
 redirected to `/my-schedule`) and the read-only, mobile-first **My Schedule**
 day view (`/my-schedule`, any role incl. crew — crew's home page) both read the
-same events list. `GET /api/events` returns team summaries to crew, adding
-site details and notes only on their assignments. Assigned jobs get
+same events list. For crew, `GET /api/events` uses generic type labels for
+unassigned events because even an automatic title can name the customer.
+Only assignments include site details and notes. Assigned jobs get
 `canOpenWorkOrder` in place of office links. `eventRepo.listEvents` enriches the
 list with a derived `address` (estimate's site-measure location → customer's first location;
 resolver in `lib/events/serialize.ts`) and `customer.phone`, so the agenda
@@ -111,7 +112,8 @@ installer view of one scheduled job. `getWorkOrder` in
 on every read. It projects the decision snapshot when available, otherwise
 the measured rooms and current scope. Only the fields in `WorkOrder`
 (`lib/schedule/workOrder.ts`) reach the page. Both the agenda and work
-order filter financial text with `crewText`. Organization settings reads
+order use `crewText` to remove financial clauses while retaining installation
+instructions and room measurements. Organization settings reads
 and invoice detail pages require lead or admin access.
 
 The schedule page also shows the **unscheduled-jobs backlog**: approved

@@ -52,8 +52,9 @@ Login lands crew on `/my-schedule`, everyone else on `/` (`homePathFor`).
 
 - **crew is read-only on the schedule.** `GET /api/events` is open to all
   authenticated users; creating/editing/deleting events is lead+. Crew sees the
-  team schedule with site details and notes restricted to assignments. The
-  work order checks the event's org and assignment on the server.
+  team schedule with original titles, site details and notes restricted to
+  assignments. Other events have generic titles. The work order checks the
+  event's org and assignment on the server.
 - **Self-service guards on Members** (admin-only page): you can't demote
   yourself (`CANNOT_DEMOTE_SELF`) and you can't remove/demote the last admin in
   an org (`LAST_ADMIN`).

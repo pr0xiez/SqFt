@@ -23,7 +23,7 @@ const ACTION_ROW = cn(
 /** The blueprint link word at the end of an action row (Directions, Call). */
 const ROW_ACTION =
   "inline-flex items-center gap-1.5 min-h-11 text-[15px] font-medium text-[var(--accent-ink)] shrink-0 [&_svg]:size-[18px]";
-const ROW_VALUE = "text-[16px] leading-[22px] mt-0.5";
+const ROW_VALUE = "text-[16px] leading-[22px] mt-0.5 [overflow-wrap:anywhere]";
 
 export function JobCard({
   event,
