@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useRef } from "react";
 import { RoomSection } from "@/components/siteMeasures/RoomSection";
 import { SiteMeasureEstimatesCard } from "@/components/siteMeasures/SiteMeasureEstimatesCard";
 import { Button } from "@/components/ui/Button";
@@ -26,6 +27,7 @@ interface Props {
 
 export function SiteMeasureBuilderView({ siteMeasureId }: Props) {
   const router = useRouter();
+  const editor = useRef<{ flush: () => Promise<boolean> }>(null);
   const { data: siteMeasure, isLoading } = useSiteMeasure(siteMeasureId);
   const updateSiteMeasure = useUpdateSiteMeasure(siteMeasureId);
   const createEstimate = useCreateEstimate();
@@ -33,6 +35,7 @@ export function SiteMeasureBuilderView({ siteMeasureId }: Props) {
 
   async function handleCreateEstimate() {
     try {
+      if (editor.current && !(await editor.current.flush())) return;
       const newEstimate = await createEstimate.mutateAsync({ siteMeasureId });
       router.push(`/estimates/${newEstimate.id}`);
     } catch {
@@ -138,14 +141,21 @@ export function SiteMeasureBuilderView({ siteMeasureId }: Props) {
           {/* Rooms */}
           <div className="min-w-0 @[840px]:col-start-1 @[840px]:row-start-1">
             <RoomSection
+              key={siteMeasure.id}
+              ref={editor}
               siteMeasure={siteMeasure}
-              onSave={async (items) => {
+              onSave={async (items, roomSave) => {
                 try {
-                  const saved = await updateSiteMeasure.mutateAsync({ items });
-                  showToast("Saved");
+                  const saved = await updateSiteMeasure.mutateAsync({
+                    items,
+                    roomSave,
+                  });
                   return saved.items;
-                } catch {
-                  showToast("Save failed");
+                } catch (error) {
+                  showToast(
+                    "Save failed",
+                    error instanceof Error ? error.message : undefined
+                  );
                   return undefined;
                 }
               }}

@@ -21,9 +21,26 @@ export const estimateCreateSchema = z.object({
   locationId: z.number().int().positive(),
 });
 
+const roomSaveSchema = z
+  .object({
+    editorId: z.uuid(),
+    baseRevision: z.int32().nonnegative(),
+    revision: z.int32().positive(),
+  })
+  .refine(({ revision, baseRevision }) => revision > baseRevision);
+
+export type RoomSave = z.infer<typeof roomSaveSchema>;
+
 export const estimateUpdateSchema = z.object({
   locationId: z.number().int().positive().optional(),
-  items: z.array(itemSchema).optional(),
+  roomSave: roomSaveSchema.optional(),
+  items: z
+    .array(itemSchema)
+    .refine(
+      (items) => new Set(items.map((item) => item.id)).size === items.length,
+      "Each room or note must have a distinct id"
+    )
+    .optional(),
 });
 
 export const estimateIdParams = z.object({

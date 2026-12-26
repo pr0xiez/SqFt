@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/hooks/apiFetch";
+import type { RoomSave } from "@/lib/siteMeasures/schema";
 import type { SortDirection } from "@/lib/sort";
 import type { RoomItem } from "@/lib/utils";
 
@@ -34,7 +35,8 @@ export interface SiteMeasure {
   date: string;
   createdAt: string;
   location?: SiteMeasureLocationSummary | null;
-  items?: RoomItem[];
+  roomRevision?: number;
+  items?: (RoomItem & { clientKey?: string | null })[];
   estimates?: SiteMeasureEstimateSummary[];
   _count?: { items: number; estimates: number };
 }
@@ -44,6 +46,7 @@ export interface CreateSiteMeasureInput {
 }
 
 export interface UpdateSiteMeasureInput {
+  roomSave?: RoomSave;
   locationId?: number;
   items?: RoomItem[];
 }
@@ -123,18 +126,33 @@ export function useCreateSiteMeasure() {
 export function useUpdateSiteMeasure(id: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: UpdateSiteMeasureInput) =>
-      apiFetch<SiteMeasure>(
+    mutationFn: (data: UpdateSiteMeasureInput) => {
+      const body = JSON.stringify(data);
+      return apiFetch<SiteMeasure>(
         `/api/site-measures/${id}`,
         {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(data),
+          body,
+          // Browsers cap outstanding keepalive bodies at 64 KiB.
+          keepalive: !!data.roomSave && new Blob([body]).size <= 65536,
         },
         "Failed to save siteMeasure"
-      ),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["siteMeasures"] });
+      );
+    },
+    onSuccess: (saved) => {
+      // On a quick trip back to the editor, initialize from the acknowledged
+      // rooms instead of a stale list waiting for a background refetch.
+      qc.setQueryData<SiteMeasure>(["siteMeasures", id], (current) =>
+        (current?.roomRevision ?? 0) > (saved.roomRevision ?? 0)
+          ? current
+          : saved
+      );
+      qc.invalidateQueries({
+        queryKey: ["siteMeasures"],
+        exact: false,
+        predicate: (query) => query.queryKey[1] !== id,
+      });
       qc.invalidateQueries({ queryKey: ["estimates"] });
       qc.invalidateQueries({ queryKey: ["customers"] });
     },

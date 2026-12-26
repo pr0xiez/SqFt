@@ -17,13 +17,6 @@ import {
 //   • UI tests exercise the same flows through the page so we catch the next
 //     time the client and server drift apart.
 //
-// React Query is persisted to localStorage (Providers.tsx) with the default
-// 1s throttle, so reloads inside that window can hydrate from a stale cache
-// — and several `useState(siteMeasure.items ?? [])` call sites in the builder
-// initialize once and never re-sync from updated props, which makes that
-// stale cache visible. We clear localStorage before any reload assertion to
-// keep these tests focused on the server round-trip.
-
 // ── 3.1 PATCH /api/site-measures/[id] — wire contract ───────────────────────────
 
 test.describe
@@ -108,8 +101,7 @@ test.describe
       );
       expect(seed.status()).toBe(200);
 
-      // GET → PATCH the response back unchanged. This is what the UI does on
-      // every keystroke once an siteMeasure has been loaded.
+      // GET → PATCH the response back unchanged.
       const get = await ctx.request.get(`/api/site-measures/${siteMeasureId}`);
       const fetched = await get.json();
       const patch = await ctx.request.patch(
@@ -219,8 +211,7 @@ test.describe
     test("3.2.3 editing the room name and blurring saves successfully", async () => {
       await page.goto(`/site-measures/${siteMeasureId}`);
       const input = page.getByPlaceholder("Room name");
-      // RoomSection saves on every onChange, so fill fires the PATCH; blur is a
-      // no-op now. expect.poll retries until the server converges under CI load.
+      // Leaving the editor flushes the pending name.
       await input.fill("Living Room");
       await input.blur();
 
@@ -245,10 +236,7 @@ test.describe
 
     test("3.2.4 editing dimensions saves and updates sqft display", async () => {
       await page.goto(`/site-measures/${siteMeasureId}`);
-      // Dimension fields are DecimalInputs: each commits (and PATCHes) on
-      // blur — focusing W blurs L, then the explicit blur commits W. The sqft
-      // display updates from local React state; expect.poll below retries
-      // until the server converges.
+      // Moving between dimensions keeps the local draft. Leaving flushes both.
       await page.getByPlaceholder("L").fill("12");
       await page.getByPlaceholder("W").fill("10");
       await page.getByPlaceholder("W").blur();
@@ -524,4 +512,169 @@ test("room edits and price reconciliation stay within the owning company", async
     (await request.patch(url, { data: { items: [resized] } })).ok()
   ).toBeTruthy();
   await checkStored(300, [kitchenId]);
+});
+
+test("rapid phone entry keeps four rooms, 460 sqft and their estimate links", async ({
+  browser,
+  context,
+}) => {
+  const page = await loginAsWorkerOrg(browser, context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { request } = context;
+  const { siteMeasureId } = await createCustomerAndEstimate(request);
+  const url = `/api/site-measures/${siteMeasureId}`;
+  await page.goto(`/site-measures/${siteMeasureId}`);
+  let saves = 0;
+  page.on("request", (r) => {
+    if (r.method() === "PATCH" && r.url().endsWith(url)) saves++;
+  });
+  await page.evaluate(() => {
+    document.body.dataset.saved = "0";
+    new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes) {
+          if (
+            node instanceof HTMLElement &&
+            node.matches('[role="status"]') &&
+            node.textContent === "Saved"
+          ) {
+            document.body.dataset.saved = String(
+              Number(document.body.dataset.saved) + 1
+            );
+          }
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  const names = page.getByPlaceholder("Room name");
+  for (const [name, length] of [
+    ["Kitchen", "12"],
+    ["Dining", "10"],
+    ["Bedroom", "14"],
+    ["Hallway", "10"],
+  ]) {
+    await page.getByRole("button", { name: /add room/i }).click();
+    await names.last().selectText();
+    await names.last().pressSequentially(name, { delay: 35 });
+    await page.getByPlaceholder("L", { exact: true }).last().fill(length);
+    await page.getByPlaceholder("W", { exact: true }).last().fill("10");
+  }
+  await page.getByPlaceholder("W", { exact: true }).last().blur();
+  const read = async () =>
+    (await (await request.get(url)).json()).items as {
+      id: number;
+      name: string;
+      l: number;
+      w: number;
+      note: string;
+    }[];
+  await expect
+    .poll(async () => (await read()).map((r) => r.l * r.w))
+    .toEqual([120, 100, 140, 100]);
+  const ids = (await read()).map((r) => r.id);
+  const toasts = Number(await page.locator("body").getAttribute("data-saved"));
+  expect(saves).toBeGreaterThan(0);
+  expect.soft(saves).toBeLessThanOrEqual(6);
+  expect(toasts).toBe(0);
+  const estimate = await createEstimate(request, siteMeasureId);
+  const priceUrl = `/api/estimates/${estimate.id}`;
+  expect(
+    (
+      await request.patch(priceUrl, {
+        data: {
+          lineItems: [
+            {
+              name: "Oak",
+              rate: 5,
+              qtyMode: "linked_area",
+              linkedRoomIds: ids,
+            },
+          ],
+        },
+      })
+    ).ok()
+  ).toBeTruthy();
+  await page.getByLabel("Room note").last().fill("Protect trim");
+  await page.getByLabel("Room note").last().blur();
+  await expect.poll(async () => (await read())[3]?.note).toBe("Protect trim");
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await expect(names).toHaveCount(4);
+    await expect(page.getByText("Gross area").locator("..")).toContainText(
+      "460 sqft"
+    );
+    await expect(page.getByLabel("Room note").last()).toHaveValue(
+      "Protect trim"
+    );
+    expect((await read()).map((r) => r.id)).toEqual(ids);
+  }
+  expect(await (await request.get(priceUrl)).json()).toMatchObject({
+    total: 2300,
+    lineItems: [{ linkedRoomIds: ids }],
+  });
+});
+
+test("racing room snapshots preserve temporary identities and ignore late saves", async ({
+  browser,
+  context,
+}) => {
+  await loginAsWorkerOrg(browser, context);
+  const { request } = context;
+  const { siteMeasureId } = await createCustomerAndEstimate(request);
+  const url = `/api/site-measures/${siteMeasureId}`;
+  const first = {
+    id: Date.now(),
+    type: "room",
+    name: "Bedroom",
+    w: 10,
+    l: 12,
+    sortOrder: 0,
+  };
+  const second = { ...first, id: first.id + 1, sortOrder: 1 };
+  const editorId = crypto.randomUUID();
+  const patch = (revision: number, items: (typeof first)[]) =>
+    request.patch(url, {
+      data: { items, roomSave: { editorId, baseRevision: 0, revision } },
+    });
+  const [a, b] = await Promise.all([patch(1, [first]), patch(1, [first])]);
+  expect(a.ok() && b.ok()).toBeTruthy();
+  const original = (await a.json()).items[0].id;
+  expect.soft((await b.json()).items[0].id).toBe(original);
+  const latest = await patch(3, [first, second]);
+  expect(latest.ok()).toBeTruthy();
+  const { items } = await latest.json();
+  expect(items).toHaveLength(2);
+  expect.soft(items[0].id).toBe(original);
+  expect(items[1].id).not.toBe(items[0].id);
+  expect((await patch(2, [first])).ok()).toBeTruthy();
+  const stale = await request.patch(url, {
+    data: {
+      items: [],
+      roomSave: { editorId: crypto.randomUUID(), baseRevision: 0, revision: 4 },
+    },
+  });
+  expect(stale.status()).toBe(409);
+  const duplicate = await patch(4, [first, first]);
+  expect(duplicate.status()).toBe(400);
+  // A list containing both temporary and assigned ids for the same rooms
+  // must roll back as a whole, even though the raw numbers are distinct.
+  const doubled = await patch(4, [...items, first, second]);
+  expect(doubled.status()).toBe(409);
+  expect((await (await request.get(url)).json()).items).toEqual(items);
+});
+
+test("reload flushes the last focused dimension before the debounce expires", async ({
+  browser,
+  context,
+}) => {
+  const page = await loginAsWorkerOrg(browser, context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { siteMeasureId } = await createCustomerAndEstimate(context.request);
+  await page.goto(`/site-measures/${siteMeasureId}`);
+  await page.getByRole("button", { name: /add room/i }).click();
+  await page.getByPlaceholder("L", { exact: true }).fill("12");
+  await page.getByPlaceholder("W", { exact: true }).fill("10");
+  await page.reload();
+  await expect(page.getByText("Gross area").locator("..")).toContainText(
+    "120 sqft"
+  );
 });
