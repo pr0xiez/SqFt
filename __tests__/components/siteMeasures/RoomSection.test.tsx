@@ -121,8 +121,12 @@ describe("RoomSection", () => {
 
   it("reconciles a delayed reply by local key despite removal, addition and a reversed response", async () => {
     const { onSave } = renderSection();
-    const reply = Promise.withResolvers<RoomItem[]>();
-    onSave.mockReturnValueOnce(reply.promise);
+    let resolveSave!: (items: RoomItem[]) => void;
+    onSave.mockReturnValueOnce(
+      new Promise<RoomItem[]>((resolve) => {
+        resolveSave = resolve;
+      })
+    );
     fireEvent.click(screen.getByText("+ Add Room"));
     fireEvent.click(screen.getByText("+ Add Room"));
     fireEvent.blur(screen.getAllByPlaceholderText("Room name")[1]);
@@ -135,7 +139,7 @@ describe("RoomSection", () => {
     fireEvent.blur(input);
     expect(onSave).toHaveBeenCalledTimes(1);
     await act(async () =>
-      reply.resolve(
+      resolveSave(
         submitted
           .map(({ id }, i) => ({
             ...room({ id: 41 + i }),
