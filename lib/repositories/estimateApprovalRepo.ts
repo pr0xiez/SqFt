@@ -1,6 +1,7 @@
 import type { Prisma } from "@/app/generated/prisma/client";
 import { OPEN_ESTIMATE_STATUSES } from "@/lib/estimateStatus";
 import { prisma } from "@/lib/prisma";
+import { type Revision, revisionFamily } from "./estimateRevisions";
 
 /**
  * Stored in EstimateApproval.ip/userAgent (NOT NULL) when client metadata is
@@ -27,58 +28,39 @@ export type ApproveEstimateResult =
   | "declined"
   | "not_found";
 
-/**
- * Atomically record a one-click customer approval: write the EstimateApproval
- * row, flip Estimate.status to "approved", append an "approved" EstimateEvent,
- * and supersede (auto-decline) any open sibling estimates on the same site
- * measure. Concurrent calls for the same estimate fail at the
- * EstimateApproval.estimateId @unique constraint and return "already_approved".
- */
+/** Serialize approvals on a measure, also taking the row locks used by
+ * createInvoice. A racing bill either precedes replacement or sees it. */
 export async function approveEstimateByToken(
   input: ApproveEstimateInput
 ): Promise<ApproveEstimateResult> {
   return prisma.$transaction(async (tx) => {
-    const e = await tx.estimate.findFirst({
-      where: { id: input.estimateId },
-      select: {
-        id: true,
-        status: true,
-        siteMeasureId: true,
-        estimateNumber: true,
+    const rows = await tx.$queryRaw<
+      (Revision & { orgId: string; estimateNumber: number })[]
+    >`
+      SELECT e.id, e."orgId", e."siteMeasureId", e."estimateNumber", e."revisedFromId", e.status
+      FROM "Estimate" e JOIN "Estimate" target
+        ON e."orgId" = target."orgId" AND e."siteMeasureId" = target."siteMeasureId"
+      WHERE target.id = ${input.estimateId}
+      ORDER BY e.id FOR UPDATE OF e`;
+    const e = rows.find((row) => row.id === input.estimateId);
+    if (!e) return "not_found";
+    if (e.status === "approved" || e.status === "superseded")
+      return "already_approved";
+    if (e.status === "declined") return "declined";
+
+    await tx.estimateApproval.create({
+      data: {
+        estimateId: e.id,
+        ip: input.ip ?? APPROVAL_META_FALLBACK,
+        userAgent: input.userAgent ?? APPROVAL_META_FALLBACK,
+        snapshot: input.snapshot,
       },
     });
-    if (!e) return "not_found" as const;
-    if (e.status === "approved") return "already_approved" as const;
-    if (e.status === "declined") return "declined" as const;
-
-    try {
-      await tx.estimateApproval.create({
-        data: {
-          estimateId: input.estimateId,
-          // NOT NULL columns (changing them needs a migration): the one
-          // place a missing value becomes a sentinel; see the constant.
-          ip: input.ip ?? APPROVAL_META_FALLBACK,
-          userAgent: input.userAgent ?? APPROVAL_META_FALLBACK,
-          snapshot: input.snapshot,
-        },
-      });
-    } catch (err) {
-      // EstimateApproval.estimateId is @unique, so a concurrent double-approval
-      // races to insert and one loses with P2002. Match on the stable error
-      // code, not the human-readable message.
-      if (
-        typeof err === "object" &&
-        err !== null &&
-        (err as { code?: string }).code === "P2002"
-      ) {
-        return "already_approved" as const;
-      }
-      throw err;
-    }
 
     await tx.estimate.updateMany({
       where: {
-        id: input.estimateId,
+        id: e.id,
+        orgId: e.orgId,
         status: { in: [...OPEN_ESTIMATE_STATUSES] },
       },
       data: { status: "approved", approvedAt: new Date() },
@@ -94,12 +76,39 @@ export async function approveEstimateByToken(
       },
     });
 
+    const metadata = {
+      supersededByEstimateId: e.id,
+      supersededByEstimateNumber: e.estimateNumber,
+    };
+    const replaced = revisionFamily(e, rows)
+      .filter((row) => row.status === "approved")
+      .map((row) => row.id);
+    if (replaced.length) {
+      await tx.estimate.updateMany({
+        where: { orgId: e.orgId, id: { in: replaced }, status: "approved" },
+        data: { status: "superseded" },
+      });
+      await tx.event.updateMany({
+        where: { orgId: e.orgId, estimateId: { in: replaced }, type: "job" },
+        data: { estimateId: e.id },
+      });
+      await tx.estimateEvent.createMany({
+        data: replaced.map((estimateId) => ({
+          estimateId,
+          type: "superseded",
+          source: "system_supersede",
+          metadata,
+        })),
+      });
+    }
+
     const declineReason = `Superseded — customer approved Estimate #${e.estimateNumber}`;
     // PostgreSQL rechecks the status guard while updating each locked row.
     // RETURNING supplies only changed ids, so concurrent terminal transitions
     // cannot be overwritten or receive a false supersede event.
-    const superseded = await tx.estimate.updateManyAndReturn({
+    const closed = await tx.estimate.updateManyAndReturn({
       where: {
+        orgId: e.orgId,
         siteMeasureId: e.siteMeasureId,
         id: { not: e.id },
         status: { in: [...OPEN_ESTIMATE_STATUSES] },
@@ -107,16 +116,13 @@ export async function approveEstimateByToken(
       data: { status: "declined", declinedAt: new Date(), declineReason },
       select: { id: true },
     });
-    if (superseded.length > 0) {
+    if (closed.length > 0) {
       await tx.estimateEvent.createMany({
-        data: superseded.map(({ id }) => ({
+        data: closed.map(({ id }) => ({
           estimateId: id,
           type: "declined",
           source: "system_supersede",
-          metadata: {
-            supersededByEstimateId: e.id,
-            supersededByEstimateNumber: e.estimateNumber,
-          },
+          metadata,
         })),
       });
     }

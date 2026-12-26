@@ -209,6 +209,7 @@ export function EstimateListView() {
     viewed: facets.viewed ?? 0,
     approved: facets.approved ?? 0,
     declined: facets.declined ?? 0,
+    superseded: facets.superseded ?? 0,
   };
 
   const handleSort = (key: SortKey) => {

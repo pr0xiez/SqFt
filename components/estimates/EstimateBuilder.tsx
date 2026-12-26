@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/PageHeader";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useToast } from "@/components/ui/Toast";
-import { isEstimateLocked } from "@/lib/estimateStatus";
+import { canInvoiceEstimate, isEstimateLocked } from "@/lib/estimateStatus";
 import {
   computeJobProgress,
   type JobAction,
@@ -85,7 +85,8 @@ export function EstimateBuilderView({ estimateId }: Props) {
     return <ErrorState message="Estimate not found." className="px-0" />;
   }
 
-  const locked = isEstimateLocked(estimate.status);
+  const { status } = estimate;
+  const locked = isEstimateLocked(status);
   const approved = estimate.status === "approved";
 
   const rooms = (estimate.siteMeasure.items ?? []).filter(
@@ -196,12 +197,14 @@ export function EstimateBuilderView({ estimateId }: Props) {
 
   const operations = (
     <>
-      <InvoicesSection
-        estimateId={estimateId}
-        estimateTotal={estimateView.total}
-        defaultDepositPct={estimate.depositPct}
-        className={approved ? "mb-6" : "mt-8"}
-      />
+      {canInvoiceEstimate(estimate) && (
+        <InvoicesSection
+          estimateId={estimateId}
+          estimateTotal={estimateView.total}
+          defaultDepositPct={estimate.depositPct}
+          className={approved ? "mb-6" : "mt-8"}
+        />
+      )}
       {(approved || events.length > 0) && (
         <EstimateScheduleCard
           events={events}
@@ -301,10 +304,10 @@ export function EstimateBuilderView({ estimateId }: Props) {
         }
       />
 
-      {/* Lock banner: shown when the estimate is approved or declined */}
+      {/* Locked estimates retain their decision history */}
       {locked && (
         <EstimateLockBanner
-          status={estimate.status as "approved" | "declined"}
+          status={status}
           approvedAt={estimate.approvedAt ?? null}
           declinedAt={estimate.declinedAt ?? null}
           declineReason={estimate.declineReason ?? null}
@@ -348,7 +351,7 @@ export function EstimateBuilderView({ estimateId }: Props) {
         }}
       />
 
-      {!approved && operations}
+      {!approved && estimate.status !== "superseded" && operations}
 
       <SendEstimateDialog
         estimateId={estimate.id}

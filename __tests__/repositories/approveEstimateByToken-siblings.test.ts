@@ -3,8 +3,8 @@ import { approveEstimateByToken } from "@/lib/repositories/estimateApprovalRepo"
 
 vi.mock("@/lib/prisma", () => {
   const tx = {
+    $queryRaw: vi.fn(),
     estimate: {
-      findFirst: vi.fn(),
       updateManyAndReturn: vi.fn(),
       updateMany: vi.fn(),
     },
@@ -40,12 +40,16 @@ const baseInput = {
 
 describe("approveEstimateByToken — sibling auto-decline", () => {
   it("auto-declines open sibling estimates on the same siteMeasure", async () => {
-    tx.estimate.findFirst.mockResolvedValueOnce({
-      id: 7,
-      status: "sent",
-      siteMeasureId: 42,
-      estimateNumber: 5002,
-    });
+    tx.$queryRaw.mockResolvedValueOnce([
+      {
+        orgId: "org",
+        revisedFromId: null,
+        id: 7,
+        status: "sent",
+        siteMeasureId: 42,
+        estimateNumber: 5002,
+      },
+    ]);
     tx.estimate.updateManyAndReturn.mockResolvedValueOnce([
       { id: 8 },
       { id: 9 },
@@ -56,6 +60,7 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
     expect(result).toBe("ok");
     expect(tx.estimate.updateManyAndReturn).toHaveBeenCalledWith({
       where: {
+        orgId: "org",
         siteMeasureId: 42,
         id: { not: 7 },
         status: { in: ["draft", "sent", "viewed"] },
@@ -86,12 +91,16 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
   });
 
   it("does not touch already-terminal siblings", async () => {
-    tx.estimate.findFirst.mockResolvedValueOnce({
-      id: 7,
-      status: "sent",
-      siteMeasureId: 42,
-      estimateNumber: 5002,
-    });
+    tx.$queryRaw.mockResolvedValueOnce([
+      {
+        orgId: "org",
+        revisedFromId: null,
+        id: 7,
+        status: "sent",
+        siteMeasureId: 42,
+        estimateNumber: 5002,
+      },
+    ]);
     tx.estimate.updateManyAndReturn.mockResolvedValueOnce([]);
 
     await approveEstimateByToken(baseInput);

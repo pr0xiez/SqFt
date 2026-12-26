@@ -27,6 +27,7 @@ import {
 } from "@/lib/schedule/backlog";
 import type { SortDirection } from "@/lib/sort";
 import { generateToken } from "@/lib/tokens";
+import { includePriorInvoices } from "./estimateRevisions";
 
 /** Minimal hydrate shape `syncEstimateTotal` needs — matches the input of
  *  `fromPrismaEstimate` (markup/deposit rates + lineItems + siteMeasure
@@ -58,7 +59,7 @@ async function syncEstimateTotal(
 /**
  * After a site measure's rooms change: strip `removedRoomIds` from the
  * `linkedRoomIds` of every non-locked estimate's line items and recompute each
- * one's stored total. Locked (approved/declined) estimates are frozen and left
+ * one's stored total. Locked estimates are frozen and left
  * untouched. Runs inside the caller's transaction.
  */
 export async function reconcileEstimatesForRoomChange(
@@ -155,7 +156,7 @@ const ESTIMATE_DETAILS_SELECT = {
   lineItems: { orderBy: { sortOrder: "asc" } },
   org: { select: { name: true, defaultDepositPct: true } },
   estimateEvents: {
-    where: { type: "declined" },
+    where: { type: { in: ["declined", "superseded"] } },
     orderBy: { createdAt: "desc" },
     take: 1,
   },
@@ -181,7 +182,7 @@ const ESTIMATE_SEND_INCLUDE = {
   lineItems: { orderBy: { sortOrder: "asc" } },
   org: { select: { name: true, defaultDepositPct: true } },
   estimateEvents: {
-    where: { type: "declined" },
+    where: { type: { in: ["declined", "superseded"] } },
     orderBy: { createdAt: "desc" },
     take: 1,
   },
@@ -350,8 +351,8 @@ export async function listEstimates(
 
 /**
  * Quick-invoice search: estimates whose customer matches `q` that still have a
- * billable balance (`unbilled > 0`). Drafts are included — billability is the
- * remaining balance, not a status gate, mirroring InvoicesSection. Returns the
+ * billable balance (`unbilled > 0`). Include standalone drafts and only the
+ * current approval for revisions, mirroring canInvoiceEstimate. Returns the
  * org's default deposit pct alongside, so the invoice dialog can seed its %.
  */
 export async function listInvoiceableEstimates(
@@ -369,7 +370,18 @@ export async function listInvoiceableEstimates(
   if (!search) return { items: [], defaultDepositPct };
 
   const rows = await prisma.estimate.findMany({
-    where: { orgId, ...search },
+    where: {
+      orgId,
+      AND: [
+        search,
+        {
+          OR: [
+            { revisedFromId: null, status: { not: "superseded" } },
+            { status: "approved" },
+          ],
+        },
+      ],
+    },
     orderBy: { estimateNumber: "desc" },
     // Over-fetch then filter to unbilled>0 in pure code, so fully-billed
     // estimates don't crowd out billable ones within the result cap.
@@ -378,6 +390,8 @@ export async function listInvoiceableEstimates(
       id: true,
       estimateNumber: true,
       status: true,
+      revisedFromId: true,
+      siteMeasureId: true,
       total: true,
       siteMeasure: {
         select: {
@@ -386,12 +400,13 @@ export async function listInvoiceableEstimates(
           },
         },
       },
-      invoices: { select: { amount: true, status: true } },
+      invoices: { where: { orgId }, select: { amount: true, status: true } },
     },
   });
 
+  const jobs = await includePriorInvoices(prisma, orgId, rows);
   return {
-    items: toInvoiceableCandidates(rows).slice(0, limit),
+    items: toInvoiceableCandidates(jobs).slice(0, limit),
     defaultDepositPct,
   };
 }
@@ -594,7 +609,13 @@ export async function deleteEstimate(
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
     await assertDeletable(tx, orgId, { estimateId: id });
-    const result = await tx.estimate.deleteMany({ where: { id, orgId } });
+    // SetNull on revisedFromId would detach later versions from prior bills.
+    const result = await tx.estimate.deleteMany({
+      where: { id, orgId, revisedBy: { none: {} } },
+    });
+    if (!result.count && (await tx.estimate.count({ where: { id, orgId } }))) {
+      throw new ConflictError("Cannot delete an estimate with revisions.");
+    }
     return result.count > 0;
   });
 }
@@ -651,7 +672,7 @@ export async function reviseEstimate(
       include: { lineItems: true },
     });
     if (!original) return null;
-    if (!isEstimateLocked(original.status)) {
+    if (original.status !== "approved" && original.status !== "declined") {
       throw new ConflictError(
         "Only approved or declined estimates can be revised"
       );
@@ -841,7 +862,8 @@ export async function declineEstimateByToken(
       select: { status: true },
     });
     if (!q) return "not_found";
-    if (q.status === "approved") return "already_approved";
+    if (q.status === "approved" || q.status === "superseded")
+      return "already_approved";
     if (q.status === "declined") return "already_declined";
 
     await tx.estimate.updateMany({

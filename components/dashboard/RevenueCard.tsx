@@ -7,7 +7,7 @@ import type {
   DashboardRevenue,
   WeekSummary,
 } from "@/lib/hooks/useDashboardRevenue";
-import { fmtWholeDollar } from "@/lib/utils";
+import { fmtDollar, fmtWholeDollar } from "@/lib/utils";
 
 function WeekCell({
   week,
@@ -93,7 +93,7 @@ export function RevenueCard({ revenue }: Props) {
     >
       <div className="flex items-baseline gap-2 flex-wrap">
         <span className="type-stat text-[28px] leading-8 md:text-[32px] md:leading-9">
-          ${fmtWholeDollar(mtdTotal)}
+          {fmtDollar(mtdTotal)}
         </span>
         <span className="text-[14px] leading-5 text-[var(--muted)]">
           of <span className="type-figure">${fmtWholeDollar(monthGoal)}</span>{" "}

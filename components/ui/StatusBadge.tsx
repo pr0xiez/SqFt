@@ -46,6 +46,7 @@ const STATUS_META: Record<string, StatusMeta> = {
   sent: { tone: "info", label: "Sent", icon: PaperPlaneTiltIcon },
   viewed: { tone: "info", label: "Viewed", icon: EyeIcon },
   approved: { tone: "ok", label: "Approved", icon: CheckCircleIcon },
+  superseded: { tone: "neutral", label: "Superseded", icon: ProhibitIcon },
   declined: { tone: "bad", label: "Declined", icon: XCircleIcon },
   partial: { tone: "pending", label: "Partial", icon: CircleHalfIcon },
   paid: { tone: "ok", label: "Paid", icon: CheckCircleIcon },

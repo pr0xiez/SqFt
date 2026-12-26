@@ -46,11 +46,10 @@ export default async function PublicEstimatePage({ params }: Props) {
   // editable after approval, and the area/markup math can change between
   // releases). A snapshot that fails validation falls back to the live
   // render rather than crashing the customer-facing page.
-  const snap =
-    estimate.status === "approved" && estimate.approval
-      ? parseEstimateSnapshot(estimate.approval.snapshot)
-      : null;
-  if (estimate.status === "approved" && estimate.approval && snap === null) {
+  const snap = estimate.approval
+    ? parseEstimateSnapshot(estimate.approval.snapshot)
+    : null;
+  if (estimate.approval && snap === null) {
     logError({
       path: "/estimate-review",
       errorMessage: `approval snapshot for estimate ${estimate.id} failed validation; rendering live data`,

@@ -312,7 +312,7 @@ The approve transaction flips the estimate's status to `approved`, stamps
 `snapshot` (the Estimate View + identifying metadata such as `estimateNumber`,
 `date`, `customer`, and the location `address`). The snapshot is a plain JSON
 record of what the customer saw — there is **no** `snapshotHash` and no
-tamper-evidence hashing. **The public page renders an `approved` estimate from
+tamper-evidence hashing. **The public page renders approved and superseded estimates from
 this snapshot, never from the live rows**: `parseEstimateSnapshot` /
 `estimateViewFromSnapshot` (`lib/estimateView/parseSnapshot.ts`) validate the
 stored JSON and rebuild the frozen `EstimateView` (per-line qty/subtotal +
@@ -324,17 +324,17 @@ approves. Approving an estimate also supersedes any other open
 estimates under the same site measure (they're marked `declined` with a
 "Superseded" reason and a `system_supersede` event).
 
-**`approved`/`declined` are reachable only through the token routes.** The
+**Only the token routes can approve, decline or supersede an estimate.** The
 general-purpose builder PATCH (`app/api/estimates/[id]/route.ts` →
 `saveEstimate`, `lib/repositories/estimateRepo.ts`) cannot set an estimate to
-either terminal status: `estimateUpdateSchema` (`lib/estimates/schema.ts`)
+a terminal status. `estimateUpdateSchema` (`lib/estimates/schema.ts`)
 restricts the settable `status` enum to `draft | sent`, and `saveEstimate`
 itself re-checks this at the repo layer (the trust boundary) and throws
 `ValidationError` (`VALIDATION_FAILED`) if asked to set anything else — so a
 looser schema or a rewired caller still can't forge an approval/decline and
 skip the `EstimateApproval` consent row / supersede-siblings logic above.
 
-Estimate status values: `draft | sent | viewed | approved | declined`, owned
+Estimate status values: `draft | sent | viewed | approved | declined | superseded`, owned
 by `lib/estimateStatus.ts`; filters include every status. Operator PATCH uses
 the separate `draft | sent` subset, so it cannot forge customer audit events.
 Sibling superseding uses a guarded UPDATE RETURNING in
@@ -359,13 +359,24 @@ approved or declined estimates can be revised") rather than only in the route
 own edit-lock guard, so the invariant holds for any caller, not just the
 `POST /api/estimates/[id]/revise` handler, which is a thin caller.
 
+**One booked job per revision family.** Drafting, sending or declining a
+revision leaves the current approval in place. On approval,
+`approveEstimateByToken` in `lib/repositories/estimateApprovalRepo.ts` locks
+the org's estimates on the measure in ID order. It marks earlier approvals
+in the same `revisedFromId` family `superseded`, logs the replacement and
+relinks their existing job events in the approval transaction. Other approved
+jobs on that measure stay independent. Superseded estimates retain their
+approval snapshots and dates, cannot be revised or billed, and count as
+neither wins nor losses. Revenue follows the current approval's date.
+`deleteEstimate` protects revision links from being broken by deletion.
+
 ## Invoice
 
 A priced estimate can spawn **multiple** customer-facing invoices, each billing
 a free-form dollar `amount` or a percentage `pct` of the estimate total. The
 billing math is the single source of truth in `lib/invoices/` (mirroring
 `lib/estimateView`): `computeEstimateBilling` rolls up invoiced/unbilled/paid/
-outstanding across an estimate's non-void invoices, and `prorateInvoice` splits
+outstanding across the job's non-void invoices, and `prorateInvoice` splits
 each invoice's amount across the estimate's line items by the bill ratio.
 Markup is folded into the line prices (via `foldMarkupIntoLines` — see
 **Markup**), so neither a "Markup" row nor a fee row is emitted. Unresolved
@@ -381,6 +392,13 @@ client-side guard, the repo's create overbill check, the paid-in-full
 status transition (`nextInvoiceStatus`), and the Stripe overpayment flag
 (`classifyStripeCharge`), both in `lib/repositories/invoiceRepo.ts` — so no
 `0.005` literal is ever inlined a second time.
+
+Invoices, including deposits, stay on their original estimates so their
+pricing source, snapshots and payments are preserved. For an approved
+revision, `lib/repositories/estimateRevisions.ts` includes superseded versions
+in the invoice list, quick-create balance and locked create check. A price
+below prior billing leaves zero unbilled and requires manual reconciliation.
+No invoice is automatically voided and no payment is refunded.
 
 Invoices are emailed via a public token page (`/invoice-review/[token]`),
 reusing the React-Email + Resend flow. On send, the invoice freezes a
@@ -669,7 +687,7 @@ was frozen (the invoice snapshot) cannot diverge.
 
 Per-document variation lives in a **Sendable** adapter
 (`lib/send/sendEstimate.ts`, `lib/send/sendInvoice.ts`): the org-scoped load,
-the status guard (estimate: approved/declined → `ESTIMATE_LOCKED`; invoice:
+the status guard (estimate: approved/declined/superseded → `ESTIMATE_LOCKED`; invoice:
 void → `INVOICE_VOID`), the token column + rotation, the email payload,
 mark-sent, and the estimate-only opportunistic customer-email update.
 `onTokenRotated` is a **required** member — both documents log a
@@ -745,8 +763,9 @@ the hand-off):
   create the estimate and open its (blank) builder — the same
   create-and-open action `SiteMeasureBuilder` exposes.
 - **Quick invoice** — search **billable** estimates (those with a remaining
-  balance, `unbilled > 0` — drafts included, mirroring `InvoicesSection`; *not*
-  a status gate), pick one, then hand off to the existing `CreateInvoiceDialog`
+  balance, `unbilled > 0`). Standalone drafts are eligible. Revisions become
+  eligible on approval (`canInvoiceEstimate` in `lib/estimateStatus.ts`).
+  Pick one, then hand off to the existing `CreateInvoiceDialog`
   so the user chooses the amount before the draft is created and the ledger page
   opens.
 
@@ -783,7 +802,9 @@ Standard codes:
 Domain codes:
 
 - `ESTIMATE_LOCKED` (409) — caller tried to mutate an estimate whose status is
-  `approved` or `declined` (including re-sending it).
+  `approved`, `declined` or `superseded` (including re-sending it), or to
+  invoice a superseded estimate. An unapproved revision returns `CONFLICT`
+  on invoice creation.
 - `ESTIMATE_HAS_EVENTS` (409) — caller tried to delete an estimate (or a site
   measure / customer above it — the cascade reaches descendant estimates) that
   still has scheduled Events (jobs) referencing it.

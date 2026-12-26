@@ -1,10 +1,13 @@
 import type { Prisma } from "@/app/generated/prisma/client";
 import {
+  ConflictError,
+  EstimateLockedError,
   InvoiceHasPaymentsError,
   InvoiceLockedError,
   InvoiceOverbillError,
   InvoiceOverpayError,
 } from "@/lib/api/errors";
+import { canInvoiceEstimate } from "@/lib/estimateStatus";
 import { type fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
 import {
   computeEstimateBilling,
@@ -18,7 +21,7 @@ import {
   type InvoiceStatusFilter,
   OPEN_INVOICE_STATUSES,
 } from "@/lib/invoices/statusFilter";
-import type { InvoiceLike, ProrationSource } from "@/lib/invoices/types";
+import type { ProrationSource } from "@/lib/invoices/types";
 import { logError } from "@/lib/logger";
 import { round2 } from "@/lib/money";
 import type { Paginated } from "@/lib/pagination/types";
@@ -30,6 +33,7 @@ import {
 import { buildSearchWhere, computeFacets } from "@/lib/repositories/search";
 import type { SortDirection } from "@/lib/sort";
 import { generateToken } from "@/lib/tokens";
+import { includePriorInvoices, priorBilling } from "./estimateRevisions";
 
 /** Hydrated estimate shape the proration source needs (matches fromPrismaEstimate input). */
 type HydratedEstimate = Parameters<typeof fromPrismaEstimate>[0];
@@ -148,25 +152,24 @@ export type InvoiceDetailRecord = InvoiceWithDetails & {
   trail: InvoiceTrail;
 };
 
-/** Sum recorded payments → InvoiceLike for billing math. */
-function toInvoiceLike(inv: {
-  amount: number;
-  status: string;
-  payments: { amount: number }[];
-}): InvoiceLike {
-  return {
-    amount: inv.amount,
-    status: inv.status,
-    paidAmount: paymentsPaidTotal(inv.payments),
-  };
-}
-
 export async function listInvoicesForEstimate(
   estimateId: number,
   orgId: string
 ) {
+  const estimate = await prisma.estimate.findFirst({
+    where: { orgId, id: estimateId },
+    select: {
+      id: true,
+      siteMeasureId: true,
+      status: true,
+      revisedFromId: true,
+    },
+  });
+  if (!estimate) return [];
+  const prior = await priorBilling(prisma, orgId, [estimate]);
+  const ids = (prior.get(estimateId) ?? []).map((e) => e.id);
   return prisma.invoice.findMany({
-    where: { orgId, estimateId },
+    where: { orgId, estimateId: { in: [estimateId, ...ids] } },
     orderBy: { createdAt: "asc" },
     select: INVOICE_SELECT,
   });
@@ -225,16 +228,14 @@ export async function createInvoice(orgId: string, input: CreateInvoiceInput) {
       include: {
         lineItems: { orderBy: { sortOrder: "asc" } },
         siteMeasure: { select: { items: { orderBy: { sortOrder: "asc" } } } },
-        invoices: {
-          select: {
-            amount: true,
-            status: true,
-            payments: { select: { amount: true } },
-          },
-        },
+        invoices: { where: { orgId }, select: { amount: true, status: true } },
       },
     });
     if (!estimate) return null;
+    if (estimate.status === "superseded")
+      throw new EstimateLockedError(estimate.status);
+    if (!canInvoiceEstimate(estimate))
+      throw new ConflictError("Only an approved revision can be invoiced.");
 
     const view = viewFromPrisma(estimate);
     const estimateTotal = view.total;
@@ -245,9 +246,10 @@ export async function createInvoice(orgId: string, input: CreateInvoiceInput) {
       pct: input.pct,
     });
 
+    const [job] = await includePriorInvoices(tx, orgId, [estimate]);
     const billing = computeEstimateBilling(
       estimateTotal,
-      estimate.invoices.map(toInvoiceLike)
+      job.invoices.map((i) => ({ ...i, paidAmount: 0 }))
     );
     if (isOverbill(amount, billing.unbilled)) {
       throw new InvoiceOverbillError(billing.unbilled);

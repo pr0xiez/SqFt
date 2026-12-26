@@ -1,3 +1,4 @@
+import { canInvoiceEstimate } from "@/lib/estimateStatus";
 import { computeEstimateBilling } from "@/lib/invoices";
 
 /**
@@ -9,6 +10,7 @@ export interface InvoiceableEstimateRow {
   id: number;
   estimateNumber: number;
   status: string;
+  revisedFromId?: number | null;
   /** Denormalized estimate total (null until the estimate has priced lines). */
   total: number | null;
   siteMeasure: {
@@ -44,6 +46,7 @@ export function toInvoiceableCandidates(
 ): InvoiceableCandidate[] {
   const candidates: InvoiceableCandidate[] = [];
   for (const e of rows) {
+    if (!canInvoiceEstimate(e)) continue;
     const billing = computeEstimateBilling(
       e.total,
       e.invoices.map((i) => ({
