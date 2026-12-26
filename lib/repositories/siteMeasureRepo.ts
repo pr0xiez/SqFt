@@ -1,10 +1,12 @@
 import { isDeepStrictEqual } from "node:util";
 import { Prisma } from "@/app/generated/prisma/client";
+import { ConflictError } from "@/lib/api/errors";
 import type { Paginated } from "@/lib/pagination/types";
 import { prisma } from "@/lib/prisma";
 import { assertDeletable } from "@/lib/repositories/deleteGuards";
 import { reconcileEstimatesForRoomChange } from "@/lib/repositories/estimateRepo";
 import { buildSearchWhere } from "@/lib/repositories/search";
+import type { RoomSave } from "@/lib/siteMeasures/schema";
 import type { SortDirection } from "@/lib/sort";
 import type { RoomSegment } from "@/lib/utils";
 
@@ -39,12 +41,14 @@ export type SiteMeasureWithCustomerAndCount = Prisma.SiteMeasureGetPayload<{
   include: typeof SITE_MEASURE_LIST_INCLUDE;
 }>;
 
+const SITE_MEASURE_DETAILS = {
+  location: { include: { customer: true } },
+  items: { orderBy: { sortOrder: "asc" } },
+  estimates: ESTIMATE_SUMMARIES,
+} satisfies Prisma.SiteMeasureInclude;
+
 export type SiteMeasureWithDetails = Prisma.SiteMeasureGetPayload<{
-  include: {
-    location: { include: { customer: true } };
-    items: { orderBy: { sortOrder: "asc" } };
-    estimates: typeof ESTIMATE_SUMMARIES;
-  };
+  include: typeof SITE_MEASURE_DETAILS;
 }>;
 
 type SiteMeasureItemInput = Omit<
@@ -78,6 +82,7 @@ export function canonicalizeRoomDims(
 export type SiteMeasurePatch = {
   locationId?: number;
   items?: SiteMeasureItemInput[];
+  roomSave?: RoomSave;
 };
 
 export type SiteMeasureSortKey = "id" | "customer" | "date";
@@ -178,11 +183,7 @@ export async function getSiteMeasure(
 ): Promise<SiteMeasureWithDetails | null> {
   return prisma.siteMeasure.findFirst({
     where: { id, orgId },
-    include: {
-      location: { include: { customer: true } },
-      items: { orderBy: { sortOrder: "asc" } },
-      estimates: ESTIMATE_SUMMARIES,
-    },
+    include: SITE_MEASURE_DETAILS,
   });
 }
 
@@ -222,7 +223,7 @@ export async function saveSiteMeasure(
   orgId: string,
   patch: SiteMeasurePatch
 ): Promise<SiteMeasureWithDetails | null> {
-  const { items, ...topLevel } = patch;
+  const { items, roomSave, ...topLevel } = patch;
 
   return prisma.$transaction(async (tx) => {
     // Re-pointing to a location must stay within the caller's org.
@@ -234,28 +235,65 @@ export async function saveSiteMeasure(
       if (!location) return null;
     }
 
-    if (Object.keys(topLevel).length > 0) {
+    const read = () =>
+      tx.siteMeasure.findFirst({
+        where: { id, orgId },
+        include: SITE_MEASURE_DETAILS,
+      });
+    if (items === undefined && topLevel.locationId !== undefined) {
       const result = await tx.siteMeasure.updateMany({
         where: { id, orgId },
         data: topLevel,
       });
-      if (result.count === 0) return null;
-    } else {
-      // Like updateMany above, lock the parent before comparing full room lists.
-      const locked = await tx.$queryRaw<
-        { id: number }[]
-      >`SELECT id FROM "SiteMeasure" WHERE id = ${id} AND "orgId" = ${orgId} FOR UPDATE`;
-      if (!locked.length) return null;
+      if (!result.count) return null;
     }
 
     if (items !== undefined) {
+      // Compare only after taking the org-scoped parent lock. A page-exit
+      // flush may reach us before the autosave it supersedes.
+      const [current] = await tx.$queryRaw<
+        { roomEditor: string | null; roomRevision: number }[]
+      >`SELECT "roomEditor", "roomRevision" FROM "SiteMeasure"
+      WHERE id = ${id} AND "orgId" = ${orgId} FOR UPDATE`;
+      if (!current) return null;
+      if (roomSave) {
+        if (current.roomEditor === roomSave.editorId) {
+          if (roomSave.revision <= current.roomRevision) return read();
+        } else if (roomSave.baseRevision !== current.roomRevision) {
+          throw new ConflictError(
+            "Rooms changed in another editor. Reload before editing again."
+          );
+        }
+      }
+      await tx.siteMeasure.updateMany({
+        where: { id, orgId },
+        data: {
+          ...topLevel,
+          roomEditor: roomSave?.editorId ?? null,
+          roomRevision: roomSave?.revision ?? { increment: 1 },
+        },
+      });
+
       // Upsert by id so surviving rooms keep their ids (LineItem.linkedRoomIds
       // references them with no FK); only genuinely removed rooms are deleted.
       const existing = await tx.siteMeasureItem.findMany({
         where: { siteMeasureId: id },
-        select: { id: true, type: true, w: true, l: true, segments: true },
+        select: {
+          id: true,
+          clientKey: true,
+          type: true,
+          w: true,
+          l: true,
+          segments: true,
+        },
       });
-      const remaining = new Map(existing.map((row) => [row.id, row]));
+      const byId = new Map(existing.map((row) => [row.id, row]));
+      const remaining = new Set(byId.keys());
+      const byKey = new Map(
+        existing
+          .filter((row) => row.clientKey)
+          .map((row) => [row.clientKey, row])
+      );
       const resizedIds: number[] = [];
       const toCreate: Prisma.SiteMeasureItemCreateManyInput[] = [];
       for (const { id: itemId, ...item } of items) {
@@ -264,10 +302,21 @@ export async function saveSiteMeasure(
           segments == null
             ? undefined
             : (segments as unknown as Prisma.InputJsonValue);
-        const previous =
-          itemId === undefined ? undefined : remaining.get(itemId);
+        // Editor ids are outside the Postgres serial range. A retry can
+        // still carry one after the first request committed and lost its reply.
+        const clientKey =
+          itemId !== undefined && (itemId > 2147483647 || itemId < 0)
+            ? `${roomSave?.editorId ?? "legacy"}/${itemId}`
+            : undefined;
+        const previous = clientKey
+          ? byKey.get(clientKey)
+          : itemId === undefined
+            ? undefined
+            : byId.get(itemId);
         if (previous) {
-          remaining.delete(previous.id);
+          if (!remaining.delete(previous.id)) {
+            throw new ConflictError("A room was submitted twice.");
+          }
           if (
             previous.type !== rest.type ||
             previous.w !== (rest.w ?? null) ||
@@ -286,10 +335,15 @@ export async function saveSiteMeasure(
             },
           });
         } else {
-          toCreate.push({ ...rest, siteMeasureId: id, segments: segJson });
+          toCreate.push({
+            ...rest,
+            clientKey,
+            siteMeasureId: id,
+            segments: segJson,
+          });
         }
       }
-      const removedIds = [...remaining.keys()];
+      const removedIds = [...remaining];
       if (removedIds.length > 0) {
         await tx.siteMeasureItem.deleteMany({
           where: { siteMeasureId: id, id: { in: removedIds } },
@@ -308,15 +362,7 @@ export async function saveSiteMeasure(
         );
       }
     }
-
-    return tx.siteMeasure.findFirst({
-      where: { id, orgId },
-      include: {
-        location: { include: { customer: true } },
-        items: { orderBy: { sortOrder: "asc" } },
-        estimates: ESTIMATE_SUMMARIES,
-      },
-    });
+    return read();
   });
 }
 

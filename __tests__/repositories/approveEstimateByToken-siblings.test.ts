@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { approveEstimateByToken } from "@/lib/repositories/estimateApprovalRepo";
 
 vi.mock("@/lib/prisma", () => {
   const tx = {
+    $queryRaw: vi.fn().mockResolvedValue([{ id: 7 }]),
     estimate: {
-      findFirst: vi.fn(),
+      findUnique: vi.fn(),
       updateManyAndReturn: vi.fn(),
-      updateMany: vi.fn(),
+      update: vi.fn(),
     },
     estimateApproval: {
       create: vi.fn(),
@@ -32,15 +34,26 @@ const tx = (prisma as any).__tx;
 beforeEach(() => vi.clearAllMocks());
 
 const baseInput = {
-  estimateId: 7,
+  token: "review",
+  priceVersion: estimatePriceVersion("review", {
+    markupPct: 0,
+    depositPct: 0,
+    lineItems: [],
+    items: [],
+  }),
   ip: "127.0.0.1",
   userAgent: "vitest",
-  snapshot: { totals: {} },
 };
 
 describe("approveEstimateByToken — sibling auto-decline", () => {
   it("auto-declines open sibling estimates on the same siteMeasure", async () => {
-    tx.estimate.findFirst.mockResolvedValueOnce({
+    tx.estimate.findUnique.mockResolvedValueOnce({
+      orgId: "org",
+      lineItems: [],
+      siteMeasure: { items: [], location: { customer: null } },
+      date: new Date(),
+      markupPct: 0,
+      depositPct: 0,
       id: 7,
       status: "sent",
       siteMeasureId: 42,
@@ -56,6 +69,7 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
     expect(result).toBe("ok");
     expect(tx.estimate.updateManyAndReturn).toHaveBeenCalledWith({
       where: {
+        orgId: "org",
         siteMeasureId: 42,
         id: { not: 7 },
         status: { in: ["draft", "sent", "viewed"] },
@@ -86,7 +100,13 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
   });
 
   it("does not touch already-terminal siblings", async () => {
-    tx.estimate.findFirst.mockResolvedValueOnce({
+    tx.estimate.findUnique.mockResolvedValueOnce({
+      orgId: "org",
+      lineItems: [],
+      siteMeasure: { items: [], location: { customer: null } },
+      date: new Date(),
+      markupPct: 0,
+      depositPct: 0,
       id: 7,
       status: "sent",
       siteMeasureId: 42,
@@ -97,7 +117,7 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
     await approveEstimateByToken(baseInput);
 
     expect(tx.estimate.updateManyAndReturn).toHaveBeenCalledOnce();
-    expect(tx.estimate.updateMany).toHaveBeenCalledOnce(); // only the approved estimate
+    expect(tx.estimate.update).toHaveBeenCalledOnce(); // only the approved estimate
     expect(tx.estimateEvent.createMany).not.toHaveBeenCalled();
   });
 });

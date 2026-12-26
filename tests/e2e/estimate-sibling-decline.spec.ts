@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { loginAsWorkerOrg } from "./fixtures/org";
 import {
+  approveAsCustomer,
   createCustomerAndEstimate,
   getApprovalToken,
   seedEstimateWithLineItem,
@@ -23,14 +24,7 @@ test.describe("8.1 Approve cascades to siblings", () => {
 
     const token1 = await getApprovalToken(ctx.request, a.estimateId);
 
-    // The approve endpoint is public (token-authorized), so an anonymous
-    // request context is sufficient here.
-    const anon = await browser.newContext();
-    const approveRes = await anon.request.post(
-      `/api/estimate-review/${token1}/approve`
-    );
-    expect(approveRes.status()).toBe(200);
-    await anon.close();
+    await approveAsCustomer(browser, token1);
 
     // Approved estimate a is approved; sibling b is auto-declined.
     const aRes = await ctx.request.get(`/api/estimates/${a.estimateId}`);

@@ -11,6 +11,8 @@ type BaseProps = Omit<
 interface Props extends BaseProps {
   value: number | null | undefined;
   onCommit: (next: number | null) => void;
+  /** Keep an autosaved model current even if the page closes before blur. */
+  commitOnChange?: boolean;
   /** Maximum decimal places allowed during input (default 2). */
   maxDecimals?: number;
   /** If true, an empty field commits as null. If false, empty becomes 0. */
@@ -22,6 +24,7 @@ interface Props extends BaseProps {
 export function DecimalInput({
   value,
   onCommit,
+  commitOnChange = false,
   maxDecimals = 2,
   allowEmpty = false,
   formatOnBlur = false,
@@ -42,6 +45,15 @@ export function DecimalInput({
 
   const allowedPattern = new RegExp(`^\\d*(?:\\.\\d{0,${maxDecimals}})?$`);
 
+  function parseDraft(text: string) {
+    const n = Number(text);
+    return text === "" || Number.isNaN(n)
+      ? allowEmpty
+        ? null
+        : 0
+      : roundToDecimals(n, maxDecimals);
+  }
+
   return (
     <input
       {...rest}
@@ -52,6 +64,7 @@ export function DecimalInput({
         const v = e.target.value;
         if (v === "" || allowedPattern.test(v)) {
           setDraft(v);
+          if (commitOnChange) onCommit(parseDraft(v));
         }
       }}
       onFocus={(e) => {
@@ -68,22 +81,7 @@ export function DecimalInput({
       onBlur={(e) => {
         const d = draft;
         setDraft(null);
-        if (d !== null) {
-          if (d === "" || d === ".") {
-            onCommit(allowEmpty ? null : 0);
-          } else {
-            const n = Number(d);
-            if (Number.isNaN(n)) {
-              onCommit(allowEmpty ? null : 0);
-            } else {
-              // Reuse the SSOT rounding (lib/money.ts) so the value committed
-              // here can never diverge from what computeEstimateView derives
-              // from it later — including the half-up nudge past binary-float
-              // error at the .005 boundary (e.g. 1.005 → 1.01).
-              onCommit(roundToDecimals(n, maxDecimals));
-            }
-          }
-        }
+        if (d !== null && !commitOnChange) onCommit(parseDraft(d));
         onBlur?.(e);
       }}
     />

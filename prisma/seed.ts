@@ -129,6 +129,7 @@ async function seedOrgUsers(org: SeedOrg): Promise<{
         orgId,
         name: "Mike",
         email: "mike@sqft.dev",
+        loginEmail: "mike@sqft.dev",
         password: crewPwd,
         role: "crew",
         title: "Owner / Sales",
@@ -140,6 +141,7 @@ async function seedOrgUsers(org: SeedOrg): Promise<{
         orgId,
         name: "Carlos",
         email: "carlos@sqft.dev",
+        loginEmail: "carlos@sqft.dev",
         password: crewPwd,
         role: "crew",
         title: "Lead Installer",
@@ -151,6 +153,7 @@ async function seedOrgUsers(org: SeedOrg): Promise<{
         orgId,
         name: "Dave",
         email: "dave@sqft.dev",
+        loginEmail: "dave@sqft.dev",
         password: crewPwd,
         role: "crew",
         title: "Installer",
@@ -162,6 +165,7 @@ async function seedOrgUsers(org: SeedOrg): Promise<{
         orgId,
         name: "Sarah",
         email: "sarah@sqft.dev",
+        loginEmail: "sarah@sqft.dev",
         password: crewPwd,
         role: "crew",
         title: "Showroom",
@@ -173,12 +177,13 @@ async function seedOrgUsers(org: SeedOrg): Promise<{
 
   const leadHash = await bcrypt.hash("demo1234", 10);
   await prisma.user.upsert({
-    where: { email: "lead@sqft.dev" },
+    where: { loginEmail: "lead@sqft.dev" },
     update: {},
     create: {
       name: "Marcus Chen",
       ...unlockedLogin,
       email: "lead@sqft.dev",
+      loginEmail: "lead@sqft.dev",
       password: leadHash,
       role: "lead",
       orgId,
@@ -188,12 +193,13 @@ async function seedOrgUsers(org: SeedOrg): Promise<{
 
   const crewHash = await bcrypt.hash("demo1234", 10);
   await prisma.user.upsert({
-    where: { email: "crew@sqft.dev" },
+    where: { loginEmail: "crew@sqft.dev" },
     update: {},
     create: {
       name: "Diego Marín",
       ...unlockedLogin,
       email: "crew@sqft.dev",
+      loginEmail: "crew@sqft.dev",
       password: crewHash,
       role: "crew",
       orgId,
@@ -206,12 +212,13 @@ async function seedOrgUsers(org: SeedOrg): Promise<{
   // (see lib/auth/superAdmin.ts). Required to reach /admin/orgs.
   const superAdminHash = await bcrypt.hash("demo1234", 10);
   await prisma.user.upsert({
-    where: { email: "admin@sqft.dev" },
+    where: { loginEmail: "admin@sqft.dev" },
     update: {},
     create: {
       name: "Sam Operator",
       ...unlockedLogin,
       email: "admin@sqft.dev",
+      loginEmail: "admin@sqft.dev",
       password: superAdminHash,
       role: "admin",
       orgId,
@@ -371,11 +378,14 @@ async function seedBaseSiteMeasures(
       orgId,
       locationId: locations[0].id,
       siteMeasureNumber: 1042,
+      roomRevision: 1,
+      roomEditor: "00000000-0000-4000-8000-000000000001",
       items: {
         create: [
           {
             type: "room",
             name: "Living Room",
+            clientKey: "00000000-0000-4000-8000-000000000001/3000000000",
             shape: "rect",
             w: 18,
             l: 14,
