@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // When BASE_URL is set, point tests at that deployment and skip the local
 // dev server. Otherwise default to http://localhost:3000 with a local server.
-const baseURL = process.env.BASE_URL ?? "http://localhost:3000";
+const localPort = process.env.E2E_LOCAL_PORT;
+const baseURL = process.env.BASE_URL ?? `http://localhost:${localPort ?? 3000}`;
 const useExternalServer = !!process.env.BASE_URL;
 
 export default defineConfig({
@@ -15,18 +16,24 @@ export default defineConfig({
   use: {
     baseURL,
     trace: "on-first-retry",
+    launchOptions: { args: ["--mute-audio"] },
     actionTimeout: 10_000,
-    extraHTTPHeaders: {
-      "x-vercel-protection-bypass":
-        process.env.VERCEL_AUTOMATION_BYPASS_SECRET!,
-      "x-vercel-set-bypass-cookie": "samesitenone",
-    },
+    extraHTTPHeaders:
+      useExternalServer && process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+        ? {
+            "x-vercel-protection-bypass":
+              process.env.VERCEL_AUTOMATION_BYPASS_SECRET,
+            "x-vercel-set-bypass-cookie": "samesitenone",
+          }
+        : undefined,
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: useExternalServer
     ? undefined
     : {
-        command: "npm run dev",
+        command: localPort
+          ? "npm run start -- --hostname 127.0.0.1"
+          : "npm run dev",
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
@@ -37,6 +44,7 @@ export default defineConfig({
         // that buffer, but tests assert on sentAt / status, not email body.
         env: {
           ...(process.env as Record<string, string>),
+          ...(localPort ? { PORT: localPort } : {}),
           RESEND_API_KEY: "",
         },
       },
