@@ -1,5 +1,9 @@
 import bcrypt from "bcryptjs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  authenticateCredentials,
+  MAX_FAILED_LOGIN_ATTEMPTS,
+} from "@/lib/auth/login";
 import { prisma } from "@/lib/prisma";
 import {
   createUser,
@@ -13,6 +17,9 @@ import {
 
 // Integration test against the real DB. Skipped in CI's DB-less unit job.
 describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("userRepo", () => {
+  const email = `shared-${crypto.randomUUID()}@x.dev`;
+  let slug: string;
+  let otherSlug: string;
   let orgId: string;
   let otherOrgId: string;
   let adminId: string;
@@ -24,10 +31,12 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("userRepo", () => {
       data: { name: "U Co", slug: `u-${Date.now()}` },
     });
     orgId = org.id;
+    slug = org.slug;
     const other = await prisma.organization.create({
       data: { name: "U2 Co", slug: `u2-${Date.now()}` },
     });
     otherOrgId = other.id;
+    otherSlug = other.slug;
     const hash = await bcrypt.hash("password123", 10);
     const admin = await createUser(orgId, {
       name: "Ada",
@@ -38,14 +47,14 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("userRepo", () => {
     adminId = admin.id;
     const crew = await createUser(orgId, {
       name: "Cody",
-      email: `cody-${Date.now()}@x.dev`,
+      email,
       role: "crew",
       password: hash,
     });
     crewId = crew.id;
     const otherCrew = await createUser(otherOrgId, {
       name: "Otto",
-      email: `otto-${Date.now()}@x.dev`,
+      email,
       role: "crew",
       password: hash,
     });
@@ -54,6 +63,24 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("userRepo", () => {
   afterAll(async () => {
     await prisma.organization.delete({ where: { id: orgId } });
     await prisma.organization.delete({ where: { id: otherOrgId } });
+  });
+
+  it("isolates identical credentials, archive state and lockouts by organization code", async () => {
+    const login = (code?: string) =>
+      authenticateCredentials(email, "password123", code);
+    expect(await login()).toBeNull();
+    expect(await login(slug)).toMatchObject({ id: crewId });
+    await setArchived(crewId, orgId, true);
+    expect(await login(slug)).toBeNull();
+    expect(await login(otherSlug)).toMatchObject({ id: otherOrgCrewId });
+    await setArchived(crewId, orgId, false);
+    for (let i = 0; i < MAX_FAILED_LOGIN_ATTEMPTS; i++) {
+      expect(
+        await authenticateCredentials(email, "incorrect", slug)
+      ).toBeNull();
+    }
+    expect(await login(slug)).toBeNull();
+    expect(await login(otherSlug)).toMatchObject({ id: otherOrgCrewId });
   });
 
   it("listAssignableUsers returns active users and excludes archived", async () => {

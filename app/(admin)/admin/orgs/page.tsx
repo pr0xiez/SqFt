@@ -3,7 +3,6 @@ import type {
   AdminOrgRow,
   SubscriptionStatus,
 } from "@/components/admin/orgs/types";
-import { isSuperAdmin } from "@/lib/auth/superAdmin";
 import { listAllOrgsForAdmin } from "@/lib/repositories/organizationRepo";
 import { requireSession } from "@/lib/tenant";
 
@@ -14,7 +13,7 @@ export default async function AdminOrgsPage() {
   // non-super-admins, but Next runs the page's async body in parallel with
   // the layout. Skip the DB query when the caller isn't allowed.
   const session = await requireSession();
-  if (!isSuperAdmin(session.user.email)) {
+  if (!session.user.isSuperAdmin) {
     return <AdminOrgsView initial={[]} />;
   }
 

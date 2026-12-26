@@ -155,7 +155,9 @@ with the file that owns it.
   `x-vercel-forwarded-for`/`x-real-ip` over the spoofable client-supplied
   `X-Forwarded-For` for audit/view-tracking IPs).
 - `lib/money.ts` — shared cents rounding (`round2`, `residualTargetIndex`).
-- `lib/repositories/loginRepo.ts` — credentials lookup and atomic failed-login
+- `lib/repositories/loginRepo.ts` — credentials lookup by organization slug and email, or unique
+  `loginEmail` when no code is given. Only `loginEmail` can grant super-admin
+  access. The repo also owns atomic failed-login
   counters; `lib/auth/login.ts` owns lockout policy, called by `authorizeCredentials`.
 - `lib/queryCache.ts` — persisted react-query cache policy (localStorage key,
   buster, the persistence allowlist, and the sign-out clear). Consumed by
