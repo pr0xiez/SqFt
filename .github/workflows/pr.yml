@@ -176,6 +176,9 @@ jobs:
       - name: Run Playwright with disposable PostgreSQL
         if: steps.vercel.outputs.local == 'true'
         run: bash scripts/test-e2e-local.sh
+      - name: Prove deposit checkout with isolated Stripe and PostgreSQL
+        if: steps.changes.outputs.app == 'true' && steps.vercel.outputs.local != 'true'
+        run: bash scripts/test-e2e-local.sh invoice-deposit.spec.ts
       - name: Run Playwright against the preview
         if: steps.changes.outputs.app == 'true' && steps.vercel.outputs.local != 'true'
         run: npx playwright test

@@ -736,43 +736,52 @@ async function backfillStripeFees(
   });
 }
 
-/**
- * Idempotent Stripe payment recorder. Returns `{ recorded: true }` on the
- * first successful write, `{ recorded: false }` if the chargeId is already
- * present (soft idempotency check) or if the invoice is missing. A racing
- * double-insert that slips past the soft check is caught via the `@unique`
- * constraint on `Payment.stripeChargeId` (P2002 → `recorded: false`). Either
- * duplicate path backfills fee/net the existing row lacks
- * (`backfillStripeFees`), so they end up captured whichever delivery wins.
- *
- * A charge on a voided or already-covered invoice is still recorded (the money
- * is real) but flagged via `classifyStripeCharge` — an `InvoiceEvent` with
- * `refundNeeded` and a `logError` — rather than silently dropped. A charge
- * never resurrects a voided invoice.
- */
+/** A retry must confirm the same invoice and preserve any refund warning. */
+async function replayStripeCharge(
+  input: RecordStripePaymentInput,
+  db: Prisma.TransactionClient
+) {
+  const payment = await db.payment.findUnique({
+    where: { stripeChargeId: input.chargeId },
+    select: { id: true, invoiceId: true },
+  });
+  if (!payment) return null;
+  // Include only payments recorded through this charge. A later overpayment
+  // should not turn the first charge's confirmation into a refund notice.
+  const invoice =
+    payment.invoiceId === input.invoiceId &&
+    (await db.invoice.findFirst({
+      where: { id: input.invoiceId, orgId: input.orgId },
+      select: {
+        amount: true,
+        payments: {
+          where: { id: { lte: payment.id } },
+          select: { amount: true },
+        },
+      },
+    }));
+  if (!invoice) return { recorded: false, overpaid: false, unmatched: true };
+  await backfillStripeFees(input, db);
+  return {
+    recorded: false,
+    overpaid: isOverbill(paymentsPaidTotal(invoice.payments), invoice.amount),
+  };
+}
+
+/** Serialize ledger updates on the invoice and deduplicate by charge id. */
 export async function recordStripePayment(
   input: RecordStripePaymentInput
-): Promise<{ recorded: boolean; overpaid: boolean }> {
+): Promise<{ recorded: boolean; overpaid: boolean; unmatched?: boolean }> {
   try {
     return await prisma.$transaction(async (tx) => {
-      // Soft idempotency check: a payment with this chargeId already exists.
-      const existing = await tx.payment.findUnique({
-        where: { stripeChargeId: input.chargeId },
-        select: { id: true },
-      });
-      if (existing) {
-        await backfillStripeFees(input, tx);
-        return { recorded: false, overpaid: false };
-      }
-
-      // Same row lock as recordPayment, so a webhook racing a manual payment
-      // (or a second charge) serializes instead of reading a stale paid total.
+      const replay = await replayStripeCharge(input, tx);
+      if (replay) return replay;
       const inv = await lockInvoiceWithPayments(
         tx,
         input.invoiceId,
         input.orgId
       );
-      if (!inv) return { recorded: false, overpaid: false };
+      if (!inv) return { recorded: false, overpaid: false, unmatched: true };
 
       // A captured charge is real money. Record it even when the invoice was
       // voided or already covered — dropping it would leave an untracked charge
@@ -847,8 +856,8 @@ export async function recordStripePayment(
       err !== null &&
       (err as { code?: string }).code === "P2002"
     ) {
-      await backfillStripeFees(input);
-      return { recorded: false, overpaid: false };
+      const replay = await replayStripeCharge(input, prisma);
+      if (replay) return replay; // Other unique violations must still fail.
     }
     throw err;
   }
@@ -856,7 +865,9 @@ export async function recordStripePayment(
 
 export type StripeAnomalyReason =
   | "unknown_account"
-  | "missing_invoice_metadata";
+  | "missing_invoice_metadata"
+  | "unmatched_invoice"
+  | "invalid_settlement";
 
 /**
  * Record captured-but-unattributable Stripe money so a human can reconcile it.

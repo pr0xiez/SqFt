@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   CheckCircleIcon,
@@ -15,6 +16,7 @@ interface Props {
 }
 
 type ConfirmState =
+  | "invalid"
   | "checking"
   | "paid"
   | "overpaid"
@@ -30,11 +32,11 @@ type ConfirmState =
  * The confirmed banner renders ONLY after the server verifies the session is
  * paid ({ status: "paid" }). `?pay=success` and the session id are both
  * attacker-controllable on this unauthenticated page, so an unverified success
- * state must never show a "Payment received" confirmation. A failed or pending
- * verification shows a neutral finalizing message instead; the webhook remains
- * the source of truth.
+ * state must never show a "Payment received" confirmation. Invalid session IDs
+ * show the invoice without a banner. Pending verification stays neutral.
  */
 export function PaymentConfirm({ token, sessionId }: Props) {
+  const router = useRouter();
   const didRun = useRef(false);
   const [state, setState] = useState<ConfirmState>("checking");
 
@@ -46,9 +48,16 @@ export function PaymentConfirm({ token, sessionId }: Props) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ sessionId }),
     })
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (r.status === 400 || r.status === 404) return { status: "invalid" };
+        return r.ok ? r.json() : null;
+      })
       .then((data: { status?: string } | null) => {
         const s = data?.status;
+        if (s === "invalid") return setState("invalid");
+        // The server rendered the invoice before this request reconciled the
+        // charge. Refresh the ledger, status badge and Pay button together.
+        if (s === "paid" || s === "overpaid") router.refresh();
         setState(
           s === "paid"
             ? "paid"
@@ -62,7 +71,9 @@ export function PaymentConfirm({ token, sessionId }: Props) {
         );
       })
       .catch(() => setState("pending"));
-  }, [token, sessionId]);
+  }, [token, sessionId, router]);
+
+  if (state === "invalid") return null;
 
   if (state === "paid") {
     return (

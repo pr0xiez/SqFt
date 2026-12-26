@@ -11,8 +11,13 @@ import {
 } from "@/lib/repositories/invoiceRepo";
 import { getOrgIdByConnectAccount } from "@/lib/repositories/organizationRepo";
 import { retrieveChargeFees, retryForBalance } from "@/lib/stripe/chargeFees";
+import { checkoutForPayment } from "@/lib/stripe/checkout";
 import { getStripe } from "@/lib/stripe/client";
-import { constructStripeEvent, handleStripeEvent } from "@/lib/stripe/webhook";
+import {
+  CheckoutMismatchError,
+  constructStripeEvent,
+  handleStripeEvent,
+} from "@/lib/stripe/webhook";
 
 export async function POST(req: Request) {
   const secret = getEnv().STRIPE_WEBHOOK_SECRET;
@@ -40,7 +45,11 @@ export async function POST(req: Request) {
           await prisma.processedStripeEvent.findUnique({ where: { id } })
         ),
       markProcessed: async (id, type) => {
-        await prisma.processedStripeEvent.create({ data: { id, type } });
+        // Two deliveries can finish before either has marked the event.
+        await prisma.processedStripeEvent.createMany({
+          data: { id, type },
+          skipDuplicates: true,
+        });
       },
       orgIdForAccount: async (accountId) => {
         const orgId = await getOrgIdByConnectAccount(accountId);
@@ -52,6 +61,7 @@ export async function POST(req: Request) {
         }
         return orgId;
       },
+      checkoutForPayment,
       record: async (input) => {
         const result = await recordStripePayment(input);
         // A card payment is the "did it sync?" moment for the contractor —
@@ -73,6 +83,8 @@ export async function POST(req: Request) {
       },
     });
   } catch (err) {
+    if (err instanceof CheckoutMismatchError)
+      return new NextResponse("invalid checkout", { status: 400 });
     // Returning 500 makes Stripe retry — acceptable since handling is idempotent.
     // Still log here: this route isn't wrapped in apiRoute, so none of the
     // usual wrapHandler/instrumentation logging sees this error otherwise.

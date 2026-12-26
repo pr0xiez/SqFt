@@ -1,8 +1,8 @@
 import { after } from "next/server";
+import Stripe from "stripe";
 import { z } from "zod";
 import { NotFoundError } from "@/lib/api/errors";
 import { publicRoute } from "@/lib/api/route";
-import { round2 } from "@/lib/money";
 import { runQboSyncForOrg } from "@/lib/qbo/runner";
 import {
   getInvoiceByToken,
@@ -14,7 +14,9 @@ import {
   retrieveChargeFees,
   retryForBalance,
 } from "@/lib/stripe/chargeFees";
+import { checkoutMatchesInvoice } from "@/lib/stripe/checkout";
 import { getStripe } from "@/lib/stripe/client";
+import { usdSettlement } from "@/lib/stripe/settlement";
 
 const Body = z.object({ sessionId: z.string().min(1).max(200) });
 
@@ -22,24 +24,33 @@ export const POST = publicRoute<{ sessionId: string }, { token: string }>(
   { input: Body },
   async ({ input, params }) => {
     const invoice = await getInvoiceByToken(params.token);
-    if (!invoice || invoice.status === "void") throw new NotFoundError();
+    if (!invoice?.snapshot || invoice.status === "void")
+      throw new NotFoundError();
     const org = await getOrgStripe(invoice.orgId);
     const accountId = org.stripeConnectAccountId;
     if (!accountId) throw new NotFoundError();
 
+    if (!/^cs_[a-zA-Z0-9_-]+$/.test(input.sessionId)) throw new NotFoundError();
     const stripe = getStripe();
-    const session = await stripe.checkout.sessions.retrieve(
-      input.sessionId,
-      { expand: ["payment_intent.latest_charge.balance_transaction"] },
-      { stripeAccount: accountId }
-    );
-    // Bind the session to THIS invoice. The session's metadata.invoiceId is set
-    // by us at checkout creation; requiring it to match the token's invoice stops
-    // a caller from applying a different invoice's session to this one (the unique
-    // chargeId blocks a second write, but this rejects the mismatch up front).
-    if (session.metadata?.invoiceId !== String(invoice.id)) {
-      throw new NotFoundError();
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.retrieve(
+        input.sessionId,
+        { expand: ["payment_intent.latest_charge.balance_transaction"] },
+        { stripeAccount: accountId }
+      );
+    } catch (err) {
+      if (
+        err instanceof Stripe.errors.StripeInvalidRequestError &&
+        (err.code === "resource_missing" ||
+          err.statusCode === 404 ||
+          err.param === "session")
+      ) {
+        throw new NotFoundError();
+      }
+      throw err;
     }
+    if (!checkoutMatchesInvoice(session, invoice.id)) throw new NotFoundError();
     const pi = session.payment_intent as {
       id: string;
       status?: string;
@@ -69,6 +80,9 @@ export const POST = publicRoute<{ sessionId: string }, { token: string }>(
       };
     }
 
+    const amount = usdSettlement(session.currency, session.amount_total);
+    if (amount === null) throw new NotFoundError();
+
     const charge = pi?.latest_charge ?? null;
     // Require a real charge id (and its parent PI). Without it, this reconcile
     // path and the webhook would key idempotency on different strings (a synthetic
@@ -82,15 +96,16 @@ export const POST = publicRoute<{ sessionId: string }, { token: string }>(
     const fees = await retryForBalance(chargeFees(charge), () =>
       retrieveChargeFees(stripe, accountId, paymentIntentId)
     );
-    const { overpaid } = await recordStripePayment({
+    const { overpaid, unmatched } = await recordStripePayment({
       paymentIntentId,
       chargeId: charge.id,
       orgId: invoice.orgId,
       invoiceId: invoice.id,
-      amount: round2((session.amount_total ?? 0) / 100),
+      amount,
       feeAmount: fees.balanceFee,
       netAmount: fees.balanceNet,
     });
+    if (unmatched) throw new NotFoundError();
     // Mirror the payment into QBO now rather than at the next sweep — this is
     // the moment the contractor checks whether the card payment synced.
     after(() => runQboSyncForOrg(invoice.orgId));

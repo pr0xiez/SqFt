@@ -4,6 +4,7 @@
  * mock each dependency module directly, import the handler after mocks, assert
  * guard semantics and the correct recordStripePayment args.
  */
+import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeRequest, params } from "./_helpers";
 
@@ -80,6 +81,7 @@ function makeInvoice(overrides: { status?: string } = {}) {
     orgId: ORG_ID,
     invoiceNumber: 1001,
     status: overrides.status ?? "sent",
+    snapshot: overrides.status === "draft" ? null : {},
     amount: 500,
     payments: [],
     // biome-ignore lint/suspicious/noExplicitAny: partial fixture
@@ -103,16 +105,20 @@ const activeOrg = {
 /** Build a mock Stripe client with a controllable checkout session retrieve. */
 function makeStripeMock(
   sessionOverrides: Partial<{
+    client_reference_id: string;
     status: string;
     payment_status: string;
     amount_total: number;
+    currency: string;
     payment_intent: unknown;
     metadata: { invoiceId: string };
   }> = {}
 ) {
   const session = {
+    client_reference_id: String(INVOICE_ID),
     payment_status: "paid",
     amount_total: 50000,
+    currency: "usd",
     metadata: { invoiceId: String(INVOICE_ID) },
     payment_intent: {
       id: PI_ID,
@@ -145,6 +151,15 @@ beforeEach(() => {
 });
 
 describe("POST /api/invoice-review/[token]/confirm", () => {
+  it("rejects an unsent invoice even when it has a public token", async () => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(
+      makeInvoice({ status: "draft" })
+    );
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
+    expect(mockGetOrgStripe).not.toHaveBeenCalled();
+  });
+
   // ── Guard: unknown token ────────────────────────────────────────────────────
 
   it("returns NOT_FOUND for an unknown token", async () => {
@@ -207,6 +222,33 @@ describe("POST /api/invoice-review/[token]/confirm", () => {
     expect(res.status).toBe(404);
     const body = (await res.json()) as { error: { code: string } };
     expect(body.error.code).toBe("NOT_FOUND");
+    expect(mockRecordStripePayment).not.toHaveBeenCalled();
+  });
+
+  it("ignores a forged session that Stripe cannot find", async () => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(makeInvoice());
+    mockGetOrgStripe.mockResolvedValueOnce(activeOrg);
+    const stripe = makeStripeMock();
+    stripe.checkout.sessions.retrieve.mockRejectedValueOnce(
+      new Stripe.errors.StripeInvalidRequestError({
+        code: "resource_missing",
+        statusCode: 404,
+      })
+    );
+    mockGetStripe.mockReturnValueOnce(stripe as never);
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
+    expect(mockRecordStripePayment).not.toHaveBeenCalled();
+  });
+
+  it("rejects a different checkout reference even when metadata matches the token", async () => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(makeInvoice());
+    mockGetOrgStripe.mockResolvedValueOnce(activeOrg);
+    mockGetStripe.mockReturnValueOnce(
+      makeStripeMock({ client_reference_id: "99" }) as never
+    );
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
     expect(mockRecordStripePayment).not.toHaveBeenCalled();
   });
 
@@ -307,6 +349,32 @@ describe("POST /api/invoice-review/[token]/confirm", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as { status: string };
     expect(body.status).toBe("overpaid");
+  });
+
+  it.each([
+    { currency: "eur" },
+    { amount_total: 0 },
+    { amount_total: 1.5 },
+  ])("never credits invalid USD settlement %o", async (override) => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(makeInvoice());
+    mockGetOrgStripe.mockResolvedValueOnce(activeOrg);
+    mockGetStripe.mockReturnValueOnce(makeStripeMock(override) as never);
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
+    expect(mockRecordStripePayment).not.toHaveBeenCalled();
+  });
+
+  it("does not show a receipt when a charge belongs to a different invoice", async () => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(makeInvoice());
+    mockGetOrgStripe.mockResolvedValueOnce(activeOrg);
+    mockGetStripe.mockReturnValueOnce(makeStripeMock() as never);
+    mockRecordStripePayment.mockResolvedValueOnce({
+      recorded: false,
+      overpaid: false,
+      unmatched: true,
+    });
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
   });
 
   // ── Happy path ──────────────────────────────────────────────────────────────

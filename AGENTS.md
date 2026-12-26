@@ -248,6 +248,10 @@ with the file that owns it.
   instead of a preview URL. The fallback builds the PR with disposable
   PostgreSQL, seeds test data and runs muted Chromium with the QBO mock.
   Timeouts and Playwright failures still fail CI.
+- `bash scripts/test-e2e-local.sh invoice-deposit.spec.ts` — signed-out
+  deposit with disposable PostgreSQL, a loopback Stripe fixture and signed
+  webhooks. The full disposable run includes it. CI also runs it locally
+  when the other specs target a preview. No Stripe credentials are needed.
 
 ## Gotchas
 

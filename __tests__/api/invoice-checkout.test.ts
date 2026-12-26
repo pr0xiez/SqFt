@@ -98,6 +98,7 @@ function makeInvoice(
     orgId: ORG_ID,
     invoiceNumber: INVOICE_NUMBER,
     status: overrides.status ?? "sent",
+    snapshot: overrides.status === "draft" ? null : {},
     amount: overrides.amount ?? 500,
     payments: overrides.payments ?? [],
     // biome-ignore lint/suspicious/noExplicitAny: partial fixture
@@ -123,7 +124,16 @@ beforeEach(() => {
 });
 
 describe("POST /api/invoice-review/[token]/checkout", () => {
-  // ── Guard 1: unknown token ──────────────────────────────────────────────────
+  it("rejects an unsent invoice even when it has a public token", async () => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(
+      makeInvoice({ status: "draft" })
+    );
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
+    expect(mockGetOrgStripe).not.toHaveBeenCalled();
+  });
+
+  // ── Guard: unknown token ──────────────────────────────────────────────────
 
   it("returns NOT_FOUND for an unknown token", async () => {
     mockGetInvoiceByToken.mockResolvedValueOnce(null);
@@ -328,7 +338,7 @@ describe("POST /api/invoice-review/[token]/checkout", () => {
       expect.anything(),
       expect.stringMatching(
         new RegExp(
-          `^inv-${INVOICE_ID}-bal-${expectedCents}-\\d+-${CHECKOUT_PARAMS_VERSION}$`
+          `^inv-${INVOICE_ID}-bal-${expectedCents}-\\d+-${CHECKOUT_PARAMS_VERSION}-[a-f0-9]{64}$`
         )
       )
     );
@@ -355,6 +365,17 @@ describe("POST /api/invoice-review/[token]/checkout", () => {
     expect(mockCreateInvoiceCheckoutSession).toHaveBeenCalled();
   });
 
+  it("uses a fresh idempotency key after the invoice link rotates", async () => {
+    for (const token of [TEST_TOKEN, "replacement-link"]) {
+      mockGetInvoiceByToken.mockResolvedValueOnce(makeInvoice());
+      mockGetOrgStripe.mockResolvedValueOnce(activeOrg);
+      await POST(makePostRequest(), params({ token }));
+    }
+    const [first, second] = mockCreateInvoiceCheckoutSession.mock.calls;
+    expect(first[2]).not.toEqual(second[2]);
+    expect(second[2]).not.toContain("replacement-link");
+  });
+
   it("replays one versioned key per bucket + balance, and mints a new one when either changes", async () => {
     const BUCKET_MS = 30 * 60 * 1000;
     const bucketStart = 1_800_000_000_000; // a bucket boundary (bucket 1_000_000)
@@ -373,7 +394,7 @@ describe("POST /api/invoice-review/[token]/checkout", () => {
     }
     try {
       const [key, expiresAt] = await checkoutAt(bucketStart + 1_000);
-      expect(key).toBe(
+      expect(key).toContain(
         `inv-${INVOICE_ID}-bal-20000-${bucket}-${CHECKOUT_PARAMS_VERSION}`
       );
       // Never the unversioned key the pre-version code minted for this bucket.
@@ -388,11 +409,11 @@ describe("POST /api/invoice-review/[token]/checkout", () => {
 
       // Next bucket, or a changed balance: a fresh key.
       const [nextBucketKey] = await checkoutAt(bucketStart + BUCKET_MS + 1_000);
-      expect(nextBucketKey).toBe(
+      expect(nextBucketKey).toContain(
         `inv-${INVOICE_ID}-bal-20000-${bucket + 1}-${CHECKOUT_PARAMS_VERSION}`
       );
       const [newBalanceKey] = await checkoutAt(bucketStart + 1_000, 150);
-      expect(newBalanceKey).toBe(
+      expect(newBalanceKey).toContain(
         `inv-${INVOICE_ID}-bal-15000-${bucket}-${CHECKOUT_PARAMS_VERSION}`
       );
     } finally {

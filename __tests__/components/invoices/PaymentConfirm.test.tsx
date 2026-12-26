@@ -4,6 +4,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PaymentConfirm } from "@/components/invoices/PaymentConfirm";
 
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 const CONFIRMED = "Payment received. Thank you!";
 
 function stubFetch(
@@ -26,6 +29,7 @@ describe("PaymentConfirm", () => {
     render(<PaymentConfirm token="tok123" sessionId="cs_1" />);
 
     expect(await screen.findByText(CONFIRMED)).toBeDefined();
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(global.fetch).toHaveBeenCalledWith(
       "/api/invoice-review/tok123/confirm",
       expect.objectContaining({ method: "POST" })
@@ -90,9 +94,10 @@ describe("PaymentConfirm", () => {
   it("does not confirm when the session can't be verified (spoofed session id)", async () => {
     // The confirm endpoint returns 404 for a bogus/mismatched session. A failed
     // verification must never render the confirmed banner.
-    stubFetch(async () => ({ ok: false, json: async () => ({}) }));
+    stubFetch(async () => ({ ok: false, status: 404, json: async () => ({}) }));
 
     render(<PaymentConfirm token="tok123" sessionId="bogus" />);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     expect(screen.queryByText(CONFIRMED)).toBeNull();

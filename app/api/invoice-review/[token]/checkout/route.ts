@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import {
   InvoiceAlreadyPaidError,
   NotFoundError,
@@ -26,7 +27,8 @@ import { type ConnectStatus, readAccountStatus } from "@/lib/stripe/connect";
 export const POST = publicRoute<undefined, { token: string }>(
   async ({ req, params }) => {
     const invoice = await getInvoiceByToken(params.token);
-    if (!invoice || invoice.status === "void") throw new NotFoundError();
+    if (!invoice?.snapshot || invoice.status === "void")
+      throw new NotFoundError();
     if (invoice.status === "paid") throw new InvoiceAlreadyPaidError();
 
     const org = await getOrgStripe(invoice.orgId);
@@ -70,7 +72,7 @@ export const POST = publicRoute<undefined, { token: string }>(
     // together. Within a bucket, re-clicks produce byte-identical create params
     // so Stripe replays the same session (no idempotency_error, no stale null-url
     // replay); a new bucket — or a changed balance — mints a fresh session and
-    // lets any token-rotation param conflict age out. expires_at sits 3 buckets
+    // a rotated link needs its own key as well. expires_at sits 3 buckets
     // ahead: constant per bucket, always 60–90 min out (above Stripe's 30-min
     // minimum, well under the 24h max) even after request latency. The key's
     // CHECKOUT_PARAMS_VERSION suffix keeps a deploy that changes the create
@@ -80,6 +82,9 @@ export const POST = publicRoute<undefined, { token: string }>(
     const expiresAt = (bucket + 3) * BUCKET_SEC;
 
     const ret = `${getPublicBaseUrl()}/invoice-review/${params.token}`;
+    // A rotated link changes both redirect URLs. Hash it to keep the public
+    // token out of Stripe's idempotency key.
+    const link = createHash("sha256").update(ret).digest("hex");
     const checkoutParams = buildCheckoutParams({
       invoiceNumber: invoice.invoiceNumber,
       balanceDueCents,
@@ -94,7 +99,7 @@ export const POST = publicRoute<undefined, { token: string }>(
       const { url } = await createInvoiceCheckoutSession(
         org.stripeConnectAccountId,
         checkoutParams,
-        `inv-${invoice.id}-bal-${balanceDueCents}-${bucket}-${CHECKOUT_PARAMS_VERSION}`
+        `inv-${invoice.id}-bal-${balanceDueCents}-${bucket}-${CHECKOUT_PARAMS_VERSION}-${link}`
       );
       return { url };
     } catch (err) {

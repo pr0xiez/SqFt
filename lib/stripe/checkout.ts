@@ -64,7 +64,7 @@ export const EXCLUDED_PAYMENT_METHOD_TYPES: readonly Stripe.Checkout.SessionCrea
 
 /**
  * Version of the Checkout Session create params, appended to the idempotency
- * key the checkout route sends (`inv-{id}-bal-{cents}-{bucket}-{version}`).
+ * key the checkout route sends (`inv-{id}-bal-{cents}-{bucket}-{version}-{linkHash}`).
  * Stripe answers a reused key whose params differ with an idempotency_error,
  * so without it a deploy that changes what Checkout is asked for would
  * collide, for the rest of the current 30-minute bucket, with keys the
@@ -73,7 +73,7 @@ export const EXCLUDED_PAYMENT_METHOD_TYPES: readonly Stripe.Checkout.SessionCrea
  *
  * Bump when the session create params change.
  */
-export const CHECKOUT_PARAMS_VERSION = "pm1";
+export const CHECKOUT_PARAMS_VERSION = "pm2";
 
 export function buildCheckoutParams(input: {
   invoiceNumber: number;
@@ -91,6 +91,7 @@ export function buildCheckoutParams(input: {
   };
   return {
     mode: "payment",
+    client_reference_id: metadata.invoiceId,
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     line_items: [
@@ -118,6 +119,48 @@ export function buildCheckoutParams(input: {
     payment_intent_data: { metadata },
     metadata,
   };
+}
+
+/** The checkout reference is set at creation, separately from editable
+ * metadata. Sessions opened before pm2 must agree with their expanded intent. */
+export function checkoutMatchesInvoice(
+  session: Stripe.Checkout.Session,
+  invoiceId: number
+): boolean {
+  const id = String(invoiceId);
+  if (session.metadata?.invoiceId !== id) return false;
+  const intent = session.payment_intent;
+  const intentInvoice =
+    typeof intent === "object" ? intent?.metadata?.invoiceId : undefined;
+  if (intentInvoice != null && intentInvoice !== id) return false;
+  return (session.client_reference_id ?? intentInvoice) === id;
+}
+
+/** Read the original Checkout on the connected account, independently of
+ * webhook metadata. Intent events only supply the reverse lookup. */
+export async function checkoutForPayment(
+  accountId: string,
+  paymentIntentId: string,
+  sessionId: string | null
+) {
+  const sessions = getStripe().checkout.sessions;
+  const options = { stripeAccount: accountId };
+  if (sessionId) {
+    return sessions.retrieve(
+      sessionId,
+      { expand: ["payment_intent"] },
+      options
+    );
+  }
+  const result = await sessions.list(
+    {
+      payment_intent: paymentIntentId,
+      expand: ["data.payment_intent"],
+      limit: 1,
+    },
+    options
+  );
+  return result.data[0] ?? null;
 }
 
 /** Create the session ON the connected account (direct charge). */

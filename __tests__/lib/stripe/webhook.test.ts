@@ -23,6 +23,12 @@ function deps() {
     isProcessed: async (id: string) => seen.has(id),
     // Authoritative org resolved from the signed event.account.
     orgIdForAccount: vi.fn().mockResolvedValue("org_1"),
+    checkoutForPayment: vi.fn().mockResolvedValue({
+      id: "cs_1",
+      client_reference_id: "77",
+      metadata: { invoiceId: "77" },
+      payment_intent: "pi_1",
+    }),
     retrieveCharge: vi
       .fn()
       .mockResolvedValue({ id: "ch_1", balanceFee: 1.43, balanceNet: 448.57 }),
@@ -36,9 +42,11 @@ function recordableEvent(overrides: Record<string, unknown> = {}) {
     account: "acct_1",
     data: {
       object: {
+        id: "cs_1",
         payment_intent: "pi_1",
         payment_status: "paid",
         metadata: { invoiceId: "77", orgId: "org_1" },
+        currency: "usd",
         amount_total: 45000,
       },
     },
@@ -58,6 +66,142 @@ describe("handleStripeEvent", () => {
         amount: 450,
       })
     );
+  });
+
+  it.each([
+    "checkout.session.completed",
+    "payment_intent.succeeded",
+  ])("parks non-USD %s without crediting dollars", async (type) => {
+    const d = deps();
+    await handleStripeEvent(
+      recordableEvent({
+        type,
+        data: {
+          object: {
+            id: "pi_1",
+            payment_intent: "pi_1",
+            payment_status: "paid",
+            currency: "eur",
+            amount_total: 178577,
+            amount_received: 178577,
+            metadata: { invoiceId: "77" },
+          },
+        },
+      }),
+      d
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.recordAnomaly).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "invalid_settlement" })
+    );
+    expect(d.markProcessed).toHaveBeenCalled();
+  });
+
+  it.each([
+    "77.5",
+    "1e2",
+    "2147483648",
+  ])("parks invalid invoice id %s", async (invoiceId) => {
+    const d = deps();
+    await handleStripeEvent(
+      recordableEvent({
+        data: {
+          object: {
+            payment_intent: "pi_1",
+            payment_status: "paid",
+            currency: "usd",
+            amount_total: 178577,
+            metadata: { invoiceId },
+          },
+        },
+      }),
+      d
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.recordAnomaly).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "missing_invoice_metadata" })
+    );
+  });
+
+  it("parks money when the signed account does not own the invoice", async () => {
+    const d = deps();
+    d.record.mockResolvedValueOnce({ recorded: false, unmatched: true });
+    await handleStripeEvent(recordableEvent(), d);
+    expect(d.recordAnomaly).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "unmatched_invoice" })
+    );
+  });
+
+  it.each([
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+    "payment_intent.succeeded",
+  ])("rejects a wrong invoice on %s without consuming the event", async (type) => {
+    const d = deps();
+    const delivery = (invoiceId: string) =>
+      recordableEvent({
+        type,
+        data: {
+          object: {
+            ...(type === "payment_intent.succeeded"
+              ? { id: "pi_1", amount_received: 178577 }
+              : {
+                  id: "cs_1",
+                  payment_intent: "pi_1",
+                  payment_status: "paid",
+                  amount_total: 178577,
+                }),
+            currency: "usd",
+            metadata: { orgId: "org_1", invoiceId },
+          },
+        },
+      });
+    await expect(handleStripeEvent(delivery("78"), d)).rejects.toThrow(
+      /invoice/i
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.markProcessed).not.toHaveBeenCalled();
+    await handleStripeEvent(delivery("77"), d);
+    expect(d.record).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ invoiceId: 77, amount: 1785.77 })
+    );
+    expect(d.markProcessed).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { id: "cs_other" },
+    { payment_intent: "pi_other" },
+    { client_reference_id: "78" },
+    {
+      client_reference_id: null,
+      payment_intent: { id: "pi_1", metadata: { invoiceId: "78" } },
+    },
+  ])("rejects conflicting checkout data %o", async (overrides) => {
+    const d = deps();
+    d.checkoutForPayment.mockResolvedValueOnce({
+      id: "cs_1",
+      payment_intent: "pi_1",
+      metadata: { invoiceId: "77" },
+      client_reference_id: "77",
+      ...overrides,
+    });
+    await expect(handleStripeEvent(recordableEvent(), d)).rejects.toThrow(
+      /invoice/i
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.markProcessed).not.toHaveBeenCalled();
+  });
+
+  it("accepts older sessions only with an independently matching intent", async () => {
+    const d = deps();
+    d.checkoutForPayment.mockResolvedValueOnce({
+      id: "cs_1",
+      payment_intent: { id: "pi_1", metadata: { invoiceId: "77" } },
+      metadata: { invoiceId: "77" },
+      client_reference_id: null,
+    });
+    await handleStripeEvent(recordableEvent(), d);
+    expect(d.record).toHaveBeenCalledOnce();
   });
 
   it("is idempotent on event id — a duplicate delivery records nothing", async () => {
@@ -91,9 +235,11 @@ describe("handleStripeEvent", () => {
         account: "acct_attacker",
         data: {
           object: {
-            payment_intent: "pi_x",
+            id: "cs_1",
+            payment_intent: "pi_1",
             payment_status: "paid",
             metadata: { invoiceId: "77", orgId: "victim_org" },
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -137,6 +283,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_9",
             payment_status: "paid",
             metadata: { orgId: "org_1" }, // no invoiceId → Number(undefined) = NaN
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -163,6 +310,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_10",
             payment_status: "unpaid",
             metadata: {},
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -188,6 +336,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_1",
             payment_status: "unpaid",
             metadata: { invoiceId: "77", orgId: "org_1" },
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -219,7 +368,9 @@ describe("handleStripeEvent", () => {
           object: {
             id: "pi_1",
             metadata: { invoiceId: "77" },
-            amount: 45000,
+            amount: 50000,
+            amount_received: 45000,
+            currency: "usd",
           },
         },
       }),
@@ -240,6 +391,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_1",
             payment_status: "unpaid",
             metadata: { invoiceId: "77", orgId: "org_1" },
+            currency: "usd",
             amount_total: 45000,
           },
         },

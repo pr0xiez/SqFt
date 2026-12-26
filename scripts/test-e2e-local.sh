@@ -44,4 +44,5 @@ run() {
 run prisma db push
 run tsx prisma/seed.ts >/dev/null
 run npm run build
-run playwright test --workers=1 --reporter=line "$@"
+run env E2E_STRIPE_PORT="$(free_port)" E2E_SIGNING_FIXTURE="$(openssl rand -hex 32)" \
+  playwright test --workers=1 --reporter=line "$@"

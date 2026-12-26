@@ -24,7 +24,15 @@ export function getStripe(): Stripe {
     throw new Error("STRIPE_SECRET_KEY is not set");
   }
   if (!_client) {
+    // Only the disposable Playwright server uses this literal placeholder.
+    // Never forward a Stripe credential or accept a configurable hostname.
+    const local = key === "sqft-local-fixture" && !getEnv().VERCEL_ENV;
     _client = new Stripe(key, {
+      ...(local && {
+        host: "127.0.0.1",
+        protocol: "http" as const,
+        port: Number(process.env.E2E_STRIPE_PORT),
+      }),
       // biome-ignore lint/suspicious/noExplicitAny: Stripe SDK types don't include all supported versions
       apiVersion: API_VERSION as any,
     });
