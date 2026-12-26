@@ -1,9 +1,9 @@
 import { expect, it } from "vitest";
 import { getApprovedEstimateRevenueRows } from "@/lib/dashboard/approvedRevenue";
-import { fromPrismaEstimate } from "@/lib/estimateView";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { prisma } from "@/lib/prisma";
 import { approveEstimateByToken } from "@/lib/repositories/estimateApprovalRepo";
+import { reviewFromPrisma } from "@/lib/repositories/estimatePricing";
 import {
   declineEstimateByToken,
   getEstimate,
@@ -87,10 +87,7 @@ it.skipIf(!process.env.VITEST_DB_AVAILABLE)(
         await approveEstimateByToken({
           ...meta,
           token,
-          priceVersion: estimatePriceVersion(
-            token,
-            fromPrismaEstimate(approved)
-          ),
+          priceVersion: estimatePriceVersion(token, reviewFromPrisma(approved)),
         })
       ).toBe("ok");
       const resized = { ...living, l: 21 };
@@ -140,7 +137,7 @@ it.skipIf(!process.env.VITEST_DB_AVAILABLE)(
       const link = await rotateApprovalToken(revision.id, orgId);
       const draft = await getEstimate(revision.id, orgId);
       if (!link || !draft) throw Error("Missing review");
-      const stale = estimatePriceVersion(link, fromPrismaEstimate(draft));
+      const stale = estimatePriceVersion(link, reviewFromPrisma(draft));
       const updated = await saveEstimate(revision.id, orgId, {
         lineItems: [{ name: "Revised install", qty: 1, rate: 2322.47 }],
       });
@@ -152,7 +149,7 @@ it.skipIf(!process.env.VITEST_DB_AVAILABLE)(
         await getApprovedEstimateRevenueRows(orgId, { gte: new Date(0) })
       ).toMatchObject([{ total: 2122.47 }]);
       expect(
-        await approve(estimatePriceVersion(link, fromPrismaEstimate(updated)))
+        await approve(estimatePriceVersion(link, reviewFromPrisma(updated)))
       ).toBe("ok");
       expect(
         await getApprovedEstimateRevenueRows(orgId, { gte: new Date(0) })

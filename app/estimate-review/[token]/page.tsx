@@ -57,29 +57,57 @@ export default async function PublicEstimatePage({ params }: Props) {
   }
 
   const frozen = snap ? null : lockedPricing(estimate);
-  const live: PublicEstimate = {
+  // Historical approvals must not acquire conditions from live rows.
+  const conditions = signed ? snap : estimate;
+  const source = snap ?? estimate;
+  const customer = snap
+    ? snap.customer
+    : estimate.siteMeasure.location.customer;
+  const input = snap
+    ? { items: snapshotRoomItems(snap), lineItems: snapshotLineItemCalcs(snap) }
+    : (frozen ?? fromPrismaEstimate(estimate));
+
+  const view: PublicEstimate = {
     id: estimate.id,
-    estimateNumber: estimate.estimateNumber,
+    estimateNumber: source.estimateNumber,
     status: estimate.status as PublicEstimate["status"],
-    date: estimate.date,
-    ...fromPrismaEstimate(estimate),
+    date: source.date,
+    terms: conditions?.terms,
+    validityDays: conditions?.validityDays,
+    markupPct: frozen?.markupPct ?? source.markupPct,
+    depositPct: frozen?.depositPct ?? source.depositPct,
     siteMeasure: {
       id: estimate.siteMeasure.id,
       siteMeasureNumber: estimate.siteMeasure.siteMeasureNumber,
     },
-    customer: estimate.siteMeasure.location.customer
+    customer: customer
       ? {
-          name: estimate.siteMeasure.location.customer.name,
-          address: estimate.siteMeasure.location.address,
-          email: estimate.siteMeasure.location.customer.email,
+          name: customer.name ?? "",
+          address: snap
+            ? (snap.customer?.address ?? null)
+            : estimate.siteMeasure.location.address,
+          email: customer.email ?? null,
         }
       : null,
+    // Only room geometry and names belong on the customer document.
+    items: input.items
+      .filter((item) => item.type === "room")
+      .map(({ id, type, name, shape, w, l, segments }) => ({
+        id,
+        type,
+        name,
+        shape,
+        w,
+        l,
+        segments,
+      })),
+    lineItems: input.lineItems,
     org: {
-      name: estimate.org.name,
-      phone: estimate.org.phone,
-      address: estimate.org.address,
-      licenseNumber: estimate.org.licenseNumber,
-      logo: estimate.org.logo,
+      name: source.org.name,
+      phone: source.org.phone ?? null,
+      address: source.org.address ?? null,
+      licenseNumber: source.org.licenseNumber ?? null,
+      logo: source.org.logo ?? null,
       ownerEmail: estimate.org.users[0]?.email ?? null,
       // Live, not from the approval snapshot: it's presentation, not terms.
       brandColor: estimate.org.brandColor,
@@ -90,44 +118,6 @@ export default async function PublicEstimatePage({ params }: Props) {
     declinedAt: estimate.declinedAt,
     declineReason: estimate.declineReason,
   };
-
-  // The snapshot overrides everything the customer signed; lifecycle
-  // timestamps and the org contact email (shown for follow-up questions)
-  // stay live.
-  const view: PublicEstimate = snap
-    ? {
-        ...live,
-        estimateNumber: snap.estimateNumber,
-        date: snap.date,
-        markupPct: snap.markupPct,
-        depositPct: snap.depositPct,
-        customer: snap.customer
-          ? {
-              name: snap.customer.name ?? "",
-              address: snap.customer.address ?? null,
-              email: snap.customer.email ?? null,
-            }
-          : null,
-        items: snapshotRoomItems(snap),
-        lineItems: snapshotLineItemCalcs(snap),
-        org: {
-          ...live.org,
-          name: snap.org.name,
-          phone: snap.org.phone ?? null,
-          address: snap.org.address ?? null,
-          licenseNumber: snap.org.licenseNumber ?? null,
-          logo: snap.org.logo ?? null,
-        },
-      }
-    : frozen
-      ? {
-          ...live,
-          items: frozen.items,
-          lineItems: frozen.lineItems,
-          markupPct: frozen.markupPct,
-          depositPct: frozen.depositPct,
-        }
-      : live;
 
   return (
     <PublicEstimateView

@@ -90,6 +90,24 @@ beforeEach(() => {
   vi.restoreAllMocks();
 });
 
+describe("PublicEstimateView conditions", () => {
+  it("renders multiline terms literally and handles one day", () => {
+    const terms = "First line\n<b>Second line</b>";
+    renderView({ terms, validityDays: 1 });
+    expect(screen.getByText(/First line/).textContent).toBe(terms);
+    expect(screen.getByText("Valid 1 day")).toBeTruthy();
+  });
+
+  it("omits whitespace-only terms and descriptions", () => {
+    renderView({
+      terms: "  \n ",
+      lineItems: [{ ...base.lineItems[0], description: "  " }],
+    });
+    expect(screen.queryByRole("heading", { name: "Terms" })).toBeNull();
+    expect(screen.getByText("Install A").nextElementSibling).toBeNull();
+  });
+});
+
 describe("PublicEstimateView money reconciliation", () => {
   it("never shows a markup / margin line", () => {
     const { container } = renderView();

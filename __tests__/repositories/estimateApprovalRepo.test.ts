@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { summarizeCustomerActivity } from "@/lib/customers/activity";
 import { getDashboardRevenue } from "@/lib/dashboard/revenue";
-import { fromPrismaEstimate } from "@/lib/estimateView";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { prisma } from "@/lib/prisma";
 import { getCustomerActivity } from "@/lib/repositories/customerActivityRepo";
@@ -10,6 +9,7 @@ import {
   approveEstimateByToken,
   getEstimateApproval,
 } from "@/lib/repositories/estimateApprovalRepo";
+import { reviewFromPrisma } from "@/lib/repositories/estimatePricing";
 import {
   declineEstimateByToken,
   deleteEstimate,
@@ -33,7 +33,7 @@ async function reviewInput(token: string) {
   if (!estimate) throw new Error("Missing test estimate");
   return {
     token,
-    priceVersion: estimatePriceVersion(token, fromPrismaEstimate(estimate)),
+    priceVersion: estimatePriceVersion(token, reviewFromPrisma(estimate)),
     ip: null,
     userAgent: null,
   };
@@ -179,6 +179,31 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)(
           where: { estimateId: { in: [a.estimateId, b.estimateId] } },
         })
       ).toBe(0);
+    });
+
+    it("rejects stale conditions and freezes the terms and validity reviewed after reload", async () => {
+      const { estimateId, orgId, review } = await makeSentEstimate();
+      const terms = "Deposit required.\nBalance due at completion.";
+      await prisma.estimate.update({
+        where: { id: estimateId },
+        data: { terms },
+      });
+      expect(await approveEstimateByToken(review)).toBe("changed");
+
+      const revised = await reviewInput(review.token);
+      await prisma.estimate.update({
+        where: { id: estimateId },
+        data: { validityDays: 14 },
+      });
+      expect(await approveEstimateByToken(revised)).toBe("changed");
+      expect(await getEstimateApproval(estimateId, orgId)).toBeNull();
+
+      expect(
+        await approveEstimateByToken(await reviewInput(review.token))
+      ).toBe("ok");
+      expect(await getEstimateApproval(estimateId, orgId)).toMatchObject({
+        snapshot: { terms, validityDays: 14 },
+      });
     });
 
     it("rejects room-only changes without side effects, then records exactly one fresh approval", async () => {

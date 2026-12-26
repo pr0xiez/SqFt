@@ -19,7 +19,7 @@ export const POST = publicRoute({}, async ({ req, params }) => {
       status: priceVersion ? 409 : 428,
       code: "ESTIMATE_CHANGED",
       message:
-        "This estimate was updated. Reload to review the new price before approving.",
+        "This estimate was updated. Reload to review the changes before approving.",
     });
   }
   if (result === "not_found") throw new NotFoundError();

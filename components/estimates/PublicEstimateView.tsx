@@ -20,6 +20,8 @@ import { TotalsBlock } from "./public-estimate/TotalsBlock";
 export interface PublicEstimate {
   id: number;
   estimateNumber: number;
+  terms?: string;
+  validityDays?: number;
   status: EstimateStatus;
   date: string | Date;
   markupPct: number;
@@ -101,6 +103,20 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
             deposit={deposit}
             depositPct={estimate.depositPct}
           />
+          {estimate.validityDays != null && (
+            <p className="mt-2 text-[15px] leading-[22px] text-[var(--ink-2)]">
+              Valid {estimate.validityDays}{" "}
+              {estimate.validityDays === 1 ? "day" : "days"}
+            </p>
+          )}
+          {estimate.terms?.trim() && (
+            <section className="mt-6">
+              <h2 className="type-heading">Terms</h2>
+              <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-[16px] leading-6 text-[var(--ink-2)]">
+                {estimate.terms}
+              </p>
+            </section>
+          )}
           {isEstimateLocked(estimate.status) ? null : (
             <PublicEstimateAcceptBlockWithDecline
               token={token}

@@ -3,7 +3,7 @@ import { fromPrismaEstimate } from "@/lib/estimateView";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { snapshotEstimate, snapshotPricing } from "@/lib/estimateView/snapshot";
 import { prisma } from "@/lib/prisma";
-import { pricingInputs } from "./estimatePricing";
+import { pricingInputs, reviewFromPrisma } from "./estimatePricing";
 import { getEstimateByToken } from "./estimateRepo";
 import { type Revision, revisionFamily } from "./estimateRevisions";
 
@@ -62,21 +62,16 @@ export async function approveEstimateByToken(
       return "already_approved" as const;
     if (e.status === "declined") return "declined" as const;
 
-    const pricing = fromPrismaEstimate(e);
-    if (input.priceVersion !== estimatePriceVersion(input.token, pricing)) {
+    const review = reviewFromPrisma(e);
+    if (input.priceVersion !== estimatePriceVersion(input.token, review)) {
       return "changed";
     }
-    const snapshot = snapshotEstimate(pricing, {
-      estimateNumber: e.estimateNumber,
+    const snapshot = snapshotEstimate(review, {
+      estimateNumber: review.estimateNumber,
+      terms: review.terms,
+      validityDays: review.validityDays,
       date: e.date,
-      customer: e.siteMeasure.location.customer
-        ? {
-            name: e.siteMeasure.location.customer.name,
-            address: e.siteMeasure.location.address,
-            email: e.siteMeasure.location.customer.email,
-            phone: e.siteMeasure.location.customer.phone,
-          }
-        : null,
+      customer: review.customer,
       org: e.org,
     });
 

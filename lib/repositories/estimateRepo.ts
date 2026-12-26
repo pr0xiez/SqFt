@@ -712,6 +712,8 @@ export async function reviseEstimate(
         date: new Date(),
         markupPct: original.markupPct,
         depositPct: original.depositPct,
+        terms: original.terms,
+        validityDays: original.validityDays,
         approvalToken: generateToken(),
         revisedFromId: original.id,
       },

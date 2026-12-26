@@ -38,6 +38,8 @@ describe("snapshotEstimate", () => {
   };
   const meta: EstimateSnapshotMeta = {
     estimateNumber: 5001,
+    terms: "Balance due on completion.",
+    validityDays: 14,
     date: new Date("2026-05-01T00:00:00Z"),
     customer: {
       name: "J. Henderson",
@@ -60,6 +62,8 @@ describe("snapshotEstimate", () => {
     const snap = snapshotEstimate(input, meta);
     expect(snap).toMatchObject({
       estimateNumber: 5001,
+      terms: "Balance due on completion.",
+      validityDays: 14,
       markupPct: 35,
       depositPct: 0.5,
       customer: expect.objectContaining({ name: "J. Henderson" }),

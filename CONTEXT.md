@@ -326,14 +326,24 @@ opens the grid on that day's week.
 
 ## Estimate Approval
 
+The customer review page (`app/estimate-review/[token]/page.tsx`) shows line
+descriptions, terms and validity above Approve. `createEstimate` in
+`lib/repositories/estimateRepo.ts` copies workspace defaults into
+`Estimate.terms` and `validityDays` at creation. Later changes to defaults
+do not affect existing quotes. `snapshotEstimate` (`lib/estimateView/snapshot.ts`)
+freezes both fields at approval. Older approvals omit any terms or validity
+period that the customer did not see.
+
 Approval is **one-click**: the customer opens the public estimate-review page
 (`/estimate-review/[token]`) and presses a single button, which POSTs to
 `/api/estimate-review/[token]/approve` with no body. The required
 `X-Estimate-Version` header echoes the version rendered by `PublicEstimateView`.
 `estimatePriceVersion` (`lib/estimateView/priceVersion.ts`) binds the link,
-ordered lines and linked room dimensions, markup and deposit rates, computed view and folded
-line prices. View tracking does not invalidate it. The public token remains
-the sole credential.
+estimate number, customer name, job address, ordered lines including descriptions,
+saved terms, validity days, every displayed room's name and dimensions (even
+unlinked rooms), markup and deposit rates, computed view and folded line prices.
+View tracking does not invalidate it. The public token remains the sole
+credential.
 
 `approveEstimateByToken` (`lib/repositories/estimateApprovalRepo.ts`) locks the
 site measure, then the org's estimates on that measure in ID order. It rechecks
@@ -397,8 +407,9 @@ template unit labels remain round-trippable through `lineItemSchema`
 rate/quantity must be finite and nonnegative; waste is between 0 and 100.
 
 An approved or declined estimate can be **revised**: `reviseEstimate`
-(`lib/repositories/estimateRepo.ts`) clones it (line items, markup/deposit
-pct) into a new `draft` estimate on the same site measure, linked back via
+(`lib/repositories/estimateRepo.ts`) copies the parent's line items, markup,
+deposit, terms and validity into a new `draft` on the same site measure.
+The revision keeps these values even if workspace defaults changed. It links back via
 `revisedFromId`. The `approved | declined` source-status guard is enforced
 **inside `reviseEstimate`'s transaction** (throws `ConflictError` — "Only
 approved or declined estimates can be revised") rather than only in the route

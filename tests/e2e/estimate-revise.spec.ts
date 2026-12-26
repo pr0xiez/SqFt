@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { loginAsSecondaryOrg, loginAsWorkerOrg } from "./fixtures/org";
+import {
+  loginAsFreshOrg,
+  loginAsSecondaryOrg,
+  loginAsWorkerOrg,
+} from "./fixtures/org";
 import {
   createCustomerAndEstimate,
+  getApprovalToken,
   seedApprovedEstimate,
   seedEstimateWithLineItem,
 } from "./fixtures/seed";
@@ -80,6 +85,53 @@ test.describe("7.1 Estimate revise — API", () => {
 // ── 7.2 Revise button UI ─────────────────────────────────────────────────────
 
 test.describe("7.2 Revise button UI", () => {
+  test("sending a revision keeps the approved terms and validity after defaults change", async ({
+    browser,
+    page,
+  }) => {
+    const office = await browser.newContext();
+    const { page: builder } = await loginAsFreshOrg(browser, office);
+    const { request } = office;
+    const terms = "Deposit required.\nBalance due at completion.";
+    await expect(
+      await request.patch("/api/org", {
+        data: { defaultTerms: terms, defaultValidityDays: 35 },
+      })
+    ).toBeOK();
+    const { siteMeasureId } = await createCustomerAndEstimate(request);
+    const { estimateId } = await seedApprovedEstimate(
+      browser,
+      request,
+      siteMeasureId
+    );
+    await expect(
+      await request.patch("/api/org", {
+        data: { defaultTerms: "Replacement terms", defaultValidityDays: 45 },
+      })
+    ).toBeOK();
+
+    await builder.goto(`/estimates/${estimateId}`);
+    await builder.getByRole("button", { name: "Revise", exact: true }).click();
+    await builder.waitForURL(
+      (url) =>
+        /^\/estimates\/\d+$/.test(url.pathname) &&
+        url.pathname !== `/estimates/${estimateId}`
+    );
+    const revisionId = Number(new URL(builder.url()).pathname.split("/").pop());
+    const token = await getApprovalToken(request, revisionId);
+    await builder.getByRole("button", { name: "Send to customer" }).click();
+    await builder.locator("#send-to").fill("customer@example.com");
+    const sent = builder.waitForResponse((r) => r.url().endsWith("/send"));
+    await builder.getByRole("button", { name: "Send estimate" }).click();
+    expect((await sent).status()).toBe(200);
+
+    await page.goto(`/estimate-review/${token}`);
+    await expect(page.getByRole("button", { name: /Approve &/ })).toBeVisible();
+    await expect(page.getByText(terms)).toBeVisible();
+    await expect(page.getByText("Valid 35 days")).toBeVisible();
+    await office.close();
+  });
+
   test("7.2.1 Revise button is visible on an accepted estimate", async ({
     browser,
   }) => {

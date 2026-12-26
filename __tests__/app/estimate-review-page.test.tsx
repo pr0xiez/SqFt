@@ -42,6 +42,8 @@ function liveEstimate(over: Partial<Record<string, unknown>> = {}) {
     orgId: "org1",
     estimateNumber: 5001,
     status: "sent",
+    terms: "Deposit required.\nBalance due at completion.",
+    validityDays: 21,
     date: new Date("2026-05-01T00:00:00Z"),
     markupPct: 0,
     depositPct: 0,
@@ -67,7 +69,7 @@ function liveEstimate(over: Partial<Record<string, unknown>> = {}) {
           l: 10,
           segments: null,
           name: "Living",
-          note: null,
+          note: "Private room note",
           text: null,
         },
       ],
@@ -75,7 +77,8 @@ function liveEstimate(over: Partial<Record<string, unknown>> = {}) {
     lineItems: [
       {
         id: 11,
-        name: "LVP",
+        name: "Transitions",
+        description: "3 doorways",
         rate: 20, // live rate — edited after approval in the snapshot tests
         qtyMode: QtyMode.Manual,
         qty: 100,
@@ -121,7 +124,8 @@ function approvalSnapshot() {
           lineItems: [
             {
               id: 11,
-              name: "LVP",
+              name: "Transitions",
+              description: "2 doorways",
               rate: 10,
               qtyMode: QtyMode.Manual,
               qty: 100,
@@ -134,6 +138,8 @@ function approvalSnapshot() {
         },
         {
           estimateNumber: 5001,
+          terms: "Signed terms",
+          validityDays: 14,
           date: new Date("2026-05-01T00:00:00Z"),
           customer: {
             name: "J. Henderson",
@@ -188,6 +194,39 @@ describe("PublicEstimatePage — approved estimates render the frozen snapshot",
     // Signed at rate 10 × 100 = $1,000; live rows would say $2,000.
     expect(screen.getAllByText("$1,000.00").length).toBeGreaterThan(0);
     expect(screen.queryByText("$2,000.00")).toBeNull();
+  });
+
+  it.each([
+    "approved",
+    "superseded",
+  ])("keeps signed scope and conditions on %s estimates when live values differ", async (status) => {
+    vi.mocked(getEstimateByToken).mockResolvedValue(
+      liveEstimate({
+        status,
+        approval: { snapshot: approvalSnapshot() },
+      }) as never
+    );
+    await renderPage();
+    expect(screen.getByText("2 doorways")).toBeTruthy();
+    expect(screen.getByText("Signed terms")).toBeTruthy();
+    expect(screen.getByText("Valid 14 days")).toBeTruthy();
+    expect(
+      screen.queryByText(/3 doorways|Deposit required|Valid 21 days/)
+    ).toBeNull();
+  });
+
+  it("does not add today's conditions to a historical approval", async () => {
+    const snapshot = approvalSnapshot();
+    delete snapshot.terms;
+    delete snapshot.validityDays;
+    vi.mocked(getEstimateByToken).mockResolvedValue(
+      liveEstimate({ status: "approved", approval: { snapshot } }) as never
+    );
+    await renderPage();
+    expect(screen.getByText("2 doorways")).toBeTruthy();
+    expect(
+      screen.queryByText(/Terms|Deposit required|Valid 21 days/)
+    ).toBeNull();
   });
 
   it("never recomputes from live data even when the site measure changed", async () => {
@@ -269,6 +308,25 @@ describe("PublicEstimatePage — approved estimates render the frozen snapshot",
 });
 
 describe("PublicEstimatePage — pre-approval estimates still render live", () => {
+  it("puts the saved scope and conditions before approval without room notes", async () => {
+    vi.mocked(getEstimateByToken).mockResolvedValue(liveEstimate() as never);
+    await renderPage();
+    const approve = screen.getByRole("button", { name: /Approve/ });
+    const scope = screen.getByText("3 doorways");
+    expect(scope.previousElementSibling?.textContent).toBe("Transitions");
+    for (const detail of [
+      scope,
+      screen.getByText(/Deposit required/),
+      screen.getByText("Valid 21 days"),
+    ]) {
+      expect(
+        detail.compareDocumentPosition(approve) &
+          Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    expect(screen.queryByText("Private room note")).toBeNull();
+  });
+
   it("renders a sent estimate from the live rows and marks it viewed", async () => {
     vi.mocked(getEstimateByToken).mockResolvedValue(liveEstimate() as never);
 

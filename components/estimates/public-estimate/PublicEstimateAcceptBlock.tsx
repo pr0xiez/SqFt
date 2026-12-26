@@ -55,7 +55,7 @@ export function PublicEstimateAcceptBlock({
         <div role="alert">
           <h2 className="type-title">This estimate was updated</h2>
           <p className="mt-2 text-[16px] leading-6 text-[var(--ink-2)]">
-            Your approval wasn’t recorded. Reload to review the new price before
+            Your approval wasn’t recorded. Reload to review the changes before
             approving.
           </p>
         </div>

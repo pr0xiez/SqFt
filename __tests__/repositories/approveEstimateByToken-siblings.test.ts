@@ -45,6 +45,8 @@ beforeEach(() => vi.clearAllMocks());
 const baseInput = {
   token: "review",
   priceVersion: estimatePriceVersion("review", {
+    estimateNumber: 5002,
+    customer: null,
     markupPct: 0,
     depositPct: 0,
     lineItems: [],

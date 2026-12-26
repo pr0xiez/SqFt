@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { loginAsWorkerOrg } from "./fixtures/org";
+import { loginAsFreshOrg, loginAsWorkerOrg } from "./fixtures/org";
 import {
   createCustomerAndEstimate,
+  createEstimate,
   getApprovalToken,
   seedEstimateWithLineItem,
 } from "./fixtures/seed";
@@ -33,10 +34,122 @@ test.describe("Public estimate review view", () => {
     await ctx.close();
   });
 
-  test("returns 404 for an unknown token", async ({ page }) => {
-    const res = await page.goto(
-      "/estimate-review/totally-not-a-real-token-1234567890"
+  test("shows saved scope, terms and validity above Approve, isolated by token", async ({
+    browser,
+    page,
+  }) => {
+    const contractor = await browser.newContext();
+    await loginAsFreshOrg(browser, contractor);
+    const api = contractor.request;
+    const terms = "Deposit required.\nBalance due at completion.";
+    await expect(
+      await api.patch("/api/org", {
+        data: { defaultTerms: terms, defaultValidityDays: 21 },
+      })
+    ).toBeOK();
+    const { siteMeasureId } = await createCustomerAndEstimate(api);
+    await expect(
+      await api.patch(`/api/site-measures/${siteMeasureId}`, {
+        data: {
+          items: [
+            {
+              id: 1,
+              type: "room",
+              name: "Hall",
+              w: 5,
+              l: 10,
+              note: "Private room note",
+            },
+            { id: 2, type: "note", text: "Private crew instructions" },
+          ],
+        },
+      })
+    ).toBeOK();
+    const estimate = await createEstimate(api, siteMeasureId);
+    await expect(
+      await api.patch(`/api/estimates/${estimate.id}`, {
+        data: {
+          lineItems: [
+            {
+              name: "Transitions",
+              description: "3 doorways",
+              qty: 3,
+              rate: 65,
+            },
+          ],
+        },
+      })
+    ).toBeOK();
+    const token = await getApprovalToken(api, estimate.id);
+    // Later settings edits must not rewrite an existing quote.
+    await expect(
+      await api.patch("/api/org", {
+        data: { defaultTerms: "New default", defaultValidityDays: 45 },
+      })
+    ).toBeOK();
+    await contractor.close();
+
+    const other = await browser.newContext();
+    await loginAsWorkerOrg(browser, other);
+    const parent = await createCustomerAndEstimate(other.request);
+    const otherEstimate = await seedEstimateWithLineItem(
+      other.request,
+      parent.siteMeasureId
     );
+    const otherToken = await getApprovalToken(
+      other.request,
+      otherEstimate.estimateId
+    );
+    await other.close();
+
+    // The Playwright page fixture has no contractor session.
+    const otherResponse = await page.goto(`/estimate-review/${otherToken}`);
+    await expect(page.getByText("Engineered hardwood")).toBeVisible();
+    expect(await otherResponse?.text()).not.toMatch(
+      /3 doorways|Deposit required/
+    );
+
+    const response = await page.goto(`/estimate-review/${token}`);
+    expect(await response?.text()).not.toMatch(
+      /Private room note|Private crew instructions|New default|Engineered hardwood/
+    );
+    const approve = page.getByRole("button", {
+      name: /Approve & get on the schedule/,
+    });
+    const scope = page.getByText("3 doorways");
+    const conditions = page.getByText(terms);
+    const validity = page.getByText("Valid 21 days");
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect(approve).toBeVisible();
+      await expect(page.getByText("Transitions").locator("..")).toContainText(
+        "3 doorways"
+      );
+      const approveTop = await approve.evaluate(
+        (el) => el.getBoundingClientRect().top
+      );
+      for (const detail of [scope, conditions, validity]) {
+        await expect(detail).toBeVisible();
+        expect(
+          await detail.evaluate((el) => el.getBoundingClientRect().bottom)
+        ).toBeLessThan(approveTop);
+      }
+      await expect(conditions).toHaveCSS("white-space", "pre-wrap");
+    }
+
+    await approve.click();
+    await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(approve).toHaveCount(0);
+    for (const detail of [scope, conditions, validity])
+      await expect(detail).toBeVisible();
+    expect(await page.content()).not.toMatch(
+      /Private room note|Private crew instructions/
+    );
+  });
+
+  test("returns 404 for an unknown token", async ({ page }) => {
+    const res = await page.goto(`/estimate-review/${"x".repeat(43)}`);
     expect(res?.status()).toBe(404);
   });
 

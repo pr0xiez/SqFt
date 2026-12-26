@@ -110,6 +110,43 @@ test.describe("6.2 Public approve UI", () => {
     await office.close();
   });
 
+  test("a room rename requires a fresh review even when the price is unchanged", async ({
+    browser,
+    page,
+  }) => {
+    const office = await browser.newContext();
+    await loginAsWorkerOrg(browser, office);
+    const { request } = office;
+    const { siteMeasureId } = await seedEstimateWithRooms(request);
+    const { estimateId } = await seedEstimateWithLineItem(
+      request,
+      siteMeasureId
+    );
+    const token = await getApprovalToken(request, estimateId);
+    await page.goto(`/estimate-review/${token}`);
+    await expect(page.getByText("Kitchen")).toBeVisible();
+
+    const measure = `/api/site-measures/${siteMeasureId}`;
+    const { items } = await (await request.get(measure)).json();
+    await expect(
+      await request.patch(measure, {
+        data: { items: [{ ...items[0], name: "Bedroom" }, items[1]] },
+      })
+    ).toBeOK();
+    const approve = page.getByRole("button", { name: /Approve &/ });
+    const refusal = page.waitForResponse((r) => r.url().endsWith("/approve"));
+    await approve.click();
+    expect((await refusal).status()).toBe(409);
+    await expect(approve).toHaveCount(0);
+    await page.getByRole("button", { name: /reload/i }).click();
+    await expect(page.getByText("Bedroom")).toBeVisible();
+    await expect(page.getByText("Kitchen")).toHaveCount(0);
+    await approve.click();
+    await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+    await expect(page.getByText("Bedroom")).toBeVisible();
+    await office.close();
+  });
+
   test("a linked room resize or deposit-only edit requires a new review", async ({
     browser,
     page,
