@@ -24,8 +24,8 @@ export function PublicEstimateStatusBar({
   let badge = <StatusBadge status="sent" label="Awaiting your response" />;
   let meta: string | null = null;
 
-  if (status === "approved" && approvedAt) {
-    badge = <StatusBadge status="approved" />;
+  if ((status === "approved" || status === "superseded") && approvedAt) {
+    badge = <StatusBadge status={status} />;
     meta = `Approved ${fmtDate(approvedAt)}`;
   } else if (status === "declined" && declinedAt) {
     badge = <StatusBadge status="declined" />;

@@ -312,6 +312,20 @@ describe("EstimateBuilderView — next step in the header", () => {
     expect(screen.getByRole("list", { name: "Job progress" })).toBeDefined();
   });
 
+  it("flags payments above a revised estimate total", () => {
+    estimateDetail = makeEstimate({
+      status: "approved",
+      lineItems: [line({ rate: 100 })],
+    });
+    invoiceRows = [
+      { id: 1, amount: 1500, status: "paid", payments: [{ amount: 1500 }] },
+    ];
+    renderBuilder();
+    expect(
+      screen.getByRole("list", { name: "Job progress" }).textContent
+    ).toContain("$500.00 over estimate");
+  });
+
   it("once the deposit is billed, scheduling the job is next", () => {
     estimateDetail = makeEstimate({ status: "approved" });
     invoiceRows = [

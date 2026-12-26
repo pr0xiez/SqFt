@@ -9,6 +9,7 @@ export type { DashboardRevenue, WeekSummary };
 export function useDashboardRevenue() {
   return useQuery({
     queryKey: ["dashboard", "revenue"],
+    staleTime: 0,
     queryFn: () =>
       apiFetch<DashboardRevenue>(
         "/api/dashboard/revenue",

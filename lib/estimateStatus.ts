@@ -11,6 +11,7 @@ export const ESTIMATE_STATUSES = [
   "viewed",
   "approved",
   "declined",
+  "superseded",
 ] as const;
 
 export type EstimateStatus = (typeof ESTIMATE_STATUSES)[number];
@@ -26,6 +27,7 @@ export const ESTIMATE_STATUS_LABELS = {
   viewed: "Viewed",
   approved: "Approved",
   declined: "Declined",
+  superseded: "Superseded",
 } satisfies Record<EstimateStatus, string>;
 
 interface EstimateTimestamps {
@@ -46,10 +48,31 @@ export function isOpenEstimate(q: { status: string }): boolean {
  * it — the rule behind the `ESTIMATE_LOCKED` API error. Locked estimates can
  * no longer be edited, sent, or re-approved/declined.
  */
+export type LockedEstimateStatus = Exclude<
+  EstimateStatus,
+  (typeof OPEN_ESTIMATE_STATUSES)[number]
+>;
+
 export function isEstimateLocked(
   status: EstimateStatus | string
-): status is "approved" | "declined" {
-  return status === "approved" || status === "declined";
+): status is LockedEstimateStatus {
+  return (
+    status === "approved" || status === "declined" || status === "superseded"
+  );
+}
+
+// A revision only becomes billable when it takes over the job. Standalone
+// drafts can still be invoiced as before.
+export function canInvoiceEstimate(estimate: {
+  status: string;
+  revisedFromId?: number | null;
+  hasApprovedRevision?: boolean;
+}) {
+  return (
+    !estimate.hasApprovedRevision &&
+    estimate.status !== "superseded" &&
+    (estimate.revisedFromId == null || estimate.status === "approved")
+  );
 }
 
 export function lastTouchAt(q: EstimateTimestamps): string {
@@ -96,7 +119,7 @@ export function estimateStatusTone(status: EstimateStatus | string): {
         fg: "var(--ink-2)",
         border: "var(--line)",
         bg: "var(--surface-2)",
-        label: "Draft",
+        label: status === "superseded" ? "Superseded" : "Draft",
       };
   }
 }

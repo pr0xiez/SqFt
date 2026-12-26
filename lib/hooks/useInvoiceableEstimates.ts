@@ -18,6 +18,7 @@ export interface InvoiceableEstimatesResponse {
 export function useInvoiceableEstimates(q: string) {
   return useQuery({
     queryKey: ["estimates", "invoiceable", q],
+    staleTime: 0,
     queryFn: () =>
       apiFetch<InvoiceableEstimatesResponse>(
         `/api/estimates/invoiceable?q=${encodeURIComponent(q)}`,

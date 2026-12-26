@@ -7,6 +7,7 @@
  * Codes are documented in CONTEXT.md.
  */
 
+import type { LockedEstimateStatus } from "@/lib/estimateStatus";
 import { VOID_BLOCKED_BY_PAYMENTS_MESSAGE } from "@/lib/invoices/status";
 import { fmtDollar } from "@/lib/utils";
 
@@ -60,7 +61,7 @@ export class ConflictError extends ApiError {
 }
 
 export class EstimateLockedError extends ConflictError {
-  constructor(status: "approved" | "declined") {
+  constructor(status: LockedEstimateStatus) {
     super(`Estimate is locked (status: ${status})`, "ESTIMATE_LOCKED");
   }
 }

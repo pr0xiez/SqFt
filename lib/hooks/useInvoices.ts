@@ -124,6 +124,7 @@ export interface InvoiceDetail {
 export function useInvoices(estimateId: number) {
   return useQuery({
     queryKey: ["invoices", "estimate", estimateId],
+    staleTime: 0,
     queryFn: () =>
       apiFetch<InvoiceListItem[]>(
         `/api/estimates/${estimateId}/invoices`,

@@ -196,10 +196,13 @@ describe("PublicEstimatePage — approved estimates render the frozen snapshot",
     expect(screen.queryByText("$2,000.00")).toBeNull();
   });
 
-  it("keeps the approved scope and conditions when live values differ", async () => {
+  it.each([
+    "approved",
+    "superseded",
+  ])("keeps signed scope and conditions on %s estimates when live values differ", async (status) => {
     vi.mocked(getEstimateByToken).mockResolvedValue(
       liveEstimate({
-        status: "approved",
+        status,
         approval: { snapshot: approvalSnapshot() },
       }) as never
     );

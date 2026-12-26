@@ -5,6 +5,7 @@ export type EstimateEventType =
   | "sent"
   | "viewed"
   | "approved"
+  | "superseded"
   | "declined"
   | "link_rotated"
   | "resent"

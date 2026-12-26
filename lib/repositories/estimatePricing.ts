@@ -1,3 +1,4 @@
+import type { Prisma } from "@/app/generated/prisma/client";
 import { fromPrismaEstimate } from "@/lib/estimateView";
 import type { EstimateWithPublicView } from "./estimateRepo";
 
@@ -42,7 +43,7 @@ export const pricingInputs = {
 export const pricingDecision = {
   approval: { select: { snapshot: true } },
   estimateEvents: {
-    where: { type: "declined" },
+    where: { type: { in: ["declined", "superseded"] } },
     orderBy: { createdAt: "desc" },
     take: 1,
     select: {
@@ -53,4 +54,4 @@ export const pricingDecision = {
       metadata: true,
     },
   },
-} as const;
+} satisfies Prisma.EstimateSelect;

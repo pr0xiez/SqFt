@@ -5,6 +5,7 @@ import { snapshotEstimate, snapshotPricing } from "@/lib/estimateView/snapshot";
 import { prisma } from "@/lib/prisma";
 import { pricingInputs, reviewFromPrisma } from "./estimatePricing";
 import { getEstimateByToken } from "./estimateRepo";
+import { type Revision, revisionFamily } from "./estimateRevisions";
 
 /**
  * Stored in EstimateApproval.ip/userAgent (NOT NULL) when client metadata is
@@ -32,28 +33,33 @@ export type ApproveEstimateResult =
   | "declined"
   | "not_found";
 
-/**
- * Atomically record a one-click customer approval: write the EstimateApproval
- * row, flip Estimate.status to "approved", append an "approved" EstimateEvent,
- * and supersede (auto-decline) any open sibling estimates on the same site
- * measure. Lock the shared measure first to serialize sibling approvals,
- * then the estimate. Both editor save paths lock the corresponding parent
- * before replacing children. Re-read by token after waiting for any writer.
- */
+/** Lock the measure before its estimates to serialize decisions with room
+ * edits, estimate saves, billing and scheduling. Recheck the token and the
+ * price shown to the customer after waiting for any of those writers. */
 export async function approveEstimateByToken(
   input: ApproveEstimateInput
 ): Promise<ApproveEstimateResult> {
   return prisma.$transaction(async (tx) => {
-    const [locked] = await tx.$queryRaw<{ id: number }[]>`
-      SELECT e.id FROM "SiteMeasure" sm
+    const [locked] = await tx.$queryRaw<
+      { id: number; orgId: string; siteMeasureId: number }[]
+    >`
+      SELECT e.id, e."orgId", e."siteMeasureId" FROM "SiteMeasure" sm
       JOIN "Estimate" e ON e."siteMeasureId" = sm.id AND e."orgId" = sm."orgId"
       WHERE e."approvalToken" = ${input.token}
-      FOR NO KEY UPDATE OF sm, e
+      FOR NO KEY UPDATE OF sm
     `;
     if (!locked) return "not_found";
+    const rows = await tx.$queryRaw<Revision[]>`
+      SELECT id, "siteMeasureId", "revisedFromId", status
+      FROM "Estimate"
+      WHERE "orgId" = ${locked.orgId} AND "siteMeasureId" = ${locked.siteMeasureId}
+      ORDER BY id FOR NO KEY UPDATE
+    `;
     const e = await getEstimateByToken(input.token, tx);
-    if (!e || e.id !== locked.id) return "not_found";
-    if (e.status === "approved") return "already_approved" as const;
+    if (!e || e.id !== locked.id || !rows.some((row) => row.id === e.id))
+      return "not_found";
+    if (e.status === "approved" || e.status === "superseded")
+      return "already_approved" as const;
     if (e.status === "declined") return "declined" as const;
 
     const review = reviewFromPrisma(e);
@@ -97,11 +103,37 @@ export async function approveEstimateByToken(
       },
     });
 
+    const metadata = {
+      supersededByEstimateId: e.id,
+      supersededByEstimateNumber: e.estimateNumber,
+    };
+    const replaced = revisionFamily(e, rows)
+      .filter((row) => row.status === "approved")
+      .map((row) => row.id);
+    if (replaced.length) {
+      await tx.estimate.updateMany({
+        where: { orgId: e.orgId, id: { in: replaced }, status: "approved" },
+        data: { status: "superseded" },
+      });
+      await tx.event.updateMany({
+        where: { orgId: e.orgId, estimateId: { in: replaced }, type: "job" },
+        data: { estimateId: e.id },
+      });
+      await tx.estimateEvent.createMany({
+        data: replaced.map((estimateId) => ({
+          estimateId,
+          type: "superseded",
+          source: "system_supersede",
+          metadata,
+        })),
+      });
+    }
+
     const declineReason = `Superseded — customer approved Estimate #${e.estimateNumber}`;
     // PostgreSQL rechecks the status guard while updating each locked row.
     // RETURNING supplies only changed ids, so concurrent terminal transitions
     // cannot be overwritten or receive a false supersede event.
-    const superseded = await tx.estimate.updateManyAndReturn({
+    const closed = await tx.estimate.updateManyAndReturn({
       where: {
         orgId: e.orgId,
         siteMeasureId: e.siteMeasureId,
@@ -111,9 +143,9 @@ export async function approveEstimateByToken(
       data: { status: "declined", declinedAt: new Date(), declineReason },
       select: { id: true },
     });
-    if (superseded.length > 0) {
+    if (closed.length > 0) {
       const siblings = await tx.estimate.findMany({
-        where: { orgId: e.orgId, id: { in: superseded.map((row) => row.id) } },
+        where: { orgId: e.orgId, id: { in: closed.map((row) => row.id) } },
         select: { id: true, ...pricingInputs },
       });
       await tx.estimateEvent.createMany({
@@ -123,8 +155,7 @@ export async function approveEstimateByToken(
           source: "system_supersede",
           metadata: {
             pricing: snapshotPricing(fromPrismaEstimate(sibling)),
-            supersededByEstimateId: e.id,
-            supersededByEstimateNumber: e.estimateNumber,
+            ...metadata,
           },
         })),
       });

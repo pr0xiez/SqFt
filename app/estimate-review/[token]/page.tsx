@@ -43,11 +43,13 @@ export default async function PublicEstimatePage({ params }: Props) {
 
   // The full approval snapshot also preserves the signed identities. Declines
   // and legacy records use the same frozen pricing as the builder.
+  const signed =
+    estimate.status === "approved" || estimate.status === "superseded";
   const snap =
-    estimate.status === "approved" && estimate.approval
+    signed && estimate.approval
       ? parseEstimateSnapshot(estimate.approval.snapshot)
       : null;
-  if (estimate.status === "approved" && estimate.approval && snap === null) {
+  if (signed && estimate.approval && snap === null) {
     logError({
       path: "/estimate-review",
       errorMessage: `approval snapshot for estimate ${estimate.id} failed validation; using fallback pricing`,
@@ -56,7 +58,7 @@ export default async function PublicEstimatePage({ params }: Props) {
 
   const frozen = snap ? null : lockedPricing(estimate);
   // Historical approvals must not acquire conditions from live rows.
-  const conditions = estimate.status === "approved" ? snap : estimate;
+  const conditions = signed ? snap : estimate;
   const source = snap ?? estimate;
   const customer = snap
     ? snap.customer

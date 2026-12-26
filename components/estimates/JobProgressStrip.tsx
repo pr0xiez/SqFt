@@ -58,6 +58,12 @@ function stepSub(
         </>
       );
     case "paid":
+      if (billing.paid - billing.total > OVERBILL_EPSILON)
+        return (
+          <>
+            <Money value={billing.paid - billing.total} /> over estimate
+          </>
+        );
       if (step.state === "done") return "All payments in";
       return billing.outstanding > OVERBILL_EPSILON ? (
         <>

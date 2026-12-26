@@ -106,14 +106,8 @@ jobs:
       github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || vars.CI_RUNNER || 'self-hosted' }}
-    # TEMPORARY (added 2026-10-29): PR previews currently fail to build —
-    # the Neon project is at its free-plan branch limit, so the Vercel–Neon
-    # integration can't create a preview DB branch and `prisma migrate deploy`
-    # gets an empty DATABASE_URL. Until previews deploy again, an E2E failure
-    # is reported (red job) but doesn't fail the PR's workflow run. This also
-    # hides genuine Playwright failures, so remove it as soon as a PR preview
-    # deploys successfully again.
-    continue-on-error: true
+    # A failed preview build selects an isolated local run. Setup and test
+    # failures still fail this job. Vercel reports its own deployment check.
     env:
       # GitHub deployment environment of the app project. Pinned so we ignore
       # Preview – sqft-www (marketing site has its own bypass secret and would
@@ -168,11 +162,8 @@ jobs:
         id: vercel
         if: steps.changes.outputs.app == 'true'
         # Reads every status of the PR head's Vercel deployment (see the script
-        # for the status semantics): fails at once on failure/error, waits out
-        # a cancel-then-rebuild, and outputs the URL of the successful build.
-        # Replaces patrickedqvist/wait-for-vercel-preview, which read only the
-        # newest status, so a failed build hung until its 10-min timeout and an
-        # `inactive` one either hung or (allow_inactive) gave a cancelled URL.
+        # for the status semantics). Wait out a cancel-then-rebuild, and
+        # only use the local fallback on an explicit deployment failure.
         uses: actions/github-script@v7
         with:
           script: |
@@ -182,8 +173,11 @@ jobs:
               environment: process.env.VERCEL_PREVIEW_ENVIRONMENT,
               sha: context.payload.pull_request.head.sha,
             });
-      - name: Run Playwright
-        if: steps.changes.outputs.app == 'true'
+      - name: Run Playwright with disposable PostgreSQL
+        if: steps.vercel.outputs.local == 'true'
+        run: bash scripts/test-e2e-local.sh
+      - name: Run Playwright against the preview
+        if: steps.changes.outputs.app == 'true' && steps.vercel.outputs.local != 'true'
         run: npx playwright test
         env:
           BASE_URL: ${{ steps.vercel.outputs.url }}

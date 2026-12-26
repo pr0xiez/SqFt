@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { summarizeCustomerActivity } from "@/lib/customers/activity";
+import { getDashboardRevenue } from "@/lib/dashboard/revenue";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { prisma } from "@/lib/prisma";
+import { getCustomerActivity } from "@/lib/repositories/customerActivityRepo";
 import {
   APPROVAL_META_FALLBACK,
   approveEstimateByToken,
@@ -9,9 +12,20 @@ import {
 import { reviewFromPrisma } from "@/lib/repositories/estimatePricing";
 import {
   declineEstimateByToken,
+  deleteEstimate,
   getEstimateByToken,
+  listInvoiceableEstimates,
+  listSchedulableEstimates,
+  reviseEstimate,
   saveEstimate,
 } from "@/lib/repositories/estimateRepo";
+import { createEvent, listEvents } from "@/lib/repositories/eventRepo";
+import {
+  createInvoice,
+  listInvoicesForEstimate,
+  recordPayment,
+  voidInvoice,
+} from "@/lib/repositories/invoiceRepo";
 import { generateToken } from "@/lib/tokens";
 
 async function reviewInput(token: string) {
@@ -30,6 +44,7 @@ async function makeSentEstimate() {
   const org = await prisma.organization.create({
     data: {
       name: "Approve Co",
+      nextEstimateNumber: 2,
       slug: `appr-${Date.now()}-${Math.round(performance.now())}`,
     },
   });
@@ -58,6 +73,7 @@ async function makeSentEstimate() {
   return {
     orgId: org.id,
     siteMeasureId: siteMeasure.id,
+    customerId: customer.id,
     estimateId: estimate.id,
     review: await reviewInput(token),
   };
@@ -408,5 +424,282 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("getEstimateApproval", () => {
 
     const approval = await getEstimateApproval(estimateId, otherOrg.id);
     expect(approval).toBeNull();
+  });
+});
+
+async function approve(estimateId: number) {
+  const { approvalToken } = await prisma.estimate.findUniqueOrThrow({
+    where: { id: estimateId },
+    select: { approvalToken: true },
+  });
+  if (!approvalToken) throw new Error("Missing review link");
+  return approveEstimateByToken(await reviewInput(approvalToken));
+}
+
+function price(orgId: string, id: number, rate: number) {
+  return saveEstimate(id, orgId, {
+    status: "sent",
+    depositPct: 0.3,
+    lineItems: [
+      {
+        name: "Install",
+        rate,
+        qty: 1,
+        qtyMode: "manual",
+        unitLabel: "job",
+        wastePct: 0,
+        linkedRoomIds: [],
+        sortOrder: 0,
+      },
+    ],
+  });
+}
+
+describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("approved revisions", () => {
+  it("counts a declined original's draft deposit through a declined intermediate revision", async () => {
+    const { orgId, estimateId } = await makeSentEstimate();
+    try {
+      const decline = (id: number) =>
+        declineEstimateByToken(id, { reason: null, ip: null, userAgent: null });
+      await price(orgId, estimateId, 5752.58);
+      await decline(estimateId);
+      const deposit = await createInvoice(orgId, { estimateId, pct: 0.3 });
+      expect(deposit).toMatchObject({ amount: 1725.77, status: "draft" });
+      const second = await reviseEstimate(estimateId, orgId);
+      if (!second) throw new Error("Missing second revision");
+      await decline(second.id);
+      const third = await reviseEstimate(second.id, orgId);
+      if (!third) throw new Error("Missing third revision");
+      await price(orgId, third.id, 5952.58);
+      const candidates = async () =>
+        (await listInvoiceableEstimates(orgId, "Pat")).items;
+      expect(await candidates()).toMatchObject([
+        { id: estimateId, unbilled: 4026.81 },
+      ]);
+      await approve(third.id);
+      expect(await candidates()).toMatchObject([
+        { id: third.id, unbilled: 4226.81 },
+      ]);
+      expect(await listInvoicesForEstimate(third.id, orgId)).toMatchObject([
+        { id: deposit?.id, estimateId, amount: 1725.77 },
+      ]);
+      for (const id of [estimateId, second.id]) {
+        await expect(
+          createInvoice(orgId, { estimateId: id, amount: 1 })
+        ).rejects.toMatchObject({ status: 409 });
+      }
+      await expect(
+        createInvoice(orgId, { estimateId: third.id, amount: 4226.82 })
+      ).rejects.toMatchObject({ code: "INVOICE_OVERBILL" });
+      await createInvoice(orgId, { estimateId: third.id, amount: 4226.81 });
+      expect(await candidates()).toEqual([]);
+    } finally {
+      await prisma.organization.delete({ where: { id: orgId } });
+    }
+  });
+
+  it("carries a deposit, payments and a scheduled job through two replacements without rebilling", async () => {
+    const { orgId, estimateId, customerId } = await makeSentEstimate();
+    try {
+      const candidates = async () =>
+        (await listInvoiceableEstimates(orgId, "Pat")).items;
+      await price(orgId, estimateId, 5752.58);
+      await approve(estimateId);
+      const original = await getEstimateApproval(estimateId, orgId);
+      const job = await createEvent(orgId, {
+        type: "job",
+        estimateId,
+        title: "Install",
+        date: new Date("2030-05-13"),
+        startTime: "08:30",
+        endTime: "15:00",
+      });
+      const deposit = await createInvoice(orgId, {
+        estimateId,
+        pct: 0.3,
+        memo: "Deposit",
+      });
+      if (!deposit) throw new Error("Missing deposit");
+      expect(deposit.amount).toBe(1725.77);
+      const payment = {
+        method: "cash",
+        recordedByEmail: "test@example.org",
+        recordedByName: "Test",
+      };
+      await recordPayment(deposit.id, orgId, { ...payment, amount: 100 });
+      const second = await reviseEstimate(estimateId, orgId);
+      if (!second) throw new Error("Missing revision");
+      expect(await candidates()).toMatchObject([
+        { id: estimateId, unbilled: 4026.81 },
+      ]);
+      await price(orgId, second.id, 5952.58);
+      expect(await candidates()).toMatchObject([
+        { id: estimateId, unbilled: 4026.81 },
+      ]);
+      expect((await getDashboardRevenue(orgId)).mtdTotal).toBe(5752.58);
+      await expect(
+        createInvoice(orgId, { estimateId: second.id, amount: 1 })
+      ).rejects.toMatchObject({ status: 409 });
+      await approve(second.id);
+      expect(
+        (await getDashboardRevenue(orgId)).weeks.reduce(
+          (sum, week) => sum + week.amount,
+          0
+        )
+      ).toBe(5952.58);
+      expect(await getEstimateApproval(estimateId, orgId)).toEqual(original);
+      expect(await candidates()).toMatchObject([
+        { id: second.id, total: 5952.58, unbilled: 4226.81 },
+      ]);
+      await expect(
+        createInvoice(orgId, { estimateId, amount: 1 })
+      ).rejects.toMatchObject({ code: "ESTIMATE_LOCKED" });
+      await expect(
+        createInvoice(orgId, { estimateId: second.id, amount: 4226.82 })
+      ).rejects.toMatchObject({ code: "INVOICE_OVERBILL" });
+      await recordPayment(deposit.id, orgId, { ...payment, amount: 1625.77 });
+      const draft = await createInvoice(orgId, {
+        estimateId: second.id,
+        amount: 500,
+      });
+      const third = await reviseEstimate(second.id, orgId);
+      if (!third || !draft) throw new Error("Missing third estimate or draft");
+      await price(orgId, third.id, 6000);
+      await approve(third.id);
+      expect(await candidates()).toMatchObject([
+        { id: third.id, unbilled: 3774.23 },
+      ]);
+      await voidInvoice(draft.id, orgId);
+      expect(await candidates()).toMatchObject([
+        { id: third.id, unbilled: 4274.23 },
+      ]);
+      expect(await listInvoicesForEstimate(third.id, orgId)).toMatchObject([
+        {
+          id: deposit.id,
+          estimateId,
+          status: "paid",
+          payments: [{ amount: 100 }, { amount: 1625.77 }],
+        },
+        { id: draft.id, estimateId: second.id, status: "void" },
+      ]);
+      expect(await listEvents(orgId)).toMatchObject([
+        {
+          id: job.id,
+          estimateId: third.id,
+          date: job.date,
+          startTime: job.startTime,
+        },
+      ]);
+      expect(await listSchedulableEstimates(orgId)).toEqual([]);
+      const activity = await getCustomerActivity(orgId, customerId);
+      if (!activity) throw new Error("Missing customer");
+      expect(summarizeCustomerActivity(activity)).toMatchObject({
+        approvedCount: 1,
+        approvedValue: 6000,
+        declinedCount: 0,
+      });
+      await expect(deleteEstimate(second.id, orgId)).rejects.toMatchObject({
+        code: "HAS_INVOICES",
+      });
+      await createInvoice(orgId, { estimateId: third.id, amount: 4274.23 });
+      expect(await candidates()).toEqual([]);
+    } finally {
+      await prisma.organization.delete({ where: { id: orgId } });
+    }
+  });
+
+  it("serializes a racing invoice against the replacement and caps a reduced price at zero unbilled", async () => {
+    const { orgId, estimateId } = await makeSentEstimate();
+    try {
+      await price(orgId, estimateId, 500);
+      await approve(estimateId);
+      await createInvoice(orgId, { estimateId, amount: 300 });
+      const revision = await reviseEstimate(estimateId, orgId);
+      if (!revision) throw new Error("Missing revision");
+      await price(orgId, revision.id, 250);
+      const [bill, approval] = await Promise.allSettled([
+        createInvoice(orgId, { estimateId, amount: 50 }),
+        approve(revision.id),
+      ]);
+      expect(approval).toEqual({ status: "fulfilled", value: "ok" });
+      if (bill.status === "rejected")
+        expect(bill.reason).toMatchObject({ code: "ESTIMATE_LOCKED" });
+      expect(await listInvoicesForEstimate(revision.id, orgId)).toHaveLength(
+        bill.status === "fulfilled" ? 2 : 1
+      );
+      expect((await listInvoiceableEstimates(orgId, "Pat")).items).toEqual([]);
+      await expect(
+        createInvoice(orgId, { estimateId: revision.id, amount: 0.01 })
+      ).rejects.toMatchObject({ code: "INVOICE_OVERBILL" });
+    } finally {
+      await prisma.organization.delete({ where: { id: orgId } });
+    }
+  });
+
+  it("ignores unrelated approvals and foreign revision links and rejects stale job writes", async () => {
+    const a = await makeSentEstimate();
+    const b = await makeSentEstimate();
+    try {
+      await approve(a.estimateId);
+      await approve(b.estimateId);
+      const separate = await prisma.estimate.create({
+        data: {
+          orgId: a.orgId,
+          siteMeasureId: a.siteMeasureId,
+          estimateNumber: 10,
+          status: "approved",
+        },
+      });
+      const second = await reviseEstimate(a.estimateId, a.orgId);
+      if (!second) throw new Error("Missing revision");
+      // Simulate a bad legacy link. Even sharing a measure must not cross orgs.
+      await prisma.estimate.update({
+        where: { id: b.estimateId },
+        data: { siteMeasureId: a.siteMeasureId, revisedFromId: a.estimateId },
+      });
+      const foreignDraft = await prisma.estimate.create({
+        data: {
+          orgId: b.orgId,
+          siteMeasureId: a.siteMeasureId,
+          estimateNumber: 2,
+        },
+      });
+      await approve(second.id);
+      expect(
+        await prisma.estimate.findUnique({
+          where: { id: foreignDraft.id },
+          select: { status: true },
+        })
+      ).toEqual({ status: "draft" });
+      expect(
+        await prisma.estimate.count({
+          where: {
+            id: { in: [separate.id, b.estimateId] },
+            status: "approved",
+          },
+        })
+      ).toBe(2);
+      expect(
+        await createInvoice(b.orgId, { estimateId: a.estimateId, amount: 1 })
+      ).toBeNull();
+      expect(await listInvoicesForEstimate(second.id, b.orgId)).toEqual([]);
+      await expect(
+        createEvent(a.orgId, {
+          type: "job",
+          estimateId: a.estimateId,
+          title: "Install",
+          date: new Date("2030-05-13"),
+          startTime: "08:30",
+          endTime: "15:00",
+        })
+      ).rejects.toMatchObject({ code: "VALIDATION_FAILED" });
+      await expect(deleteEstimate(a.estimateId, a.orgId)).rejects.toMatchObject(
+        { code: "CONFLICT" }
+      );
+    } finally {
+      await prisma.organization.deleteMany({
+        where: { id: { in: [a.orgId, b.orgId] } },
+      });
+    }
   });
 });

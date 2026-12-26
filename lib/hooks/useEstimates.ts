@@ -85,6 +85,8 @@ export interface EstimateDetail {
   lineItems: LineItemCalc[];
   org?: { name: string; defaultDepositPct: number } | null;
   estimateEvents?: EstimateDeclineEvent[];
+  revisedFromId?: number | null;
+  hasApprovedRevision?: boolean;
   revisedFrom?: { id: number; estimateNumber: number } | null;
   revisedBy?: { id: number; estimateNumber: number }[];
 }
@@ -140,6 +142,7 @@ export function useEstimates(params: EstimateListParams) {
 export function useEstimate(id: number) {
   return useQuery({
     queryKey: ["estimates", id],
+    staleTime: 0,
     queryFn: () =>
       apiFetch<EstimateDetail>(
         `/api/estimates/${id}`,
