@@ -4,8 +4,8 @@ import { saveEstimate } from "@/lib/repositories/estimateRepo";
 
 vi.mock("@/lib/prisma", () => {
   const tx = {
+    $queryRaw: vi.fn(),
     estimate: {
-      findFirst: vi.fn(),
       update: vi.fn(),
     },
     lineItem: {
@@ -30,7 +30,7 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("saveEstimate lockdown", () => {
   it("throws EstimateLockedError and does not mutate when estimate is approved", async () => {
-    tx.estimate.findFirst.mockResolvedValue({ id: 7, status: "approved" });
+    tx.$queryRaw.mockResolvedValue([{ status: "approved" }]);
     await expect(
       saveEstimate(7, "org_1", { markupPct: 5 })
     ).rejects.toBeInstanceOf(EstimateLockedError);
@@ -38,7 +38,7 @@ describe("saveEstimate lockdown", () => {
   });
 
   it("throws EstimateLockedError and does not mutate when estimate is declined", async () => {
-    tx.estimate.findFirst.mockResolvedValue({ id: 7, status: "declined" });
+    tx.$queryRaw.mockResolvedValue([{ status: "declined" }]);
     await expect(
       saveEstimate(7, "org_1", { markupPct: 5 })
     ).rejects.toBeInstanceOf(EstimateLockedError);

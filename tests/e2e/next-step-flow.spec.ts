@@ -1,6 +1,12 @@
-import { type APIRequestContext, expect, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  type Browser,
+  expect,
+  test,
+} from "@playwright/test";
 import { loginAsWorkerOrg } from "./fixtures/org";
 import {
+  approveAsCustomer,
   createCustomer,
   createEstimate,
   createSiteMeasure,
@@ -10,6 +16,7 @@ import {
 
 /** An approved estimate with a real total: 100 ft² × $8.50 = $850. */
 async function seedPricedApprovedEstimate(
+  browser: Browser,
   request: APIRequestContext,
   siteMeasureId: number
 ): Promise<number> {
@@ -33,8 +40,7 @@ async function seedPricedApprovedEstimate(
   });
   expect(patch.ok()).toBeTruthy();
   const token = await getApprovalToken(request, id);
-  const res = await request.post(`/api/estimate-review/${token}/approve`);
-  expect(res.status()).toBe(200);
+  await approveAsCustomer(browser, token);
   return id;
 }
 
@@ -122,7 +128,11 @@ test.describe("21.2 Next step on the estimate", () => {
     const name = `NextStep ${Date.now()}`;
     const customer = await createCustomer(ctx.request, { name });
     const sm = await createSiteMeasure(ctx.request, customer.id);
-    const estimateId = await seedPricedApprovedEstimate(ctx.request, sm.id);
+    const estimateId = await seedPricedApprovedEstimate(
+      browser,
+      ctx.request,
+      sm.id
+    );
     const est = await (
       await ctx.request.get(`/api/estimates/${estimateId}`)
     ).json();
@@ -166,7 +176,11 @@ test.describe("21.2 Next step on the estimate", () => {
     const name = `Schedule ${Date.now()}`;
     const customer = await createCustomer(ctx.request, { name });
     const sm = await createSiteMeasure(ctx.request, customer.id);
-    const estimateId = await seedPricedApprovedEstimate(ctx.request, sm.id);
+    const estimateId = await seedPricedApprovedEstimate(
+      browser,
+      ctx.request,
+      sm.id
+    );
     await seedInvoice(ctx.request, estimateId, { pct: 0.3 });
 
     await page.goto(`/estimates/${estimateId}`);

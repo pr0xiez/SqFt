@@ -193,10 +193,10 @@ const ESTIMATE_PUBLIC_INCLUDE = {
   siteMeasure: {
     include: {
       location: { include: { customer: true } },
-      items: { orderBy: { sortOrder: "asc" } },
+      items: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
     },
   },
-  lineItems: { orderBy: { sortOrder: "asc" } },
+  lineItems: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
   org: {
     select: {
       name: true,
@@ -511,6 +511,20 @@ export async function createEstimate(
   });
 }
 
+// Wait for any in-flight approval before checking whether a save or
+// resend can change the estimate. This also covers line-only edits.
+async function lockEstimate(
+  tx: Prisma.TransactionClient,
+  id: number,
+  orgId: string
+) {
+  const [row] = await tx.$queryRaw<{ status: string; sentAt: Date | null }[]>`
+    SELECT status, "sentAt" FROM "Estimate" WHERE id = ${id} AND "orgId" = ${orgId}
+    FOR NO KEY UPDATE
+  `;
+  return row;
+}
+
 export async function saveEstimate(
   id: number,
   orgId: string,
@@ -537,10 +551,7 @@ export async function saveEstimate(
   const { lineItems, ...topLevel } = patch;
 
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.estimate.findFirst({
-      where: { id, orgId },
-      select: { id: true, status: true },
-    });
+    const existing = await lockEstimate(tx, id, orgId);
     if (!existing) return null;
     if (isEstimateLocked(existing.status)) {
       throw new EstimateLockedError(existing.status);
@@ -552,9 +563,6 @@ export async function saveEstimate(
         data: topLevel,
       });
       if (result.count === 0) return null;
-    } else {
-      const exists = await tx.estimate.count({ where: { id, orgId } });
-      if (exists === 0) return null;
     }
 
     if (lineItems !== undefined) {
@@ -740,10 +748,7 @@ export async function markEstimateSent(
   input: MarkEstimateSentInput
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.estimate.findFirst({
-      where: { id, orgId },
-      select: { id: true, status: true, sentAt: true },
-    });
+    const existing = await lockEstimate(tx, id, orgId);
     if (!existing) return false;
 
     await tx.estimate.updateMany({
@@ -836,15 +841,7 @@ export async function declineEstimateByToken(
   input: DeclineEstimateInput
 ): Promise<DeclineResult> {
   return prisma.$transaction(async (tx) => {
-    const q = await tx.estimate.findFirst({
-      where: { id: estimateId },
-      select: { status: true },
-    });
-    if (!q) return "not_found";
-    if (q.status === "approved") return "already_approved";
-    if (q.status === "declined") return "already_declined";
-
-    await tx.estimate.updateMany({
+    const { count } = await tx.estimate.updateMany({
       where: { id: estimateId, status: { in: [...OPEN_ESTIMATE_STATUSES] } },
       data: {
         status: "declined",
@@ -852,6 +849,18 @@ export async function declineEstimateByToken(
         declineReason: input.reason,
       },
     });
+
+    // An approval that wins the race must not also log a decline.
+    if (count === 0) {
+      const current = await tx.estimate.findUnique({
+        where: { id: estimateId },
+        select: { status: true },
+      });
+      if (!current) return "not_found";
+      return current.status === "approved"
+        ? "already_approved"
+        : "already_declined";
+    }
 
     await tx.estimateEvent.create({
       data: {
@@ -873,9 +882,10 @@ export async function declineEstimateByToken(
  * itself authorizes access). Returns null on miss.
  */
 export async function getEstimateByToken(
-  token: string
+  token: string,
+  db: Prisma.TransactionClient = prisma
 ): Promise<EstimateWithPublicView | null> {
-  return prisma.estimate.findUnique({
+  return db.estimate.findUnique({
     where: { approvalToken: token },
     include: ESTIMATE_PUBLIC_INCLUDE,
   });

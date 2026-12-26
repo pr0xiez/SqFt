@@ -85,6 +85,7 @@ test.describe("5.2 Send lockdown", () => {
     await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
