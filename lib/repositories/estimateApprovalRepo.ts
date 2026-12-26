@@ -1,8 +1,9 @@
 import { OPEN_ESTIMATE_STATUSES } from "@/lib/estimateStatus";
 import { fromPrismaEstimate } from "@/lib/estimateView";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
-import { snapshotEstimate } from "@/lib/estimateView/snapshot";
+import { snapshotEstimate, snapshotPricing } from "@/lib/estimateView/snapshot";
 import { prisma } from "@/lib/prisma";
+import { pricingInputs } from "./estimatePricing";
 import { getEstimateByToken } from "./estimateRepo";
 
 /**
@@ -116,12 +117,17 @@ export async function approveEstimateByToken(
       select: { id: true },
     });
     if (superseded.length > 0) {
+      const siblings = await tx.estimate.findMany({
+        where: { orgId: e.orgId, id: { in: superseded.map((row) => row.id) } },
+        select: { id: true, ...pricingInputs },
+      });
       await tx.estimateEvent.createMany({
-        data: superseded.map(({ id }) => ({
-          estimateId: id,
+        data: siblings.map((sibling) => ({
+          estimateId: sibling.id,
           type: "declined",
           source: "system_supersede",
           metadata: {
+            pricing: snapshotPricing(fromPrismaEstimate(sibling)),
             supersededByEstimateId: e.id,
             supersededByEstimateNumber: e.estimateNumber,
           },

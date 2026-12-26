@@ -18,7 +18,7 @@ import {
   type EstimateSavePatch,
   reduceEstimateDraft,
 } from "@/lib/estimateDraft";
-import { computeEstimateView } from "@/lib/estimateView";
+import { computeEstimateView, type EstimateView } from "@/lib/estimateView";
 import type { LineItemTemplate } from "@/lib/hooks/useLineItemTemplates";
 import type { RoomItem } from "@/lib/utils";
 import { QtyMode, roomSqft } from "@/lib/utils";
@@ -30,6 +30,7 @@ interface Props {
   rooms: RoomItem[];
   markupPct: number;
   depositPct: number;
+  frozenView?: EstimateView;
   readOnly?: boolean;
   templates?: LineItemTemplate[];
   onSave: (patch: EstimateSavePatch) => Promise<void>;
@@ -45,6 +46,7 @@ export function LineItemSection({
   rooms,
   markupPct: initialMarkup,
   depositPct: initialDeposit,
+  frozenView,
   readOnly = false,
   templates = [],
   onSave,
@@ -84,13 +86,14 @@ export function LineItemSection({
 
   const view = useMemo(
     () =>
+      frozenView ??
       computeEstimateView({
         lineItems: draft.lineItems,
         items: rooms,
         markupPct: draft.markupPct,
         depositPct: draft.depositPct,
       }),
-    [draft, rooms]
+    [draft, rooms, frozenView]
   );
   const lineById = useMemo(
     () => new Map(view.lines.map((l) => [l.id, l])),

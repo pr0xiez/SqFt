@@ -23,40 +23,11 @@ const { getDashboardRevenue } = await import("@/lib/dashboard/revenue");
 
 beforeEach(() => vi.clearAllMocks());
 
-/** A manual-qty estimate row: total = qty * rate * (1 + markupPct/100). */
-function estimateRow(over: {
-  approvedAt: Date | null;
-  qty: number;
-  rate: number;
-  markupPct?: number;
-}) {
-  return {
-    markupPct: over.markupPct ?? 0,
-    depositPct: 0,
-    approvedAt: over.approvedAt,
-    lineItems: [
-      {
-        id: 1,
-        name: "Flooring",
-        description: null,
-        rate: over.rate,
-        qtyMode: "manual",
-        qty: over.qty,
-        wastePct: 0,
-        unitLabel: "sqft",
-        linkedRoomIds: [],
-        sortOrder: 0,
-      },
-    ],
-    siteMeasure: { items: [] },
-  };
-}
-
 describe("getApprovedEstimateRevenueRows", () => {
   it("queries approved estimates in the given range and reduces each to {approvedAt, total}", async () => {
     const approvedAt = new Date("2026-08-10T12:00:00Z");
     estimateFindMany.mockResolvedValue([
-      estimateRow({ approvedAt, qty: 100, rate: 5 }), // 500
+      { approvedAt, total: 500 }, // 500
     ]);
 
     const gte = new Date(2026, 7, 1);
@@ -82,45 +53,22 @@ describe("getApprovedEstimateRevenueRows", () => {
     });
   });
 
-  it("includes multi-box area in booked revenue instead of treating null w/l as zero", async () => {
-    const approvedAt = new Date("2026-08-10T12:00:00Z");
-    const row = estimateRow({ approvedAt, qty: 0, rate: 2 });
+  it("reads only frozen totals, even after measured rooms disappear", async () => {
+    const approvedAt = new Date();
     estimateFindMany.mockResolvedValue([
-      {
-        ...row,
-        lineItems: [
-          {
-            ...row.lineItems[0],
-            qtyMode: "linked_area",
-            qty: null,
-            linkedRoomIds: [10],
-          },
-        ],
-        siteMeasure: {
-          items: [
-            {
-              id: 10,
-              type: "room",
-              w: null,
-              l: null,
-              segments: [
-                { w: 10, l: 12 },
-                { w: 4, l: 3 },
-              ],
-            },
-          ],
-        },
-      },
+      { approvedAt, total: 2122.47 },
+      { approvedAt, total: null },
     ]);
     expect(
-      await getApprovedEstimateRevenueRows("org1", {
-        gte: new Date("2026-08-01"),
-      })
-    ).toEqual([{ approvedAt, total: 264 }]);
-    expect(
-      estimateFindMany.mock.calls[0][0].select.siteMeasure.select.items.select
-        .segments
-    ).toBe(true);
+      await getApprovedEstimateRevenueRows("org1", { gte: new Date(0) })
+    ).toEqual([
+      { approvedAt, total: 2122.47 },
+      { approvedAt, total: 0 },
+    ]);
+    expect(estimateFindMany.mock.calls[0][0].select).toEqual({
+      approvedAt: true,
+      total: true,
+    });
   });
 });
 
@@ -151,9 +99,7 @@ describe("getDashboardKpis and getDashboardRevenue share one query path", () => 
     // to this same fixture; only the MTD-shaped one matters here.
     estimateFindMany.mockImplementation(({ where }) => {
       if (where.status === "approved" && "gte" in where.approvedAt) {
-        return Promise.resolve([
-          estimateRow({ approvedAt, qty: 40, rate: 10 }),
-        ]); // 400
+        return Promise.resolve([{ approvedAt, total: 400 }]); // 400
       }
       return Promise.resolve([]);
     });
