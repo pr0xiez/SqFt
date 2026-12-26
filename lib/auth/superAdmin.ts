@@ -1,7 +1,7 @@
 import { getEnv } from "@/lib/env";
 
 /**
- * Super-admin allowlist gate.
+ * Pass only the account’s unique loginEmail, never a tenant contact email.
  *
  * Membership is controlled by the `SUPER_ADMIN_EMAILS` environment variable
  * (comma-separated). There is no DB column and no UI management surface —

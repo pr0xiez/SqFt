@@ -1,6 +1,7 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 import { loginAsFreshOrg, loginAsSecondaryOrg } from "./fixtures/org";
 import {
+  approveAsCustomer,
   createCustomerAndEstimate,
   createEstimate,
   getApprovalToken,
@@ -145,13 +146,7 @@ for (const deposit of [0, 1725.77]) {
       await api.post(`/api/estimates/${original.id}/revise`)
     ).json();
     const revisedToken = await priceAndSend(api, revision.id, 5952.58);
-    expect(
-      (
-        await customer.request.post(
-          `/api/estimate-review/${revisedToken}/approve`
-        )
-      ).status()
-    ).toBe(200);
+    await approveAsCustomer(browser, revisedToken);
     await customer.close();
 
     await page.goto(`/estimates/${original.id}`);

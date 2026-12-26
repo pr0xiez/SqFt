@@ -15,45 +15,6 @@ const { getDashboardRevenue } = await import("@/lib/dashboard/revenue");
 // real "future" bucket (22-30) to exercise the isFuture short-circuit.
 const FAKE_NOW = new Date(2026, 5, 15, 12, 0, 0, 0);
 
-interface RevenueRowOpts {
-  rate: number;
-  qty: number;
-  approvedAt: Date;
-  markupPct?: number;
-  depositPct?: number;
-}
-
-/** Minimal row shaped like revenue.ts's `revenueSelect` Prisma read — enough
- *  for `fromPrismaEstimate` + `computeEstimateView` to roll up a total. */
-function makeRevenueRow({
-  rate,
-  qty,
-  approvedAt,
-  markupPct = 0,
-  depositPct = 0.3,
-}: RevenueRowOpts) {
-  return {
-    markupPct,
-    depositPct,
-    approvedAt,
-    lineItems: [
-      {
-        id: 1,
-        name: "Flooring",
-        description: null,
-        rate,
-        qtyMode: "manual",
-        qty,
-        wastePct: 0,
-        unitLabel: "sqft",
-        linkedRoomIds: [],
-        sortOrder: 0,
-      },
-    ],
-    siteMeasure: { items: [] },
-  };
-}
-
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers({ shouldAdvanceTime: true });
@@ -76,22 +37,18 @@ describe("getDashboardRevenue", () => {
   });
 
   it("buckets each approved estimate's total into its fixed week and sums mtdTotal from all of them", async () => {
-    const rowWeek1 = makeRevenueRow({
-      rate: 10,
-      qty: 10,
+    const rowWeek1 = {
+      total: 100,
       approvedAt: new Date(2026, 5, 3, 12, 0, 0), // Jun 3 -> week "1-7"
-    }); // total 100
-    const rowWeek2 = makeRevenueRow({
-      rate: 10,
-      qty: 20,
+    }; // total 100
+    const rowWeek2 = {
+      total: 200,
       approvedAt: new Date(2026, 5, 10, 12, 0, 0), // Jun 10 -> week "8-14"
-    }); // total 200
-    const rowWeek3 = makeRevenueRow({
-      rate: 10,
-      qty: 30,
-      markupPct: 10,
+    }; // total 200
+    const rowWeek3 = {
+      total: 330,
       approvedAt: new Date(2026, 5, 18, 12, 0, 0), // Jun 18 -> week "15-21"
-    }); // subtotal 300 + 10% = 330
+    }; // subtotal 300 + 10% = 330
 
     estimateFindMany.mockResolvedValue([rowWeek1, rowWeek2, rowWeek3]);
 
@@ -129,16 +86,14 @@ describe("getDashboardRevenue", () => {
   });
 
   it("excludes an estimate approved just outside a week's boundary from that bucket", async () => {
-    const justBefore = makeRevenueRow({
-      rate: 1,
-      qty: 1,
+    const justBefore = {
+      total: 1,
       approvedAt: new Date(2026, 5, 7, 23, 59, 59, 998), // still within week 1
-    });
-    const justAfter = makeRevenueRow({
-      rate: 1,
-      qty: 100,
+    };
+    const justAfter = {
+      total: 100,
       approvedAt: new Date(2026, 5, 8, 0, 0, 0, 0), // rolls into week 2
-    });
+    };
 
     estimateFindMany.mockResolvedValue([justBefore, justAfter]);
 

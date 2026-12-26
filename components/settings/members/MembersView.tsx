@@ -27,9 +27,11 @@ function MemberTableHead() {
 }
 
 export function MembersView({
+  orgSlug,
   initial,
   currentUserId,
 }: {
+  orgSlug: string;
   initial: Row[];
   currentUserId: string;
 }) {
@@ -67,6 +69,11 @@ export function MembersView({
         ))}
       </div>
 
+      <p className="mb-3 text-sm text-[var(--ink-2)]">
+        Give new members the organization code{" "}
+        <strong className="break-all">{orgSlug}</strong> to enter with their
+        email and password at sign-in.
+      </p>
       <AddMemberForm onCreated={upsert} />
 
       {archived.length > 0 && (

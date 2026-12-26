@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import type { OperatorEstimateStatus } from "@/lib/estimateStatus";
+import type { EstimateView } from "@/lib/estimateView";
 import { apiFetch } from "@/lib/hooks/apiFetch";
 import type { SortDirection } from "@/lib/sort";
 import type { LineItemCalc, RoomItem } from "@/lib/utils";
@@ -47,6 +48,7 @@ export interface EstimateDeclineEvent {
 }
 
 export interface EstimateDetail {
+  frozenView?: EstimateView;
   id: number;
   orgId: string;
   siteMeasureId: number;

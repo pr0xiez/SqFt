@@ -72,7 +72,7 @@ test.describe("17.2 Customer detail — stats & pipeline", () => {
     // 1 approved, 1 declined, 1 open on this site measure. Approving an estimate
     // supersedes (auto-declines) its open siblings, so the plain draft is seeded
     // LAST — after the approval — to leave exactly one open estimate.
-    await seedApprovedEstimate(ctx.request, sm.id);
+    await seedApprovedEstimate(browser, ctx.request, sm.id);
     await seedDeclinedEstimate(ctx.request, sm.id);
     await seedEstimateWithLineItem(ctx.request, sm.id);
 
@@ -227,7 +227,11 @@ test.describe("17.4 Customer detail — hub", () => {
       name: `Hub ${Date.now()}`,
     });
     const sm = await createSiteMeasure(ctx.request, customer.id);
-    const { estimateId } = await seedApprovedEstimate(ctx.request, sm.id);
+    const { estimateId } = await seedApprovedEstimate(
+      browser,
+      ctx.request,
+      sm.id
+    );
 
     await page.goto(`/customers/${customer.id}`);
     await expect(page.getByText("Loading…")).toHaveCount(0);

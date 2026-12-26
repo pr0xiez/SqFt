@@ -48,6 +48,7 @@ test.describe("13.1 Estimates list page", () => {
     const page = await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
@@ -137,7 +138,7 @@ test.describe("13.2 Estimates list — server-driven pagination", () => {
       name: approvedName,
     });
     const approvedSm = await createSiteMeasure(ctx.request, approvedCust.id);
-    await seedApprovedEstimate(ctx.request, approvedSm.id);
+    await seedApprovedEstimate(browser, ctx.request, approvedSm.id);
 
     const draftCust = await createCustomer(ctx.request, { name: draftName });
     const draftSm = await createSiteMeasure(ctx.request, draftCust.id);

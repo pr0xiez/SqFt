@@ -1,17 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { type Ref, useEffect, useImperativeHandle, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { DecimalInput } from "@/components/ui/DecimalInput";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { RulerIcon, TrashIcon, XIcon } from "@/components/ui/icons";
 import type { SiteMeasure } from "@/lib/hooks/useSiteMeasures";
+import type { RoomSave } from "@/lib/siteMeasures/schema";
 import type { RoomItem, RoomSegment } from "@/lib/utils";
 import { roomSegments, roomSqft, segmentSqft } from "@/lib/utils";
 
 interface Props {
   siteMeasure: SiteMeasure;
-  onSave: (items: RoomItem[]) => Promise<RoomItem[] | undefined>;
+  onSave: (
+    items: RoomItem[],
+    save: RoomSave
+  ) => Promise<(RoomItem & { clientKey?: string | null })[] | undefined>;
+  ref?: Ref<{ flush: () => Promise<boolean> }>;
 }
 
 let _nextId = Date.now();
@@ -44,45 +49,93 @@ function toEditorItem(item: RoomItem): EditorItem {
   };
 }
 
-export function RoomSection({ siteMeasure, onSave }: Props) {
+// The editor owns one pending snapshot. Its local keys never change, so
+// reconciling a save cannot move focus or replace a newer input draft.
+function roomSaver(baseRevision: number, save: Props["onSave"]) {
+  const editorId = crypto.randomUUID();
+  const savedIds = new Map<string, number>();
+  let revision = baseRevision;
+  let pending: EditorItem[] | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let flight: Promise<boolean> | undefined;
+
+  async function flush(exiting = false): Promise<boolean> {
+    clearTimeout(timer);
+    timer = undefined;
+    // On pagehide we cannot wait for a response before sending the final
+    // snapshot. The parent lock and revision order these two writes.
+    if (flight && !exiting) {
+      const ok = await flight;
+      if (timer || !pending) return ok;
+      return flush();
+    }
+    if (!pending) return true;
+    const snapshot = pending;
+    pending = undefined;
+    const roomSave = { editorId, baseRevision, revision: ++revision };
+    const payload = snapshot.map(({ id, segments, ...rest }, sortOrder) => ({
+      ...rest,
+      id: savedIds.get(`${editorId}/${id}`) ?? id,
+      sortOrder,
+      segments: segments?.map(({ w, l }) => ({ w, l })),
+    }));
+    const request = save(payload, roomSave).then((saved) => {
+      if (roomSave.revision !== revision) return true;
+      if (!saved) {
+        pending ??= snapshot;
+        return false;
+      }
+      for (const row of saved) {
+        if (row.clientKey) savedIds.set(row.clientKey, row.id);
+      }
+      return true;
+    });
+    flight = request;
+    try {
+      return await request;
+    } finally {
+      if (flight === request) flight = undefined;
+    }
+  }
+
+  function queue(items: EditorItem[]) {
+    pending = items;
+    clearTimeout(timer);
+    timer = setTimeout(() => void flush(), 500);
+  }
+
+  return { queue, flush };
+}
+
+export function RoomSection({ siteMeasure, onSave, ref }: Props) {
   const [items, setItems] = useState<EditorItem[]>(() =>
     (siteMeasure.items ?? []).map(toEditorItem)
   );
   // Id of a just-added room whose name input should grab focus once.
   const [focusId, setFocusId] = useState<number | null>(null);
 
-  // Keep local ids stable for React focus and drafts. PATCH returns the saved
-  // rows in sortOrder, so match them to the submitted snapshot, not live state.
-  const savedIds = useRef(new Map<number, number>());
-  const pending = useRef<EditorItem[] | null>(null);
-  const saving = useRef(false);
+  const [saver] = useState(() =>
+    roomSaver(siteMeasure.roomRevision ?? 0, onSave)
+  );
+  useImperativeHandle(ref, () => ({ flush: () => saver.flush() }), [saver]);
 
-  async function commit(newItems: EditorItem[]) {
+  useEffect(() => {
+    const exit = () => void saver.flush(true);
+    const hide = () => {
+      if (document.visibilityState === "hidden") exit();
+    };
+    window.addEventListener("pagehide", exit);
+    document.addEventListener("visibilitychange", hide);
+    return () => {
+      window.removeEventListener("pagehide", exit);
+      document.removeEventListener("visibilitychange", hide);
+      exit();
+    };
+  }, [saver]);
+
+  function commit(newItems: EditorItem[]) {
     setItems(newItems);
-    pending.current = newItems;
-    if (saving.current) return;
-
-    // Each save replaces the full list. Only the latest queued edit is needed.
-    saving.current = true;
-    try {
-      while (pending.current) {
-        const snapshot: EditorItem[] = pending.current;
-        pending.current = null;
-        const saved = await onSave(
-          snapshot.map(({ id, segments, ...rest }, sortOrder) => ({
-            ...rest,
-            id: savedIds.current.get(id) ?? id,
-            sortOrder,
-            segments: segments?.map(({ w, l }) => ({ w, l })),
-          }))
-        );
-        saved?.forEach((row, index) => {
-          savedIds.current.set(snapshot[index].id, row.id);
-        });
-      }
-    } finally {
-      saving.current = false;
-    }
+    saver.queue(newItems);
   }
 
   function addRoom() {
@@ -140,7 +193,14 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
   const grossArea = rooms.reduce((s, r) => s + roomSqft(r), 0);
 
   return (
-    <div className="space-y-3 mb-4">
+    <fieldset
+      aria-label="Rooms and field notes"
+      className="min-w-0 space-y-3 mb-4"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget))
+          void saver.flush();
+      }}
+    >
       {items.length === 0 && (
         <div className="card">
           <EmptyState
@@ -231,6 +291,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                     <DecimalInput
                       value={seg.l ?? null}
                       allowEmpty
+                      commitOnChange
                       onCommit={(n) => updateSegment(item, seg.key, { l: n })}
                       placeholder="L"
                       className={dimInputClass}
@@ -244,6 +305,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                     <DecimalInput
                       value={seg.w ?? null}
                       allowEmpty
+                      commitOnChange
                       onCommit={(n) => updateSegment(item, seg.key, { w: n })}
                       placeholder="W"
                       className={dimInputClass}
@@ -352,6 +414,6 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
           </div>
         </div>
       )}
-    </div>
+    </fieldset>
   );
 }

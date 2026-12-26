@@ -52,9 +52,9 @@ describe("dashboard repository tenant boundaries", () => {
         declinedAt: { gte: start, lt: end },
       },
     });
-    expect(
-      mocks.estimateFindMany.mock.calls[1][0].select.siteMeasure.select.items
-        .select.segments
-    ).toBe(true);
+    expect(mocks.estimateFindMany.mock.calls[1][0].select).toEqual({
+      approvedAt: true,
+      total: true,
+    });
   });
 });

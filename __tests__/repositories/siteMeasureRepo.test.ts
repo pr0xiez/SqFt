@@ -448,7 +448,7 @@ describe("saveSiteMeasure", () => {
       data: { linkedRoomIds: [10] },
     });
     expect(txEstimateUpdate).toHaveBeenCalledWith({
-      where: { id: 5 },
+      where: { id: 5, status: { in: ["draft", "sent", "viewed"] } },
       data: { total: 206.25 },
     });
     expect(txEstimateFindMany).toHaveBeenCalledWith(

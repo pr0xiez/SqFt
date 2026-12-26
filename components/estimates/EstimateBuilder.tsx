@@ -93,12 +93,14 @@ export function EstimateBuilderView({ estimateId }: Props) {
     (i): i is RoomItem => i.type === "room"
   );
 
-  const estimateView = computeEstimateView({
-    lineItems: estimate.lineItems ?? [],
-    items: estimate.siteMeasure.items,
-    markupPct: estimate.markupPct,
-    depositPct: estimate.depositPct,
-  });
+  const estimateView =
+    estimate.frozenView ??
+    computeEstimateView({
+      lineItems: estimate.lineItems ?? [],
+      items: estimate.siteMeasure.items,
+      markupPct: estimate.markupPct,
+      depositPct: estimate.depositPct,
+    });
 
   const billing = computeEstimateBilling(
     estimateView.total,
@@ -336,6 +338,8 @@ export function EstimateBuilderView({ estimateId }: Props) {
 
       {/* Line Items + inline totals/settings */}
       <LineItemSection
+        key={locked ? "locked" : "draft"}
+        frozenView={estimate.frozenView}
         lineItems={estimate.lineItems ?? []}
         rooms={rooms}
         markupPct={estimate.markupPct}

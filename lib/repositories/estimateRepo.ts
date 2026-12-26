@@ -11,7 +11,8 @@ import {
   type OperatorEstimateStatus,
 } from "@/lib/estimateStatus";
 import type { EstimateStatusFilter } from "@/lib/estimates/statusFilter";
-import { type fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
+import { fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
+import { snapshotPricing } from "@/lib/estimateView/snapshot";
 import type { Paginated } from "@/lib/pagination/types";
 import { prisma } from "@/lib/prisma";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/lib/schedule/backlog";
 import type { SortDirection } from "@/lib/sort";
 import { generateToken } from "@/lib/tokens";
+import { pricingDecision, pricingInputs } from "./estimatePricing";
 import { includePriorInvoices, revisionBilling } from "./estimateRevisions";
 
 /** Minimal hydrate shape `syncEstimateTotal` needs — matches the input of
@@ -52,7 +54,11 @@ async function syncEstimateTotal(
 ): Promise<number | null> {
   const total =
     hydrated.lineItems.length === 0 ? null : viewFromPrisma(hydrated).total;
-  await tx.estimate.update({ where: { id: estimateId }, data: { total } });
+  // If a decision raced this write, roll back the entire edit (including links).
+  await tx.estimate.update({
+    where: { id: estimateId, status: { in: [...OPEN_ESTIMATE_STATUSES] } },
+    data: { total },
+  });
   return total;
 }
 
@@ -194,10 +200,10 @@ const ESTIMATE_PUBLIC_INCLUDE = {
   siteMeasure: {
     include: {
       location: { include: { customer: true } },
-      items: { orderBy: { sortOrder: "asc" } },
+      items: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
     },
   },
-  lineItems: { orderBy: { sortOrder: "asc" } },
+  lineItems: { orderBy: [{ sortOrder: "asc" }, { id: "asc" }] },
   org: {
     select: {
       name: true,
@@ -214,7 +220,7 @@ const ESTIMATE_PUBLIC_INCLUDE = {
       },
     },
   },
-  approval: true,
+  ...pricingDecision,
 } satisfies Prisma.EstimateInclude;
 
 const ESTIMATE_LIST_SELECT = {
@@ -241,7 +247,7 @@ export type EstimateWithSiteMeasureSummary = Prisma.EstimateGetPayload<{
 
 export type EstimateWithDetails = Prisma.EstimateGetPayload<{
   select: typeof ESTIMATE_DETAILS_SELECT;
-}> & { hasApprovedRevision?: boolean };
+}>;
 
 /** Server-only payload for the send pipeline — carries `approvalToken`.
  *  See {@link ESTIMATE_SEND_INCLUDE}; never return this from an API route. */
@@ -459,13 +465,10 @@ export async function listEstimatesForSiteMeasure(
   });
 }
 
-export async function getEstimate(
-  id: number,
-  orgId: string
-): Promise<EstimateWithDetails | null> {
+export async function getEstimate(id: number, orgId: string) {
   const estimate = await prisma.estimate.findFirst({
     where: { id, orgId },
-    select: ESTIMATE_DETAILS_SELECT,
+    select: { ...ESTIMATE_DETAILS_SELECT, ...pricingDecision },
   });
   if (!estimate?.revisedBy.length) return estimate;
   const billing = await revisionBilling(prisma, orgId, [estimate]);
@@ -533,6 +536,20 @@ export async function createEstimate(
   });
 }
 
+// Wait for any in-flight approval before checking whether a save or
+// resend can change the estimate. This also covers line-only edits.
+async function lockEstimate(
+  tx: Prisma.TransactionClient,
+  id: number,
+  orgId: string
+) {
+  const [row] = await tx.$queryRaw<{ status: string; sentAt: Date | null }[]>`
+    SELECT status, "sentAt" FROM "Estimate" WHERE id = ${id} AND "orgId" = ${orgId}
+    FOR NO KEY UPDATE
+  `;
+  return row;
+}
+
 export async function saveEstimate(
   id: number,
   orgId: string,
@@ -559,10 +576,7 @@ export async function saveEstimate(
   const { lineItems, ...topLevel } = patch;
 
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.estimate.findFirst({
-      where: { id, orgId },
-      select: { id: true, status: true },
-    });
+    const existing = await lockEstimate(tx, id, orgId);
     if (!existing) return null;
     if (isEstimateLocked(existing.status)) {
       throw new EstimateLockedError(existing.status);
@@ -574,9 +588,6 @@ export async function saveEstimate(
         data: topLevel,
       });
       if (result.count === 0) return null;
-    } else {
-      const exists = await tx.estimate.count({ where: { id, orgId } });
-      if (exists === 0) return null;
     }
 
     if (lineItems !== undefined) {
@@ -768,10 +779,7 @@ export async function markEstimateSent(
   input: MarkEstimateSentInput
 ): Promise<boolean> {
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.estimate.findFirst({
-      where: { id, orgId },
-      select: { id: true, status: true, sentAt: true },
-    });
+    const existing = await lockEstimate(tx, id, orgId);
     if (!existing) return false;
 
     await tx.estimate.updateMany({
@@ -864,16 +872,7 @@ export async function declineEstimateByToken(
   input: DeclineEstimateInput
 ): Promise<DeclineResult> {
   return prisma.$transaction(async (tx) => {
-    const q = await tx.estimate.findFirst({
-      where: { id: estimateId },
-      select: { status: true },
-    });
-    if (!q) return "not_found";
-    if (q.status === "approved" || q.status === "superseded")
-      return "already_approved";
-    if (q.status === "declined") return "already_declined";
-
-    await tx.estimate.updateMany({
+    const { count } = await tx.estimate.updateMany({
       where: { id: estimateId, status: { in: [...OPEN_ESTIMATE_STATUSES] } },
       data: {
         status: "declined",
@@ -882,6 +881,30 @@ export async function declineEstimateByToken(
       },
     });
 
+    // An approval that wins the race must not also log a decline.
+    if (count === 0) {
+      const current = await tx.estimate.findUnique({
+        where: { id: estimateId },
+        select: { status: true },
+      });
+      if (!current) return "not_found";
+      return current.status === "approved" || current.status === "superseded"
+        ? "already_approved"
+        : "already_declined";
+    }
+
+    // Read after winning the status change so an in-flight edit finishes
+    // before we freeze the lines and rooms for this decision.
+    const estimate = await tx.estimate.findUniqueOrThrow({
+      where: { id: estimateId },
+      select: { total: true, ...pricingInputs },
+    });
+    const pricing = snapshotPricing(fromPrismaEstimate(estimate));
+    const total = pricing.lineItems.length ? pricing.totals.total : null;
+    if (estimate.total !== total) {
+      await tx.estimate.update({ where: { id: estimateId }, data: { total } });
+    }
+
     await tx.estimateEvent.create({
       data: {
         estimateId,
@@ -889,7 +912,10 @@ export async function declineEstimateByToken(
         source: "customer",
         ip: input.ip ?? undefined,
         userAgent: input.userAgent ?? undefined,
-        metadata: input.reason ? { reason: input.reason } : undefined,
+        metadata: {
+          ...(input.reason ? { reason: input.reason } : {}),
+          pricing,
+        },
       },
     });
 
@@ -902,9 +928,10 @@ export async function declineEstimateByToken(
  * itself authorizes access). Returns null on miss.
  */
 export async function getEstimateByToken(
-  token: string
+  token: string,
+  db: Prisma.TransactionClient = prisma
 ): Promise<EstimateWithPublicView | null> {
-  return prisma.estimate.findUnique({
+  return db.estimate.findUnique({
     where: { approvalToken: token },
     include: ESTIMATE_PUBLIC_INCLUDE,
   });

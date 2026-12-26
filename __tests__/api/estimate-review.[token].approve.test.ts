@@ -1,29 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POST } from "@/app/api/estimate-review/[token]/approve/route";
+import { approveEstimateByToken } from "@/lib/repositories";
 import { makeRequest, params } from "./_helpers";
 
 vi.mock("@/lib/tenant", () => ({
   getOrgId: vi.fn().mockRejectedValue(new Error("public")),
 }));
-vi.mock("@/lib/repositories", () => ({
-  getEstimateByToken: vi.fn(),
-  approveEstimateByToken: vi.fn(),
-}));
+vi.mock("@/lib/repositories", () => ({ approveEstimateByToken: vi.fn() }));
 vi.mock("next/server", async (importOriginal) => {
   const mod = await importOriginal<typeof import("next/server")>();
   return { ...mod, after: vi.fn((cb: () => void) => cb()) };
 });
 
-const { getEstimateByToken, approveEstimateByToken } = await import(
-  "@/lib/repositories"
-);
-const { POST } = await import(
-  "@/app/api/estimate-review/[token]/approve/route"
-);
-
-const mockGetByToken = vi.mocked(getEstimateByToken);
 const mockApprove = vi.mocked(approveEstimateByToken);
-
-const validToken = "seed-token-1234567890";
+const token = "seed-token-1234567890";
+const url = `http://x/api/estimate-review/${token}/approve`;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -33,111 +24,50 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("POST /api/estimate-review/[token]/approve", () => {
-  it("approves with no body", async () => {
-    mockGetByToken.mockResolvedValue({
-      id: 1,
-      orgId: "org1",
-      estimateNumber: 5001,
-      status: "viewed",
-      markupPct: 0,
-      depositPct: 0.5,
-      lineItems: [],
-      date: new Date(),
-      siteMeasure: {
-        location: {
-          address: null,
-          customer: {
-            name: "Janet",
-            email: "h@example.com",
-            phone: null,
-          },
-        },
-        items: [],
-      },
-      org: {
-        name: "Acme",
-        address: null,
-        phone: null,
-        licenseNumber: null,
-        logo: null,
-      },
-      // biome-ignore lint/suspicious/noExplicitAny: partial test fixture
-    } as any);
+  it("passes the reviewed version and platform-verified IP, ignoring spoofed x-forwarded-for", async () => {
     mockApprove.mockResolvedValue("ok");
-
     const res = await POST(
-      makeRequest("POST", `http://x/api/estimate-review/${validToken}/approve`),
-      params({ token: validToken })
-    );
-    expect(res.status).toBe(200);
-    expect(mockApprove).toHaveBeenCalled();
-  });
-
-  it("records the platform-verified IP, ignoring a spoofed x-forwarded-for", async () => {
-    mockGetByToken.mockResolvedValue({
-      id: 1,
-      orgId: "org1",
-      estimateNumber: 5001,
-      status: "viewed",
-      markupPct: 0,
-      depositPct: 0.5,
-      lineItems: [],
-      date: new Date(),
-      siteMeasure: {
-        location: {
-          address: null,
-          customer: {
-            name: "Janet",
-            email: "h@example.com",
-            phone: null,
-          },
-        },
-        items: [],
-      },
-      org: {
-        name: "Acme",
-        address: null,
-        phone: null,
-        licenseNumber: null,
-        logo: null,
-      },
-      // biome-ignore lint/suspicious/noExplicitAny: partial test fixture
-    } as any);
-    mockApprove.mockResolvedValue("ok");
-
-    const res = await POST(
-      makeRequest(
-        "POST",
-        `http://x/api/estimate-review/${validToken}/approve`,
-        undefined,
-        {
-          "x-forwarded-for": "6.6.6.6",
-          "x-vercel-forwarded-for": "203.0.113.9",
-        }
-      ),
-      params({ token: validToken })
+      makeRequest("POST", url, undefined, {
+        "X-Estimate-Version": "reviewed",
+        "x-forwarded-for": "6.6.6.6",
+        "x-vercel-forwarded-for": "203.0.113.9",
+      }),
+      params({ token })
     );
     expect(res.status).toBe(200);
     expect(mockApprove).toHaveBeenCalledWith(
-      expect.objectContaining({ ip: "203.0.113.9" })
+      expect.objectContaining({
+        token,
+        priceVersion: "reviewed",
+        ip: "203.0.113.9",
+      })
     );
   });
 
-  it("returns NOT_FOUND for an unknown token", async () => {
-    mockGetByToken.mockResolvedValue(null);
+  it.each([
+    ["changed", 409, "ESTIMATE_CHANGED"],
+    ["not_found", 404, "NOT_FOUND"],
+    ["already_approved", 409, "CONFLICT"],
+    ["declined", 409, "CONFLICT"],
+  ] as const)("maps %s to %i", async (result, status, code) => {
+    mockApprove.mockResolvedValue(result);
     const res = await POST(
-      makeRequest("POST", `http://x/api/estimate-review/${validToken}/approve`),
-      params({ token: validToken })
+      makeRequest("POST", url, undefined, {
+        "X-Estimate-Version": "reviewed",
+      }),
+      params({ token })
     );
-    expect(res.status).toBe(404);
+    expect(res.status).toBe(status);
+    expect((await res.json()).error.code).toBe(code);
   });
 
-  it("returns CONFLICT when the estimate is already approved", async () => {
-    mockGetByToken.mockResolvedValue({ id: 1, status: "approved" } as never);
-    const res = await POST(
-      makeRequest("POST", `http://x/api/estimate-review/${validToken}/approve`),
-      params({ token: validToken })
+  it("gives pre-update tabs a reload message instead of a silent refresh", async () => {
+    mockApprove.mockResolvedValue("changed");
+    const res = await POST(makeRequest("POST", url), params({ token }));
+    expect(mockApprove).toHaveBeenCalledWith(
+      expect.objectContaining({ priceVersion: null })
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(428);
+    expect((await res.json()).error.message).toMatch(/reload/i);
   });
 });

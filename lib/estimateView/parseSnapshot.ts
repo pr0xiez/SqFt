@@ -74,6 +74,19 @@ const estimateSnapshotSchema = z.object({
 
 export type ParsedEstimateSnapshot = z.infer<typeof estimateSnapshotSchema>;
 
+const pricingSchema = estimateSnapshotSchema.pick({
+  items: true,
+  lineItems: true,
+  markupPct: true,
+  depositPct: true,
+  totals: true,
+});
+type PricingSnapshot = z.infer<typeof pricingSchema>;
+
+export function parsePricing(json: unknown): PricingSnapshot | null {
+  return pricingSchema.safeParse(json).data ?? null;
+}
+
 /** Validate a raw approval-snapshot JSON value (a Prisma Json column) at the
  *  DB → render trust boundary. Returns null on any shape mismatch so the
  *  caller can fall back rather than crash the customer-facing page. */
@@ -88,9 +101,7 @@ export function parseEstimateSnapshot(
  *  qty/subtotal plus the signed totals. Rendering from this (instead of
  *  recomputing from the line items) keeps the approved document immutable
  *  even if the area/markup math changes in a later release. */
-export function estimateViewFromSnapshot(
-  snap: ParsedEstimateSnapshot
-): EstimateView {
+export function estimateViewFromSnapshot(snap: PricingSnapshot): EstimateView {
   return {
     lines: snap.lineItems.map((li) => ({
       id: li.id,
@@ -107,7 +118,7 @@ export function estimateViewFromSnapshot(
 
 /** Snapshot rooms/notes → display `RoomItem`s. Retired shape values map to
  *  null (plain rect), matching how the live page narrows `shape`. */
-export function snapshotRoomItems(snap: ParsedEstimateSnapshot): RoomItem[] {
+export function snapshotRoomItems(snap: PricingSnapshot): RoomItem[] {
   return snap.items.map((i) => ({
     id: i.id,
     type: i.type,
@@ -122,9 +133,7 @@ export function snapshotRoomItems(snap: ParsedEstimateSnapshot): RoomItem[] {
 }
 
 /** Snapshot line items → `LineItemCalc`s for display components. */
-export function snapshotLineItemCalcs(
-  snap: ParsedEstimateSnapshot
-): LineItemCalc[] {
+export function snapshotLineItemCalcs(snap: PricingSnapshot): LineItemCalc[] {
   return snap.lineItems.map((li) => ({
     id: li.id,
     name: li.name,

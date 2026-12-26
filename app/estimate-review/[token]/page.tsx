@@ -4,6 +4,8 @@ import {
   PublicEstimateView,
 } from "@/components/estimates/PublicEstimateView";
 import { isEstimateLocked } from "@/lib/estimateStatus";
+import { fromPrismaEstimate } from "@/lib/estimateView";
+import { lockedPricing } from "@/lib/estimateView/lockedPricing";
 import {
   estimateViewFromSnapshot,
   parseEstimateSnapshot,
@@ -13,7 +15,6 @@ import {
 import { logError } from "@/lib/logger";
 import { getEstimateByToken, markEstimateViewed } from "@/lib/repositories";
 import { isValidTokenShape, trackPublicView } from "@/lib/tokens";
-import { parseQtyMode, parseRoomSegments } from "@/lib/utils";
 
 export const metadata = {
   title: "Estimate",
@@ -40,29 +41,28 @@ export default async function PublicEstimatePage({ params }: Props) {
     { type: "estimate", id: estimate.id }
   );
 
-  // An approved estimate renders from the approval snapshot — the frozen
-  // record of what the customer signed — not from the live rows, whose
-  // computed view can still drift (the underlying site measure stays
-  // editable after approval, and the area/markup math can change between
-  // releases). A snapshot that fails validation falls back to the live
-  // render rather than crashing the customer-facing page.
-  const snap = estimate.approval
-    ? parseEstimateSnapshot(estimate.approval.snapshot)
-    : null;
-  if (estimate.approval && snap === null) {
+  // The full approval snapshot also preserves the signed identities. Declines
+  // and legacy records use the same frozen pricing as the builder.
+  const signed =
+    estimate.status === "approved" || estimate.status === "superseded";
+  const snap =
+    signed && estimate.approval
+      ? parseEstimateSnapshot(estimate.approval.snapshot)
+      : null;
+  if (signed && estimate.approval && snap === null) {
     logError({
       path: "/estimate-review",
-      errorMessage: `approval snapshot for estimate ${estimate.id} failed validation; rendering live data`,
+      errorMessage: `approval snapshot for estimate ${estimate.id} failed validation; using fallback pricing`,
     });
   }
 
+  const frozen = snap ? null : lockedPricing(estimate);
   const live: PublicEstimate = {
     id: estimate.id,
     estimateNumber: estimate.estimateNumber,
     status: estimate.status as PublicEstimate["status"],
     date: estimate.date,
-    markupPct: estimate.markupPct,
-    depositPct: estimate.depositPct,
+    ...fromPrismaEstimate(estimate),
     siteMeasure: {
       id: estimate.siteMeasure.id,
       siteMeasureNumber: estimate.siteMeasure.siteMeasureNumber,
@@ -74,28 +74,6 @@ export default async function PublicEstimatePage({ params }: Props) {
           email: estimate.siteMeasure.location.customer.email,
         }
       : null,
-    items: estimate.siteMeasure.items.map((i) => ({
-      id: i.id,
-      type: i.type === "room" ? "room" : "note",
-      shape: i.shape === "rect" ? "rect" : null,
-      w: i.w,
-      l: i.l,
-      segments: parseRoomSegments(i.segments),
-      name: i.name,
-      note: i.note,
-      text: i.text,
-    })),
-    lineItems: estimate.lineItems.map((li) => ({
-      id: li.id,
-      name: li.name,
-      rate: li.rate,
-      qtyMode: parseQtyMode(li.qtyMode),
-      qty: li.qty,
-      wastePct: li.wastePct,
-      unitLabel: li.unitLabel,
-      linkedRoomIds: li.linkedRoomIds,
-      sortOrder: li.sortOrder,
-    })),
     org: {
       name: estimate.org.name,
       phone: estimate.org.phone,
@@ -141,13 +119,21 @@ export default async function PublicEstimatePage({ params }: Props) {
           logo: snap.org.logo ?? null,
         },
       }
-    : live;
+    : frozen
+      ? {
+          ...live,
+          items: frozen.items,
+          lineItems: frozen.lineItems,
+          markupPct: frozen.markupPct,
+          depositPct: frozen.depositPct,
+        }
+      : live;
 
   return (
     <PublicEstimateView
       estimate={view}
       token={token}
-      frozenView={snap ? estimateViewFromSnapshot(snap) : undefined}
+      frozenView={snap ? estimateViewFromSnapshot(snap) : frozen?.view}
     />
   );
 }
