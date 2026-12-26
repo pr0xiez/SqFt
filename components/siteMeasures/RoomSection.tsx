@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useRef, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import { DecimalInput } from "@/components/ui/DecimalInput";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -11,7 +11,7 @@ import { roomSegments, roomSqft, segmentSqft } from "@/lib/utils";
 
 interface Props {
   siteMeasure: SiteMeasure;
-  onSave: (items: RoomItem[]) => Promise<void>;
+  onSave: (items: RoomItem[]) => Promise<RoomItem[] | undefined>;
 }
 
 let _nextId = Date.now();
@@ -44,15 +44,6 @@ function toEditorItem(item: RoomItem): EditorItem {
   };
 }
 
-/** Strip editor-only segment keys back off before handing items to onSave. */
-function toSaveItems(items: EditorItem[]): RoomItem[] {
-  return items.map((item) =>
-    item.segments
-      ? { ...item, segments: item.segments.map(({ w, l }) => ({ w, l })) }
-      : (item as RoomItem)
-  );
-}
-
 export function RoomSection({ siteMeasure, onSave }: Props) {
   const [items, setItems] = useState<EditorItem[]>(() =>
     (siteMeasure.items ?? []).map(toEditorItem)
@@ -60,16 +51,38 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
   // Id of a just-added room whose name input should grab focus once.
   const [focusId, setFocusId] = useState<number | null>(null);
 
-  const save = useCallback(
-    async (newItems: EditorItem[]) => {
-      await onSave(toSaveItems(newItems));
-    },
-    [onSave]
-  );
+  // Keep local ids stable for React focus and drafts. PATCH returns the saved
+  // rows in sortOrder, so match them to the submitted snapshot, not live state.
+  const savedIds = useRef(new Map<number, number>());
+  const pending = useRef<EditorItem[] | null>(null);
+  const saving = useRef(false);
 
-  function commit(newItems: EditorItem[]) {
+  async function commit(newItems: EditorItem[]) {
     setItems(newItems);
-    save(newItems);
+    pending.current = newItems;
+    if (saving.current) return;
+
+    // Each save replaces the full list. Only the latest queued edit is needed.
+    saving.current = true;
+    try {
+      while (pending.current) {
+        const snapshot: EditorItem[] = pending.current;
+        pending.current = null;
+        const saved = await onSave(
+          snapshot.map(({ id, segments, ...rest }, sortOrder) => ({
+            ...rest,
+            id: savedIds.current.get(id) ?? id,
+            sortOrder,
+            segments: segments?.map(({ w, l }) => ({ w, l })),
+          }))
+        );
+        saved?.forEach((row, index) => {
+          savedIds.current.set(snapshot[index].id, row.id);
+        });
+      }
+    } finally {
+      saving.current = false;
+    }
   }
 
   function addRoom() {

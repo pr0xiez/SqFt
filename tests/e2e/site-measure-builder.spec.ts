@@ -1,6 +1,11 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { loginAsSecondaryOrg, loginAsWorkerOrg } from "./fixtures/org";
-import { createCustomerAndEstimate, reloadFresh } from "./fixtures/seed";
+import {
+  createCustomerAndEstimate,
+  createEstimate,
+  reloadFresh,
+  seedEstimateWithRooms,
+} from "./fixtures/seed";
 
 // ── 3.1 SiteMeasure Builder ──────────────────────────────────────────────────────
 //
@@ -355,3 +360,168 @@ test.describe
       ).toBeVisible();
     });
   });
+
+test("editing a newly linked room note keeps Oak's quantity, price and estimate total", async ({
+  browser,
+  context,
+}) => {
+  const page = await loginAsWorkerOrg(browser, context);
+  const { request } = context;
+  const { siteMeasureId } = await createCustomerAndEstimate(request);
+  const measureUrl = `/api/site-measures/${siteMeasureId}`;
+  const hall = await request.patch(measureUrl, {
+    data: {
+      items: [{ id: Date.now(), type: "room", name: "Hall", w: 5, l: 12 }],
+    },
+  });
+  expect(hall.ok()).toBeTruthy();
+
+  // Keep this editor open while the estimate is priced in another tab.
+  await page.goto(`/site-measures/${siteMeasureId}`);
+  async function save(edit: () => Promise<void>) {
+    const [response] = await Promise.all([
+      page.waitForResponse(
+        (r) => r.url().endsWith(measureUrl) && r.request().method() === "PATCH"
+      ),
+      edit(),
+    ]);
+    expect(response.status()).toBe(200);
+    return (await response.json()).items as {
+      id: number;
+      name: string;
+      note: string;
+    }[];
+  }
+  await save(() => page.getByRole("button", { name: /add room/i }).click());
+  await save(() =>
+    page.getByPlaceholder("Room name").last().fill("Living room")
+  );
+  const length = page.getByPlaceholder("L", { exact: true }).last();
+  const width = page.getByPlaceholder("W", { exact: true }).last();
+  await length.fill("20");
+  await save(() => length.blur());
+  await width.fill("12");
+  const rooms = await save(() => width.blur());
+  expect(rooms.map((r) => r.name)).toEqual(["Hall", "Living room"]);
+  const linkedRoomIds = rooms.map((r) => r.id);
+  const estimate = await createEstimate(request, siteMeasureId);
+  const estimateUrl = `/api/estimates/${estimate.id}`;
+  const priced = await request.patch(estimateUrl, {
+    data: {
+      markupPct: 0,
+      lineItems: [
+        {
+          name: "Oak",
+          qtyMode: "linked_area",
+          linkedRoomIds,
+          wastePct: 10,
+          rate: 6.25,
+        },
+        { name: "Installation", qty: 1, rate: 3690.08, sortOrder: 1 },
+      ],
+    },
+  });
+  expect(priced.ok()).toBeTruthy();
+
+  const quote = await context.newPage();
+  async function checkPrice() {
+    await quote.goto(`/estimates/${estimate.id}`);
+    await expect(quote.getByText("330.0", { exact: true })).toBeVisible();
+    await expect(quote.getByTitle(/Edit subtotal/).first()).toHaveValue(
+      "2062.50"
+    );
+    await expect(
+      quote.getByText("Estimate total", { exact: true }).locator("..")
+    ).toContainText("$5,752.58");
+    const stored = await (await request.get(estimateUrl)).json();
+    expect(stored.total).toBe(5752.58);
+    expect(stored.lineItems[0]).toMatchObject({
+      name: "Oak",
+      linkedRoomIds,
+      rate: 6.25,
+      wastePct: 10,
+    });
+  }
+  await checkPrice();
+  const edited = await save(() =>
+    page.getByLabel("Room note").last().fill("Protect trim")
+  );
+  expect(edited[1]).toMatchObject({
+    note: "Protect trim",
+    id: linkedRoomIds[1],
+  });
+  await checkPrice();
+});
+
+test("room edits and price reconciliation stay within the owning company", async ({
+  browser,
+  context,
+}) => {
+  await loginAsWorkerOrg(browser, context);
+  const { request } = context;
+  const { siteMeasureId, kitchenId, diningId } =
+    await seedEstimateWithRooms(request);
+  const url = `/api/site-measures/${siteMeasureId}`;
+  const estimate = await createEstimate(request, siteMeasureId);
+  const priceUrl = `/api/estimates/${estimate.id}`;
+  const price = await request.patch(priceUrl, {
+    data: {
+      lineItems: [
+        {
+          name: "Oak",
+          rate: 5,
+          qtyMode: "linked_area",
+          linkedRoomIds: [kitchenId, diningId],
+        },
+      ],
+    },
+  });
+  expect(price.ok()).toBeTruthy();
+
+  const other = await browser.newContext();
+  try {
+    await loginAsSecondaryOrg(browser, other);
+    const denied = await other.request.patch(url, { data: { items: [] } });
+    expect(denied.status()).toBe(404);
+    // A foreign id submitted on the caller's own measure must never target
+    // the original row. Unknown ids get fresh local ids like other new rooms.
+    const own = await createCustomerAndEstimate(other.request);
+    const copied = await other.request.patch(
+      `/api/site-measures/${own.siteMeasureId}`,
+      {
+        data: {
+          items: [
+            { id: kitchenId, type: "room", name: "Different room", w: 1, l: 1 },
+          ],
+        },
+      }
+    );
+    expect(copied.ok()).toBeTruthy();
+    expect((await copied.json()).items[0].id).not.toBe(kitchenId);
+  } finally {
+    await other.close();
+  }
+
+  const { items } = await (await request.get(url)).json();
+  expect(items[0]).toMatchObject({
+    id: kitchenId,
+    name: "Kitchen",
+    w: 10,
+    l: 12,
+  });
+  async function checkStored(total: number, linkedRoomIds: number[]) {
+    const stored = await (await request.get(priceUrl)).json();
+    expect(stored).toMatchObject({ total, lineItems: [{ linkedRoomIds }] });
+  }
+  await checkStored(1000, [kitchenId, diningId]);
+  // Resize the kitchen to 60 sqft, then remove the 80 sqft dining room.
+  const resized = { ...items[0], w: 5 };
+  expect(
+    (await request.patch(url, { data: { items: [resized, items[1]] } })).ok()
+  ).toBeTruthy();
+  await checkStored(700, [kitchenId, diningId]);
+  expect(
+    (await request.patch(url, { data: { items: [resized] } })).ok()
+  ).toBeTruthy();
+  await checkStored(300, [kitchenId]);
+});

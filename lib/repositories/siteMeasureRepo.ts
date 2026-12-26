@@ -1,7 +1,9 @@
-import type { Prisma } from "@/app/generated/prisma/client";
+import { isDeepStrictEqual } from "node:util";
+import { Prisma } from "@/app/generated/prisma/client";
 import type { Paginated } from "@/lib/pagination/types";
 import { prisma } from "@/lib/prisma";
 import { assertDeletable } from "@/lib/repositories/deleteGuards";
+import { reconcileEstimatesForRoomChange } from "@/lib/repositories/estimateRepo";
 import { buildSearchWhere } from "@/lib/repositories/search";
 import type { SortDirection } from "@/lib/sort";
 import type { RoomSegment } from "@/lib/utils";
@@ -239,26 +241,71 @@ export async function saveSiteMeasure(
       });
       if (result.count === 0) return null;
     } else {
-      const exists = await tx.siteMeasure.count({ where: { id, orgId } });
-      if (exists === 0) return null;
+      // Like updateMany above, lock the parent before comparing full room lists.
+      const locked = await tx.$queryRaw<
+        { id: number }[]
+      >`SELECT id FROM "SiteMeasure" WHERE id = ${id} AND "orgId" = ${orgId} FOR UPDATE`;
+      if (!locked.length) return null;
     }
 
     if (items !== undefined) {
-      await tx.siteMeasureItem.deleteMany({ where: { siteMeasureId: id } });
-      if (items.length > 0) {
-        await tx.siteMeasureItem.createMany({
-          data: items.map(({ id: _id, ...item }) => {
-            const { segments, ...rest } = canonicalizeRoomDims(item);
-            return {
+      // Upsert by id so surviving rooms keep their ids (LineItem.linkedRoomIds
+      // references them with no FK); only genuinely removed rooms are deleted.
+      const existing = await tx.siteMeasureItem.findMany({
+        where: { siteMeasureId: id },
+        select: { id: true, type: true, w: true, l: true, segments: true },
+      });
+      const remaining = new Map(existing.map((row) => [row.id, row]));
+      const resizedIds: number[] = [];
+      const toCreate: Prisma.SiteMeasureItemCreateManyInput[] = [];
+      for (const { id: itemId, ...item } of items) {
+        const { segments, ...rest } = canonicalizeRoomDims(item);
+        const segJson =
+          segments == null
+            ? undefined
+            : (segments as unknown as Prisma.InputJsonValue);
+        const previous =
+          itemId === undefined ? undefined : remaining.get(itemId);
+        if (previous) {
+          remaining.delete(previous.id);
+          if (
+            previous.type !== rest.type ||
+            previous.w !== (rest.w ?? null) ||
+            previous.l !== (rest.l ?? null) ||
+            !isDeepStrictEqual(previous.segments, segments ?? null)
+          ) {
+            resizedIds.push(previous.id);
+          }
+          await tx.siteMeasureItem.update({
+            where: { id: previous.id, siteMeasureId: id },
+            data: {
               ...rest,
-              siteMeasureId: id,
-              segments:
-                segments == null
-                  ? undefined
-                  : (segments as unknown as Prisma.InputJsonValue),
-            };
-          }),
+              // canonicalizeRoomDims nulls segments for single-box rooms;
+              // clear the stored JSON rather than leaving it unchanged.
+              segments: segJson ?? Prisma.DbNull,
+            },
+          });
+        } else {
+          toCreate.push({ ...rest, siteMeasureId: id, segments: segJson });
+        }
+      }
+      const removedIds = [...remaining.keys()];
+      if (removedIds.length > 0) {
+        await tx.siteMeasureItem.deleteMany({
+          where: { siteMeasureId: id, id: { in: removedIds } },
         });
+      }
+      if (toCreate.length > 0) {
+        await tx.siteMeasureItem.createMany({ data: toCreate });
+      }
+      if (removedIds.length || resizedIds.length) {
+        await reconcileEstimatesForRoomChange(
+          tx,
+          id,
+          orgId,
+          removedIds,
+          resizedIds
+        );
       }
     }
 

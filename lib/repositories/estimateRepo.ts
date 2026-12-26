@@ -55,6 +55,50 @@ async function syncEstimateTotal(
   return total;
 }
 
+/**
+ * After a site measure's rooms change: strip `removedRoomIds` from the
+ * `linkedRoomIds` of every non-locked estimate's line items and recompute each
+ * one's stored total. Locked (approved/declined) estimates are frozen and left
+ * untouched. Runs inside the caller's transaction.
+ */
+export async function reconcileEstimatesForRoomChange(
+  tx: Prisma.TransactionClient,
+  siteMeasureId: number,
+  orgId: string,
+  removedRoomIds: number[],
+  resizedRoomIds: number[]
+): Promise<void> {
+  const affected = [...removedRoomIds, ...resizedRoomIds];
+  const estimates = await tx.estimate.findMany({
+    where: {
+      siteMeasureId,
+      orgId,
+      status: { in: [...OPEN_ESTIMATE_STATUSES] },
+      lineItems: { some: { linkedRoomIds: { hasSome: affected } } },
+    },
+    select: {
+      id: true,
+      markupPct: true,
+      depositPct: true,
+      lineItems: true,
+      siteMeasure: { select: { items: true } },
+    },
+  });
+  const removed = new Set(removedRoomIds);
+  for (const estimate of estimates) {
+    for (const line of estimate.lineItems) {
+      const kept = line.linkedRoomIds.filter((id) => !removed.has(id));
+      if (kept.length === line.linkedRoomIds.length) continue;
+      line.linkedRoomIds = kept;
+      await tx.lineItem.update({
+        where: { id: line.id, estimateId: estimate.id },
+        data: { linkedRoomIds: kept },
+      });
+    }
+    await syncEstimateTotal(tx, estimate.id, estimate);
+  }
+}
+
 /** `revisedFrom` / `revisedBy` pointer selects, shared by the detail include
  *  and the `EstimateWithDetails` payload type. */
 const REVISED_PAIR_SELECT = {
