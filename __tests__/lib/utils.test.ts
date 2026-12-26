@@ -46,6 +46,9 @@ describe("fmtBig", () => {
 describe("fmtDollar", () => {
   it("formats with two decimal places", () =>
     expect(fmtDollar(42.5)).toBe("$42.50"));
+  it("places a refund sign before the currency symbol", () => {
+    expect(fmtDollar(-0.01)).toBe("-$0.01");
+  });
   it("separates thousands", () => {
     expect(fmtDollar(5959.35)).toBe("$5,959.35");
     expect(fmtDollar(1234567)).toBe("$1,234,567.00");

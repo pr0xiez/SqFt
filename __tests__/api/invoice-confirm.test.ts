@@ -4,6 +4,7 @@
  * mock each dependency module directly, import the handler after mocks, assert
  * guard semantics and the correct recordStripePayment args.
  */
+import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeRequest, params } from "./_helpers";
 
@@ -104,6 +105,7 @@ const activeOrg = {
 /** Build a mock Stripe client with a controllable checkout session retrieve. */
 function makeStripeMock(
   sessionOverrides: Partial<{
+    client_reference_id: string;
     status: string;
     payment_status: string;
     amount_total: number;
@@ -113,6 +115,7 @@ function makeStripeMock(
   }> = {}
 ) {
   const session = {
+    client_reference_id: String(INVOICE_ID),
     payment_status: "paid",
     amount_total: 50000,
     currency: "usd",
@@ -219,6 +222,33 @@ describe("POST /api/invoice-review/[token]/confirm", () => {
     expect(res.status).toBe(404);
     const body = (await res.json()) as { error: { code: string } };
     expect(body.error.code).toBe("NOT_FOUND");
+    expect(mockRecordStripePayment).not.toHaveBeenCalled();
+  });
+
+  it("ignores a forged session that Stripe cannot find", async () => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(makeInvoice());
+    mockGetOrgStripe.mockResolvedValueOnce(activeOrg);
+    const stripe = makeStripeMock();
+    stripe.checkout.sessions.retrieve.mockRejectedValueOnce(
+      new Stripe.errors.StripeInvalidRequestError({
+        code: "resource_missing",
+        statusCode: 404,
+      })
+    );
+    mockGetStripe.mockReturnValueOnce(stripe as never);
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
+    expect(mockRecordStripePayment).not.toHaveBeenCalled();
+  });
+
+  it("rejects a different checkout reference even when metadata matches the token", async () => {
+    mockGetInvoiceByToken.mockResolvedValueOnce(makeInvoice());
+    mockGetOrgStripe.mockResolvedValueOnce(activeOrg);
+    mockGetStripe.mockReturnValueOnce(
+      makeStripeMock({ client_reference_id: "99" }) as never
+    );
+    const res = await POST(makePostRequest(), params({ token: TEST_TOKEN }));
+    expect(res.status).toBe(404);
     expect(mockRecordStripePayment).not.toHaveBeenCalled();
   });
 

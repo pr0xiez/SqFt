@@ -8,8 +8,12 @@ import {
 } from "./fixtures/seed";
 import { startStripe } from "./fixtures/stripe";
 
-for (const first of ["webhook", "return"]) {
-  test(`signed-out $1,785.77 deposit, ${first} first`, async ({
+for (const scenario of [
+  "webhook first",
+  "return first",
+  "one-cent overpayment",
+]) {
+  test(`signed-out $1,785.77 deposit, ${scenario}`, async ({
     browser,
     page,
   }) => {
@@ -52,11 +56,35 @@ for (const first of ["webhook", "return"]) {
       const token = await getInvoicePublicToken(api, invoiceId);
 
       // Playwright's page has no contractor session.
-      await page.goto(`/invoice-review/${token}`);
+      if (scenario === "return first") {
+        const response = page.waitForResponse((r) =>
+          r.url().endsWith("/confirm")
+        );
+        await page.goto(
+          `/invoice-review/${token}?pay=success&session_id=cs_test_unknown`
+        );
+        expect((await response).status()).toBe(404);
+        await expect(
+          page.getByText(/Payment received|Finalizing your payment/)
+        ).toHaveCount(0);
+      } else {
+        await page.goto(`/invoice-review/${token}`);
+      }
       const balance = page.getByText("Balance due").locator("..");
       await expect(balance).toContainText("$1,785.77");
       const pay = page.getByRole("button", { name: "Pay now" });
       await pay.click();
+      const overpayment = scenario === "one-cent overpayment";
+      if (overpayment) {
+        // The contractor collects a penny after the homeowner opens Checkout.
+        await expect(
+          page.getByRole("button", { name: "Pay deposit" })
+        ).toBeVisible();
+        const penny = await api.post(`${invoicePath}/payments`, {
+          data: { amount: 0.01, method: "cash" },
+        });
+        expect(penny.status()).toBe(201);
+      }
       await page.getByRole("button", { name: "Pay deposit" }).click();
       const back = page.getByRole("link", { name: "Return to invoice" });
       await expect(back).toBeVisible();
@@ -65,9 +93,36 @@ for (const first of ["webhook", "return"]) {
         currency: "usd",
         metadata: { invoiceId: String(invoiceId), orgId: org.orgId },
       });
-      expect(await stripe.deliver(page.request, true)).toBe(400);
-      expect((await ledger()).payments).toEqual([]);
-      if (first === "webhook") {
+      expect(await stripe.deliver(page.request, { tamper: true })).toBe(400);
+      expect((await ledger()).payments).toHaveLength(overpayment ? 1 : 0);
+      if (scenario === "webhook first") {
+        // A second sent invoice in this company for the exact same amount.
+        const other = await seedInvoice(api, estimateId, { pct: 0.5 });
+        const otherPath = `/api/invoices/${other.invoiceId}`;
+        expect(
+          (
+            await api.post(`${otherPath}/send`, {
+              data: { to: "test@example.invalid", subject: "Balance" },
+            })
+          ).ok()
+        ).toBe(true);
+        const rejected = await stripe.deliver(page.request, {
+          invoiceId: other.invoiceId,
+        });
+        const otherLedger = async () => (await api.get(otherPath)).json();
+        expect(await otherLedger()).toMatchObject({
+          status: "sent",
+          payments: [],
+        });
+        expect(rejected).toBe(400);
+        expect(
+          await stripe.deliver(page.request, {
+            intent: true,
+            invoiceId: other.invoiceId,
+          })
+        ).toBe(400);
+        expect((await ledger()).payments).toEqual([]);
+        // Same event id and charge. A processed-event marker would swallow it.
         expect(
           await Promise.all([
             stripe.deliver(page.request),
@@ -75,22 +130,32 @@ for (const first of ["webhook", "return"]) {
           ])
         ).toEqual([200, 200]);
         expect((await ledger()).status).toBe("paid");
+        expect(await otherLedger()).toMatchObject({
+          status: "sent",
+          payments: [],
+        });
       }
       await back.click();
-      await expect(page.getByText(/Payment received/)).toBeVisible();
+      await expect(
+        page.getByText(
+          overpayment ? /refund the difference/ : /Payment received/
+        )
+      ).toBeVisible();
       await expect(page.getByText("Paid", { exact: true })).toBeVisible();
-      await expect(balance).toContainText("$0.00");
+      await expect(balance).toContainText(overpayment ? "-$0.01" : "$0.00");
       await expect(pay).toHaveCount(0);
       expect(await stripe.deliver(page.request)).toBe(200);
+      expect(await stripe.deliver(page.request, { intent: true })).toBe(200);
       const settled = await ledger();
       expect(
         settled.invoiceEvents.filter(
           (event: { type: string }) => event.type === "payment_recorded"
         )
-      ).toHaveLength(1);
+      ).toHaveLength(overpayment ? 2 : 1);
       expect(settled).toMatchObject({
         status: "paid",
         payments: [
+          ...(overpayment ? [{ amount: 0.01, method: "cash" }] : []),
           {
             amount: 1785.77,
             method: "stripe",

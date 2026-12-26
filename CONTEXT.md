@@ -483,15 +483,29 @@ Stripe as fees+losses collector). The **signature-verified webhook**
 (keyed on `Payment.stripeChargeId @unique`). `usdSettlement`
 (`lib/stripe/settlement.ts`) accepts only positive whole USD cents and converts
 them to dollars for storage. PaymentIntent events use `amount_received` and
-Checkout uses `amount_total`. Three
-load-bearing invariants live here: (1) the webhook resolves the owning org from
+Checkout uses `amount_total`. The public receipt ignores unknown session IDs.
+Credits use the shared `fmtDollar` (`lib/utils.ts`) with the sign before the
+dollar symbol.
+
+**Payment invariant 1.** The webhook resolves the owning org from
 the **signed `event.account`** (`getOrgIdByConnectAccount`), never from
 attacker-controllable `metadata.orgId`, so one connected account can't mark
-another org's invoice paid; (2) both paths key idempotency on the **real charge
+another org's invoice paid. Within that org, `checkoutForPayment`
+(`lib/stripe/checkout.ts`) reads the original Checkout Session by ID or
+looks it up by PaymentIntent for intent events. `recordSettlement`
+(`lib/stripe/webhook.ts`) checks the session and intent IDs before recording.
+Both the webhook and return confirmation use `checkoutMatchesInvoice` to
+check the invoice against the Checkout `client_reference_id` set at creation
+and the Stripe metadata. Older sessions without a reference require matching
+invoice IDs on both the session and its expanded intent. A conflicting
+checkout is logged as an anomaly and rejected with HTTP 400, leaving the
+event and charge IDs available for a corrected delivery.
+
+**Payment invariant 2.** Both paths key idempotency on the **real charge
 id (`ch_…`)** and *defer* (webhook throws to retry, confirm returns `pending`)
 when it isn't attached yet, rather than synthesizing a divergent `pi_…` id that
-would double-record; (2b) **money is only recorded when it exists**: card
-payments settle synchronously, but ACH bank debits (capability requested at
+would double-record. Only settled money counts. Card payments settle
+synchronously, but ACH bank debits (capability requested at
 account creation alongside cards) complete Checkout *before* settling, so the
 webhook records `checkout.session.completed` only when `payment_status ===
 "paid"` — an unpaid completion is skipped and settlement lands days later via
@@ -504,8 +518,9 @@ confirm endpoint returns `processing` for a complete-but-unpaid session and
 `PaymentConfirm` shows bank-processing copy, never a false confirmation — but a
 bounced debit leaves the session `complete`/`unpaid` forever, so confirm reads
 the PaymentIntent status (`requires_payment_method` / `canceled`) and returns
-`failed` (`PaymentConfirm` shows retry copy) instead of "processing" indefinitely;
-(3) a captured charge is **never silently dropped** —
+`failed` (`PaymentConfirm` shows retry copy) instead of "processing" indefinitely.
+
+**Payment invariant 3.** A captured charge is **never silently dropped** —
 `classifyStripeCharge` (single source of truth, `lib/repositories/invoiceRepo.ts`)
 records it even when the invoice was voided after checkout (`orphaned`) or already
 covered (`overpaid`), flagging the anomaly with a `refundNeeded` `InvoiceEvent`
@@ -517,9 +532,9 @@ so the badge, balance and Pay button reflect the committed ledger even when
 the browser beats the webhook. For unknown accounts, invalid invoice IDs,
 unmatched invoices and invalid settlements, `recordAnomaly`
 (`lib/stripe/webhook.ts`) logs and stores a **`StripeAnomaly`** keyed on the
-event ID before marking the event processed. An invalid amount or currency
-has no usable USD value, so the anomaly stores zero and the Stripe identifiers
-for reconciliation. The stale-session double-collection window is
+event ID. Checkout mismatches leave the event unprocessed as described above.
+An invalid amount or currency has no usable USD value, so the anomaly stores
+zero and the Stripe identifiers for reconciliation. The stale-session double-collection window is
 capped by a 30-min-bucketed Checkout `expires_at`; the idempotency key carries
 the same bucket, balance, parameter version and a hash of the return URL
 (`app/api/invoice-review/[token]/checkout/route.ts`). Re-clicks reuse the

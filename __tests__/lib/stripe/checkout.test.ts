@@ -55,6 +55,7 @@ describe("buildCheckoutParams", () => {
 
   it("carries invoice/org ids in metadata for the webhook", () => {
     const p = buildCheckoutParams(base);
+    expect(p.client_reference_id).toBe("77");
     expect(p.metadata?.invoiceId).toBe("77");
     expect(p.metadata?.orgId).toBe("org_1");
     expect(p.payment_intent_data?.metadata?.invoiceId).toBe("77");

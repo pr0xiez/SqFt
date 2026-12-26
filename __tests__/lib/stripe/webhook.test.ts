@@ -23,6 +23,12 @@ function deps() {
     isProcessed: async (id: string) => seen.has(id),
     // Authoritative org resolved from the signed event.account.
     orgIdForAccount: vi.fn().mockResolvedValue("org_1"),
+    checkoutForPayment: vi.fn().mockResolvedValue({
+      id: "cs_1",
+      client_reference_id: "77",
+      metadata: { invoiceId: "77" },
+      payment_intent: "pi_1",
+    }),
     retrieveCharge: vi
       .fn()
       .mockResolvedValue({ id: "ch_1", balanceFee: 1.43, balanceNet: 448.57 }),
@@ -36,6 +42,7 @@ function recordableEvent(overrides: Record<string, unknown> = {}) {
     account: "acct_1",
     data: {
       object: {
+        id: "cs_1",
         payment_intent: "pi_1",
         payment_status: "paid",
         metadata: { invoiceId: "77", orgId: "org_1" },
@@ -125,6 +132,78 @@ describe("handleStripeEvent", () => {
     );
   });
 
+  it.each([
+    "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+    "payment_intent.succeeded",
+  ])("rejects a wrong invoice on %s without consuming the event", async (type) => {
+    const d = deps();
+    const delivery = (invoiceId: string) =>
+      recordableEvent({
+        type,
+        data: {
+          object: {
+            ...(type === "payment_intent.succeeded"
+              ? { id: "pi_1", amount_received: 178577 }
+              : {
+                  id: "cs_1",
+                  payment_intent: "pi_1",
+                  payment_status: "paid",
+                  amount_total: 178577,
+                }),
+            currency: "usd",
+            metadata: { orgId: "org_1", invoiceId },
+          },
+        },
+      });
+    await expect(handleStripeEvent(delivery("78"), d)).rejects.toThrow(
+      /invoice/i
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.markProcessed).not.toHaveBeenCalled();
+    await handleStripeEvent(delivery("77"), d);
+    expect(d.record).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ invoiceId: 77, amount: 1785.77 })
+    );
+    expect(d.markProcessed).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    { id: "cs_other" },
+    { payment_intent: "pi_other" },
+    { client_reference_id: "78" },
+    {
+      client_reference_id: null,
+      payment_intent: { id: "pi_1", metadata: { invoiceId: "78" } },
+    },
+  ])("rejects conflicting checkout data %o", async (overrides) => {
+    const d = deps();
+    d.checkoutForPayment.mockResolvedValueOnce({
+      id: "cs_1",
+      payment_intent: "pi_1",
+      metadata: { invoiceId: "77" },
+      client_reference_id: "77",
+      ...overrides,
+    });
+    await expect(handleStripeEvent(recordableEvent(), d)).rejects.toThrow(
+      /invoice/i
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.markProcessed).not.toHaveBeenCalled();
+  });
+
+  it("accepts older sessions only with an independently matching intent", async () => {
+    const d = deps();
+    d.checkoutForPayment.mockResolvedValueOnce({
+      id: "cs_1",
+      payment_intent: { id: "pi_1", metadata: { invoiceId: "77" } },
+      metadata: { invoiceId: "77" },
+      client_reference_id: null,
+    });
+    await handleStripeEvent(recordableEvent(), d);
+    expect(d.record).toHaveBeenCalledOnce();
+  });
+
   it("is idempotent on event id — a duplicate delivery records nothing", async () => {
     const d = deps();
     const ev = recordableEvent({ id: "evt_2" });
@@ -156,7 +235,8 @@ describe("handleStripeEvent", () => {
         account: "acct_attacker",
         data: {
           object: {
-            payment_intent: "pi_x",
+            id: "cs_1",
+            payment_intent: "pi_1",
             payment_status: "paid",
             metadata: { invoiceId: "77", orgId: "victim_org" },
             currency: "usd",

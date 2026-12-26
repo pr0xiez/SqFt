@@ -94,9 +94,10 @@ describe("PaymentConfirm", () => {
   it("does not confirm when the session can't be verified (spoofed session id)", async () => {
     // The confirm endpoint returns 404 for a bogus/mismatched session. A failed
     // verification must never render the confirmed banner.
-    stubFetch(async () => ({ ok: false, json: async () => ({}) }));
+    stubFetch(async () => ({ ok: false, status: 404, json: async () => ({}) }));
 
     render(<PaymentConfirm token="tok123" sessionId="bogus" />);
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull());
 
     await waitFor(() => expect(global.fetch).toHaveBeenCalled());
     expect(screen.queryByText(CONFIRMED)).toBeNull();

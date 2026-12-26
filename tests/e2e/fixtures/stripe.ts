@@ -15,17 +15,23 @@ export async function startStripe() {
   const id = randomUUID();
   const account = `acct_${id}`;
   const sessionId = `cs_test_${id}`;
+  let params = new URLSearchParams();
   const intent = {
+    get metadata() {
+      return {
+        invoiceId: params.get("payment_intent_data[metadata][invoiceId]"),
+      };
+    },
     id: `pi_${id}`,
     latest_charge: {
       id: `ch_${id}`,
       balance_transaction: { fee: 5209, net: 173368 },
     },
   };
-  let params = new URLSearchParams();
   let paid = false;
   const session = () => ({
     id: sessionId,
+    client_reference_id: params.get("client_reference_id"),
     metadata: {
       invoiceId: params.get("metadata[invoiceId]"),
       orgId: params.get("metadata[orgId]"),
@@ -76,25 +82,58 @@ export async function startStripe() {
         params = new URLSearchParams(await text(req));
         return send({ id: sessionId, url: `${base}/pay` });
       }
+      if (
+        paid &&
+        path === "/v1/checkout/sessions" &&
+        new URL(req.url ?? "/", base).searchParams.get("payment_intent") ===
+          intent.id
+      )
+        return send({
+          object: "list",
+          data: [{ ...session(), payment_intent: intent }],
+          has_more: false,
+        });
       if (paid && path === `/v1/payment_intents/${intent.id}`)
         return send(intent);
       if (paid && path === `/v1/checkout/sessions/${sessionId}`)
         return send({ ...session(), payment_intent: intent });
     }
-    res.writeHead(404).end();
+    res.writeHead(404);
+    send({
+      error: {
+        type: "invalid_request_error",
+        code: "resource_missing",
+        message: "No such session",
+      },
+    });
   });
   server.listen(port, "127.0.0.1");
   await once(server, "listening");
   return {
     session,
-    async deliver(request: APIRequestContext, tamper = false) {
+    async deliver(
+      request: APIRequestContext,
+      options: { tamper?: boolean; invoiceId?: number; intent?: boolean } = {}
+    ) {
+      const object = options.intent
+        ? {
+            ...intent,
+            amount_received: session().amount_total,
+            currency: session().currency,
+            metadata: intent.metadata,
+          }
+        : session();
+      if (options.invoiceId)
+        object.metadata.invoiceId = String(options.invoiceId);
       const payload = JSON.stringify({
-        id: `evt_${id}`,
-        type: "checkout.session.completed",
+        id: options.intent ? `evt_pi_${id}` : `evt_${id}`,
+        type: options.intent
+          ? "payment_intent.succeeded"
+          : "checkout.session.completed",
         account,
         livemode: false,
         created: Math.floor(Date.now() / 1000),
-        data: { object: session() },
+        data: { object },
       });
       const signature = Stripe.webhooks.generateTestHeaderString({
         payload,
@@ -105,7 +144,7 @@ export async function startStripe() {
           "stripe-signature": signature,
           "content-type": "application/json",
         },
-        data: tamper ? `${payload} ` : payload,
+        data: options.tamper ? `${payload} ` : payload,
       });
       return result.status();
     },

@@ -54,6 +54,7 @@ vi.mock("@/lib/stripe/chargeFees", async (importOriginal) => {
 });
 
 vi.mock("@/lib/stripe/webhook", () => ({
+  CheckoutMismatchError: class extends Error {},
   constructStripeEvent: vi.fn(),
   handleStripeEvent: vi.fn(),
 }));
