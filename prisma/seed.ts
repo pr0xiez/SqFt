@@ -378,11 +378,14 @@ async function seedBaseSiteMeasures(
       orgId,
       locationId: locations[0].id,
       siteMeasureNumber: 1042,
+      roomRevision: 1,
+      roomEditor: "00000000-0000-4000-8000-000000000001",
       items: {
         create: [
           {
             type: "room",
             name: "Living Room",
+            clientKey: "00000000-0000-4000-8000-000000000001/3000000000",
             shape: "rect",
             w: 18,
             l: 14,

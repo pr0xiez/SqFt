@@ -175,10 +175,25 @@ multi-box room persists `segments` (scalars NULL). Reads narrow the JSON
 column through `parseRoomSegments` (`lib/utils.ts`) — never a bare cast.
 `saveSiteMeasure` **upserts rooms by id** (room ids are referenced by
 `LineItem.linkedRoomIds` with no FK, so they must stay stable); only rooms
-absent from the payload are deleted. `RoomSection` serializes full-list saves
-and matches the returned ids by the submitted `sortOrder` so newly added rooms
-keep their database ids across edits. In the same transaction as a resize or
-removal, `reconcileEstimatesForRoomChange` (`lib/repositories/estimateRepo.ts`)
+absent from the payload are deleted. `RoomSection` keeps stable local keys,
+debounces full-list saves for 500 ms and flushes on editor blur, page hide,
+unmount and before creating an estimate. On Back, `useSiteMeasure`
+(`lib/hooks/useSiteMeasures.ts`) waits for pending saves of that measure
+before initializing the editor, so its room list and starting revision come
+from the same response. Saves started in the current editor leave it mounted.
+A new room or note carries a temporary
+id outside the DB integer range. Its returned `clientKey` (editor UUID plus
+temporary id, unique within the measure) maps it to its assigned DB id even
+if the response arrives after another edit, removal or reorder.
+
+The PATCH `roomSave` metadata (`lib/siteMeasures/schema.ts`) identifies an
+editor, its starting revision and the submitted revision. Under the org-scoped
+parent lock, `saveSiteMeasure` (`lib/repositories/siteMeasureRepo.ts`) ignores
+replayed or superseded revisions from that editor, including a page-exit
+flush overtaking autosave. A different editor must start from the current
+revision or gets `CONFLICT`. Legacy item writes advance the revision too.
+In the same transaction as a resize or removal,
+`reconcileEstimatesForRoomChange` (`lib/repositories/estimateRepo.ts`)
 strips deleted ids and re-syncs the stored `total` of affected draft, sent and
 viewed estimates. Name and note edits alone do not recalculate prices.
 Rooms are rectangles-only: the `shape` column is a legacy no-op (the old

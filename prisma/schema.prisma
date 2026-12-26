@@ -146,6 +146,10 @@ model SiteMeasure {
   date              DateTime     @default(now())
   createdAt         DateTime     @default(now())
 
+  // Latest full-list save, including when a page-exit flush overtakes autosave.
+  roomRevision Int     @default(0)
+  roomEditor   String?
+
   items     SiteMeasureItem[]
   estimates Estimate[]
 
@@ -158,6 +162,7 @@ model SiteMeasureItem {
   id            Int         @id @default(autoincrement())
   siteMeasureId Int
   siteMeasure   SiteMeasure @relation(fields: [siteMeasureId], references: [id], onDelete: Cascade)
+  clientKey     String? // editor + temporary id until the client learns the DB id
   type          String // room | note
   sortOrder     Int         @default(0)
 
@@ -174,6 +179,8 @@ model SiteMeasureItem {
 
   // Note fields
   text String?
+
+  @@unique([siteMeasureId, clientKey])
 }
 
 model Estimate {

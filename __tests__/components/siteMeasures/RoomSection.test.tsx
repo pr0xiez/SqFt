@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -10,6 +11,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RoomSection } from "@/components/siteMeasures/RoomSection";
 import type { SiteMeasure } from "@/lib/hooks/useSiteMeasures";
+import type { RoomSave } from "@/lib/siteMeasures/schema";
 import type { RoomItem } from "@/lib/utils";
 
 function siteMeasure(items: RoomItem[] = []): SiteMeasure {
@@ -36,9 +38,11 @@ const room = (over: Partial<RoomItem> = {}): RoomItem => ({
 
 /** Render RoomSection with a fake onSave; returns the spy for assertions. */
 function renderSection(items: RoomItem[] = []) {
-  const onSave = vi.fn(async (items: RoomItem[]) => items);
-  render(<RoomSection siteMeasure={siteMeasure(items)} onSave={onSave} />);
-  return { onSave };
+  const onSave = vi.fn(async (items: RoomItem[], _save: RoomSave) => items);
+  const { unmount } = render(
+    <RoomSection siteMeasure={siteMeasure(items)} onSave={onSave} />
+  );
+  return { onSave, unmount };
 }
 
 /** Read the gross-area summary bar value, or null if it isn't rendered. */
@@ -85,28 +89,86 @@ describe("RoomSection", () => {
     ) as HTMLInputElement;
     expect(nameInput.value).toBe("New Room");
 
+    fireEvent.blur(nameInput);
     expect(onSave).toHaveBeenCalledTimes(1);
     const saved = onSave.mock.calls[0][0];
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ type: "room", name: "New Room" });
   });
 
-  it("uses assigned ids for edits queued while a new room is saving", async () => {
-    const { onSave } = renderSection([room()]);
-    onSave.mockResolvedValueOnce([room(), room({ id: 42, name: "New Room" })]);
-    // Dispatch both edits before the first save's promise settles.
+  it("coalesces typing and flushes the latest draft on unmount", async () => {
+    vi.useFakeTimers();
+    try {
+      const { onSave, unmount } = renderSection([room()]);
+      const input = screen.getByPlaceholderText("Room name");
+      for (const value of ["H", "Ha", "Hal", "Hall"]) {
+        fireEvent.change(input, { target: { value } });
+        await vi.advanceTimersByTimeAsync(100);
+      }
+      expect(onSave).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(500);
+      expect(onSave).toHaveBeenCalledTimes(1);
+      expect(onSave.mock.calls[0][0][0].name).toBe("Hall");
+      fireEvent.change(input, { target: { value: "Hallway" } });
+      unmount();
+      expect(onSave.mock.calls[1][0][0].name).toBe("Hallway");
+      await vi.runAllTimersAsync();
+      expect(onSave).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("reconciles a delayed reply by local key despite removal, addition and a reversed response", async () => {
+    const { onSave } = renderSection();
+    let resolveSave!: (items: RoomItem[]) => void;
+    onSave.mockReturnValueOnce(
+      new Promise<RoomItem[]>((resolve) => {
+        resolveSave = resolve;
+      })
+    );
     fireEvent.click(screen.getByText("+ Add Room"));
-    const input = screen.getByDisplayValue("New Room");
+    fireEvent.click(screen.getByText("+ Add Room"));
+    fireEvent.blur(screen.getAllByPlaceholderText("Room name")[1]);
+    const [submitted, save] = onSave.mock.calls[0];
+    fireEvent.click(screen.getAllByText("Remove")[0]);
+    fireEvent.click(screen.getByText("+ Add Room"));
+    const input = screen.getAllByPlaceholderText("Room name")[1];
     fireEvent.change(input, { target: { value: "Ha" } });
     fireEvent.change(input, { target: { value: "Hall" } });
+    fireEvent.blur(input);
     expect(onSave).toHaveBeenCalledTimes(1);
-
+    await act(async () =>
+      resolveSave(
+        submitted
+          .map(({ id }, i) => ({
+            ...room({ id: 41 + i }),
+            clientKey: `${save.editorId}/${id}`,
+          }))
+          .reverse()
+      )
+    );
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
     expect(onSave.mock.calls[1][0]).toMatchObject([
-      { id: 1, sortOrder: 0 },
-      { id: 42, sortOrder: 1, name: "Hall" },
+      { id: 42, sortOrder: 0 },
+      { name: "Hall", sortOrder: 1 },
     ]);
-    expect(document.activeElement).toBe(input);
+    expect(onSave.mock.calls[1][0][1].id).toBeGreaterThan(2147483647);
+  });
+
+  it("flushes a focused dimension even while the previous save is in flight", () => {
+    const { onSave } = renderSection([room()]);
+    onSave.mockReturnValueOnce(new Promise(() => {}));
+    const name = screen.getByPlaceholderText("Room name");
+    fireEvent.change(name, { target: { value: "Kitchen" } });
+    fireEvent.blur(name);
+    const width = screen.getByPlaceholderText("W");
+    fireEvent.change(width, { target: { value: "14" } });
+    fireEvent(window, new Event("pagehide"));
+    expect(onSave.mock.calls[1][0][0].segments).toEqual([{ l: 12, w: 14 }]);
+    expect(onSave.mock.calls[1][1].revision).toBeGreaterThan(
+      onSave.mock.calls[0][1].revision
+    );
   });
 
   it("edits width/length: derived sqft and gross-area total update on commit", () => {
@@ -115,8 +177,7 @@ describe("RoomSection", () => {
     // so the gross-area total reads "-" rather than a sqft figure.
     expect(grossArea()).toBe("-");
 
-    // Dimension fields are DecimalInputs: they hold a draft while typing and
-    // commit on blur.
+    // Dimensions also update the local draft before blur.
     const l = screen.getByPlaceholderText("L");
     fireEvent.change(l, { target: { value: "12" } });
     fireEvent.blur(l);
@@ -150,6 +211,7 @@ describe("RoomSection", () => {
     fireEvent.change(nameInput, { target: { value: "Master Bedroom" } });
 
     expect(nameInput.value).toBe("Master Bedroom");
+    fireEvent.blur(nameInput);
     const lastCall = onSave.mock.calls.at(-1)?.[0];
     expect(lastCall?.[0]).toMatchObject({ name: "Master Bedroom" });
   });
@@ -162,6 +224,7 @@ describe("RoomSection", () => {
     fireEvent.change(noteInput, { target: { value: "Tile floor" } });
 
     expect(noteInput.value).toBe("Tile floor");
+    fireEvent.blur(noteInput);
     const lastCall = onSave.mock.calls.at(-1)?.[0];
     expect(lastCall?.[0]).toMatchObject({ note: "Tile floor" });
   });
@@ -184,6 +247,7 @@ describe("RoomSection", () => {
     // Only Kitchen (40) remains.
     expect(grossArea()).toContain("40 sqft");
 
+    fireEvent.blur(screen.getByDisplayValue("Kitchen"));
     const lastCall = onSave.mock.calls.at(-1)?.[0];
     expect(lastCall).toHaveLength(1);
     expect(lastCall?.[0]).toMatchObject({ name: "Kitchen" });
@@ -217,6 +281,7 @@ describe("RoomSection", () => {
     const { onSave } = renderSection([room({ id: 1, w: 10, l: 12 })]);
     fireEvent.click(screen.getByText("+ dimension"));
 
+    fireEvent.blur(screen.getByPlaceholderText("Room name"));
     const saved = onSave.mock.calls.at(-1)?.[0]?.[0];
     expect(saved?.segments).toEqual([
       { w: 10, l: 12 },
