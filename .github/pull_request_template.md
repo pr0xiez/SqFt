@@ -33,11 +33,7 @@ then:
     npx playwright test tests/e2e/shot.spec.ts --workers=1
 
 That runs against local `next dev` and your dev DB, so `.env` needs
-SUPER_ADMIN_EMAILS to include admin@sqft.dev. To shoot the Vercel preview
-instead, point it at the deployment:
-
-    BASE_URL=<preview url> VERCEL_AUTOMATION_BYPASS_SECRET=<secret> \
-      npx playwright test tests/e2e/shot.spec.ts --workers=1
+SUPER_ADMIN_EMAILS to include admin@sqft.dev.
 
 Commit the image under docs/media/ on this branch and embed it with a
 raw.githubusercontent.com URL pinned to the commit SHA, so it outlives the

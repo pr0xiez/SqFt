@@ -242,10 +242,19 @@ with the file that owns it.
   `npm run seed:dev` — seed the dev DB.
 - `scripts/ignore-app-deploy.sh` — shared Vercel/CI app-change detection;
   checks both merge parents so a no-op merge from main cannot hide PR changes.
-- `scripts/wait-for-vercel-preview.cjs` — the E2E job's preview wait (via
-  `github-script`): reads all of a deployment's GitHub statuses, fails fast on
-  failure/error, waits out Vercel's cancel→rebuild `inactive` status, and
-  outputs the successful build's URL. Tested in `__tests__/scripts/`.
+
+## Environments
+
+**Production is the only hosted environment.** Merging to `main` deploys
+`app.sqft.dev` (Vercel project `sqft`) and runs `prisma migrate deploy` on the
+production DB, the only branch of the Neon project. There is no staging, app
+preview deployments are off (`previewDeploymentsDisabled` on the Vercel
+project), and nothing creates per-PR database branches. The marketing site
+(`sqft-www`) still gets previews; it has no database.
+
+Develop against a local Postgres (`DATABASE_URL` in `.env`), never the
+production DB. CI's E2E job builds the app and runs Playwright against a
+throwaway Postgres inside the job.
 
 ## Gotchas
 
@@ -256,9 +265,10 @@ with the file that owns it.
   add new pages to that spec.
 - **Never squash migrations.** Vercel runs `prisma migrate deploy` at deploy;
   squashing breaks the deploy (and E2E). Add new migrations on top.
-- `ADD COLUMN NOT NULL` passes on an empty dev DB but **fails the populated
-  Neon PR branch** (existing rows → `23502`). Backfill first, enforce NOT NULL
-  in a later migration.
+- `ADD COLUMN NOT NULL` passes on an empty DB (local, CI) but **fails the
+  production deploy** (existing rows → `23502`), and no earlier environment
+  catches it. Backfill first, enforce NOT NULL in a later migration, and try
+  migrations on a populated local DB before merging.
 - A fresh worktree may have an **incomplete `node_modules`** (missing
   `@prisma/client` / `pg`) — `next dev`, E2E, and the DB/email vitest suites
   can't run there until you `npm install`.
@@ -292,13 +302,10 @@ with the file that owns it.
   `stripeConnectOnboardedAt`) or the org's connect route errors and it can't
   re-onboard.
 - **Stripe environments & webhooks.** Production uses the live `ahall.tech`
-  account; staging, previews and local dev share the general sandbox "ahall.tech
+  account; local dev uses the general sandbox "ahall.tech
   sandbox" (`acct_1UMURqIm0PFpl3bb`), not the account's built-in test mode.
   Webhooks are Connect-scoped (`connect: true`) v1 endpoints pinned to the SDK's
-  API version. Vercel Authentication 401s Stripe on protected deployments
-  (staging.sqft.dev, previews), so the staging endpoint URL carries
-  `?x-vercel-protection-bypass=` with its own bypass secret (not the Playwright
-  one); previews have no webhook and rely on reconcile-on-return. Locally:
+  API version. Locally:
   `stripe listen --forward-connect-to localhost:3000/api/webhooks/stripe`.
 - **React-query persistence is opt-in.** `lib/queryCache.ts` only permits the
   reviewed `line-item-templates` configuration family in localStorage for 24
@@ -319,11 +326,8 @@ with the file that owns it.
   the realm guards on link writes; payment application reads a live balance.
 - **QBO e2e specs (`tests/e2e/qbo-*.spec.ts`) need the mock realm**:
   `QBO_ENVIRONMENT=mock` + `QBO_CLIENT_ID/SECRET` + `QBO_TOKEN_ENC_KEY` in
-  the target environment (local `.env` or Vercel Preview). They skip
-  cleanly when the deployment doesn't serve `/api/qbo-mock/`, so CI stays
-  green until the preview env is configured.
-  Protected Vercel previews use `VERCEL_AUTOMATION_BYPASS_SECRET` only on
-  same-origin `/api/qbo-mock/` server requests; never send it to Intuit.
+  the target environment (CI's E2E job sets them; locally use `.env`). They
+  skip cleanly when the server doesn't serve `/api/qbo-mock/`.
   Mock OAuth callbacks/return links use the requesting deployment's origin
   to preserve its session cookie; real Intuit uses the registered public URL.
 

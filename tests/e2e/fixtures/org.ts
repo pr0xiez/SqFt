@@ -4,8 +4,8 @@
  * Every org is created at runtime through the Phase 2 super-admin endpoint
  * POST /api/admin/orgs, authenticated as the seeded `admin@sqft.dev`
  * super-admin. There is no test-only API and no teardown: each org gets a
- * unique name + admin email, so reruns never collide and the ephemeral Neon
- * preview branch is the only cleanup needed.
+ * unique name + admin email, so reruns never collide. CI's database is thrown
+ * away with the job.
  *
  * Two scopes:
  *  - `loginAsWorkerOrg` — one org shared per Playwright worker (read-mostly
@@ -14,7 +14,7 @@
  *    (org-state mutators and cross-org isolation tests).
  *
  * Requires `SUPER_ADMIN_EMAILS` to include `admin@sqft.dev` in the target
- * environment (already set on Vercel Preview; locally it must be in `.env`).
+ * environment (set in CI's E2E job; locally it must be in `.env`).
  */
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 

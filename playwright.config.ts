@@ -16,17 +16,13 @@ export default defineConfig({
     baseURL,
     trace: "on-first-retry",
     actionTimeout: 10_000,
-    extraHTTPHeaders: {
-      "x-vercel-protection-bypass":
-        process.env.VERCEL_AUTOMATION_BYPASS_SECRET!,
-      "x-vercel-set-bypass-cookie": "samesitenone",
-    },
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: useExternalServer
     ? undefined
     : {
-        command: "npm run dev",
+        // CI serves the production build it made; locally, the dev server.
+        command: process.env.CI ? "npm start" : "npm run dev",
         url: baseURL,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,

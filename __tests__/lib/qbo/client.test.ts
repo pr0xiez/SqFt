@@ -29,13 +29,8 @@ describe("classifyFault", () => {
 });
 
 describe("qboFetch", () => {
-  it("passes preview protection only to our mock provider and refuses redirects", async () => {
-    vi.stubEnv("QBO_ENVIRONMENT", "mock");
-    vi.stubEnv("VERCEL_ENV", "preview");
-    vi.stubEnv("PUBLIC_BASE_URL", "https://review.example");
-    vi.stubEnv("VERCEL_AUTOMATION_BYPASS_SECRET", "test-bypass");
+  it("refuses redirects so the bearer token is never forwarded", async () => {
     const fetchMock = vi.fn().mockImplementation(async (_url, init) => {
-      expect(init.headers["x-vercel-protection-bypass"]).toBe("test-bypass");
       expect(init.redirect).toBe("error");
       return Response.json({ Invoice: { Id: "7", Balance: 20 } });
     });
