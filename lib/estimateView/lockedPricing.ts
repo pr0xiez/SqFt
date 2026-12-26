@@ -17,20 +17,27 @@ export type PricingSource = PrismaEstimateForView & {
   estimateEvents?: { metadata: unknown }[];
 };
 
-/** Read the decision's prices, including per-line quantities and room labels.
- * No approval identity or audit data belongs in the builder payload. */
-export function lockedPricing(
-  estimate: PricingSource
-): (EstimateInput & { view: EstimateView }) | null {
+export function decisionSnapshot(
+  estimate: Pick<PricingSource, "status" | "approval" | "estimateEvents">
+) {
   if (!estimate.status || !isEstimateLocked(estimate.status)) return null;
   const metadata = estimate.estimateEvents?.[0]?.metadata;
-  const snapshot = parsePricing(
+  return parsePricing(
     estimate.status === "approved" || estimate.status === "superseded"
       ? estimate.approval?.snapshot
       : metadata && typeof metadata === "object" && "pricing" in metadata
         ? metadata.pricing
         : null
   );
+}
+
+/** Read the decision's prices, including per-line quantities and room labels.
+ * No approval identity or audit data belongs in the builder payload. */
+export function lockedPricing(
+  estimate: PricingSource
+): (EstimateInput & { view: EstimateView }) | null {
+  if (!estimate.status || !isEstimateLocked(estimate.status)) return null;
+  const snapshot = decisionSnapshot(estimate);
   if (snapshot)
     return {
       items: snapshotRoomItems(snapshot),

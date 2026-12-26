@@ -88,6 +88,17 @@ test.describe("Narrow windows", () => {
       pct: 1,
     });
 
+    const job = await ctx.request.post("/api/events", {
+      data: {
+        type: "job",
+        title: "Install flooring",
+        estimateId,
+        date: "2030-05-13",
+        startTime: "08:00",
+        endTime: "15:30",
+      },
+    });
+    expect(job.status()).toBe(201);
     await expectNoCollisions(page, [
       "/",
       "/customers",
@@ -100,6 +111,7 @@ test.describe("Narrow windows", () => {
       `/invoices/${invoiceId}`,
       "/schedule",
       "/my-schedule",
+      `/my-schedule/${(await job.json()).id}`,
       "/settings",
       "/settings/members",
       "/settings/line-item-templates",

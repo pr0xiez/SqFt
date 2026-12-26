@@ -252,6 +252,13 @@ describe("PATCH /api/org", () => {
 });
 
 describe("GET /api/org", () => {
+  it("keeps deposit defaults and terms out of crew responses", async () => {
+    asCrew();
+    const res = await GET(makeRequest("GET"), noParams);
+    expect(res.status).toBe(403);
+    expect(mockFindUnique).not.toHaveBeenCalled();
+  });
+
   it("returns the org with the new fields included", async () => {
     asAdmin();
     const org = {

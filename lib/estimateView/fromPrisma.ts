@@ -71,7 +71,7 @@ function toLineItemCalc(row: PrismaLineItemRow): LineItemCalc {
   };
 }
 
-function toRoomItem(row: PrismaEstimateItemRow): RoomItem {
+export function toRoomItem(row: PrismaEstimateItemRow): RoomItem {
   return {
     id: row.id,
     type: row.type === "note" ? "note" : "room",

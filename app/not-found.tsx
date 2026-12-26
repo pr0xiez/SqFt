@@ -21,9 +21,8 @@ export default function NotFound() {
           </p>
           <h1 className="type-display">This page doesn&rsquo;t exist.</h1>
           <p className="mt-3 text-[16px] leading-6 text-[var(--ink-2)] max-w-[46ch]">
-            The link may be mistyped, or the estimate or invoice it pointed to
-            has been replaced. If a contractor sent it to you, ask them for a
-            new link.
+            The link may be mistyped, or the page it pointed to has been
+            replaced. If a contractor sent it to you, ask them for a new link.
           </p>
           <Link
             href="/"

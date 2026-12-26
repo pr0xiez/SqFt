@@ -57,6 +57,7 @@ test.describe("crew page redirects", () => {
     "/customers",
     "/site-measures",
     "/estimates",
+    "/invoices/1",
     "/settings",
     "/settings/workspace",
     "/settings/members",

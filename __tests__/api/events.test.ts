@@ -28,6 +28,7 @@ const { listEvents, createEvent, updateEvent, deleteEvent } = await import(
 const { GET: listGET, POST } = await import("@/app/api/events/route");
 const { PATCH, DELETE } = await import("@/app/api/events/[id]/route");
 
+const { requireSession } = await import("@/lib/tenant");
 const mockList = vi.mocked(listEvents);
 const mockCreate = vi.mocked(createEvent);
 const mockUpdate = vi.mocked(updateEvent);
@@ -46,6 +47,85 @@ beforeEach(() => {
 });
 
 describe("GET /api/events", () => {
+  it("gives crew only assignment details and no office record links", async () => {
+    vi.mocked(requireSession).mockResolvedValueOnce({
+      user: { id: "u1", role: "crew", orgId: "org1", isSuperAdmin: false },
+      expires: "2030-01-01",
+    });
+    const job = {
+      ...validPayload,
+      id: 13,
+      orgId: "org1",
+      estimateId: 8,
+      estimateNumber: 123,
+      customerId: 7,
+      customer: { id: 7, name: "Bill Jones", phone: "5550100" },
+      address: "Test address",
+      title: "Install oak. 7.50/sq ft",
+      notes: "13 treads. Deposit $900.",
+      date: new Date(),
+      endDate: null,
+      createdAt: new Date(),
+      assignees: [{ id: "u1", name: "Installer", title: "Rate $40/hr" }],
+    };
+    mockList.mockResolvedValue([
+      job,
+      {
+        ...job,
+        id: 14,
+        title: "Install: Morgan Linden",
+        assignees: [],
+        customer: { id: 8, name: "Morgan Linden", phone: "5550199" },
+        address: "217 Private Way",
+        notes: "Ring the back bell",
+      },
+      { ...job, id: 15, type: "visit" },
+      {
+        ...job,
+        id: 16,
+        type: "visit",
+        title: "Measure: 217 Private Way",
+        assignees: [],
+      },
+      {
+        ...job,
+        id: 17,
+        type: "Private Way",
+        title: "Ring the back bell",
+        assignees: [],
+      },
+    ]);
+    const res = await listGET(
+      makeRequest("GET", "http://x/api/events"),
+      params({})
+    );
+    expect(res.status).toBe(200);
+    const events = await res.json();
+    expect(events).toMatchObject([
+      {
+        id: 13,
+        canOpenWorkOrder: true,
+        title: "Install oak.",
+        notes: "13 treads.",
+        customer: job.customer,
+      },
+      {
+        id: 14,
+        title: "Scheduled job",
+        canOpenWorkOrder: false,
+        customer: null,
+        address: null,
+        notes: null,
+      },
+      { id: 15, canOpenWorkOrder: false },
+      { id: 16, title: "Scheduled visit" },
+      { id: 17, type: "other", title: "Scheduled event" },
+    ]);
+    expect(JSON.stringify(events)).not.toMatch(
+      /Morgan|5550199|Private Way|back bell|estimate|customerId|deposit|rate|\$|7\.50/i
+    );
+  });
+
   it("returns the list scoped by org", async () => {
     // biome-ignore lint/suspicious/noExplicitAny: test stub
     mockList.mockResolvedValue([{ id: 1, title: "Job day" }] as any);

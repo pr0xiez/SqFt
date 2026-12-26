@@ -6,7 +6,7 @@ import {
   updateOrgSettings,
 } from "@/lib/repositories/organizationRepo";
 
-export const GET = apiRoute(async ({ orgId }) => {
+export const GET = apiRoute({ minRole: "lead" }, async ({ orgId }) => {
   const org = await getOrgSettings(orgId);
   if (!org) throw new NotFoundError();
   return org;

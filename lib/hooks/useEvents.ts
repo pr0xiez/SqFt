@@ -42,6 +42,7 @@ export interface CalEvent {
   createdAt: string;
   customer?: { id: number; name: string; phone?: string | null } | null;
   estimateNumber?: number | null;
+  canOpenWorkOrder?: boolean;
   address?: string | null;
 }
 

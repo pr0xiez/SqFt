@@ -20,7 +20,7 @@ export function EventCard({
       type="button"
       onClick={() => onOpen(event)}
       className={cn(
-        "card w-full flex items-stretch gap-3 text-left p-4 cursor-pointer",
+        "card w-full min-w-0 flex items-stretch gap-3 text-left p-4 cursor-pointer",
         "transition-transform duration-[160ms] ease-[var(--ease)]",
         "active:scale-[0.98]"
       )}
@@ -45,9 +45,11 @@ export function EventCard({
           <span className="truncate">{event.customer?.name ?? ""}</span>
         </div>
         {event.address ? (
-          <div className="text-[14px] leading-5 text-[var(--muted)] mt-2 flex items-center gap-1.5 min-w-0">
-            <MapPinIcon aria-hidden="true" className="size-4 shrink-0" />
-            <span className="truncate">{event.address}</span>
+          <div className="text-[14px] leading-5 text-[var(--muted)] mt-2 flex items-start gap-1.5 min-w-0">
+            <MapPinIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              {event.address}
+            </span>
           </div>
         ) : null}
         {event.assignees.length > 0 ? (

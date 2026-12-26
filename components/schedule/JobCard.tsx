@@ -8,11 +8,11 @@ import { CrewAvatar } from "@/components/ui/CrewAvatar";
 import { NavigationArrowIcon, PhoneIcon, XIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 import type { CalEvent } from "@/lib/hooks/useEvents";
-import { formatClock, formatSectionLabel } from "@/lib/schedule/agenda";
-
-function mapsHref(address: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
-}
+import {
+  formatClock,
+  formatSectionLabel,
+  mapsHref,
+} from "@/lib/schedule/agenda";
 
 const ROW_BASE = "py-3 min-h-[60px] border-t border-[var(--line)]";
 const ROW = cn("flex items-center gap-3", ROW_BASE);
@@ -23,7 +23,7 @@ const ACTION_ROW = cn(
 /** The blueprint link word at the end of an action row (Directions, Call). */
 const ROW_ACTION =
   "inline-flex items-center gap-1.5 min-h-11 text-[15px] font-medium text-[var(--accent-ink)] shrink-0 [&_svg]:size-[18px]";
-const ROW_VALUE = "text-[16px] leading-[22px] mt-0.5";
+const ROW_VALUE = "text-[16px] leading-[22px] mt-0.5 [overflow-wrap:anywhere]";
 
 export function JobCard({
   event,
@@ -46,6 +46,15 @@ export function JobCard({
   }, [event, onClose]);
 
   if (!event) return null;
+
+  const workOrder = event.canOpenWorkOrder ? `/my-schedule/${event.id}` : null;
+  const secondary = workOrder
+    ? `${workOrder}#rooms`
+    : event.customerId
+      ? `/customers/${event.customerId}`
+      : null;
+  const primary =
+    workOrder ?? (event.estimateId ? `/estimates/${event.estimateId}` : null);
 
   return (
     <div className="fixed inset-0 z-[500] flex items-end sm:items-center justify-center">
@@ -161,29 +170,29 @@ export function JobCard({
           ) : null}
         </div>
 
-        {event.customerId || event.estimateId ? (
+        {secondary || primary ? (
           <div className="flex flex-col sm:flex-row gap-3 mt-5">
-            {event.customerId ? (
+            {secondary ? (
               <Link
-                href={`/customers/${event.customerId}`}
+                href={secondary}
                 className={buttonClasses({
                   size: "lg",
                   className: "w-full sm:w-auto sm:flex-1",
                 })}
               >
-                View customer
+                {workOrder ? "View rooms" : "View customer"}
               </Link>
             ) : null}
-            {event.estimateId ? (
+            {primary ? (
               <Link
-                href={`/estimates/${event.estimateId}`}
+                href={primary}
                 className={buttonClasses({
                   variant: "primary",
                   size: "lg",
                   className: "w-full sm:w-auto sm:flex-1",
                 })}
               >
-                View estimate
+                {workOrder ? "Open work order" : "View estimate"}
               </Link>
             ) : null}
           </div>
