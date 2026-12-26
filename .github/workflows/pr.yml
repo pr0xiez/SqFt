@@ -24,7 +24,7 @@ concurrency:
 # =============================================================================
 # RUNNER SELECTION
 # -----------------------------------------------------------------------------
-# Every job picks its runner from the `CI_RUNNER` repository variable, so you
+# Every job except e2e picks its runner from the `CI_RUNNER` repository variable, so you
 # can switch the whole pipeline between your self-hosted runner and GitHub's
 # hosted runners without editing this file.
 #
@@ -99,48 +99,49 @@ jobs:
 
   e2e:
     name: E2E Tests
-    # PR-only: it runs against the PR's Vercel preview deployment (and reads
-    # github.event.pull_request), which a push to main doesn't have. Skipped for
-    # fork PRs too: they get no secrets (the bypass header) and no preview.
-    if: >-
-      github.event_name == 'pull_request'
-      && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || vars.CI_RUNNER || 'self-hosted' }}
-    # TEMPORARY (added 2026-10-29): PR previews currently fail to build —
-    # the Neon project is at its free-plan branch limit, so the Vercel–Neon
-    # integration can't create a preview DB branch and `prisma migrate deploy`
-    # gets an empty DATABASE_URL. Until previews deploy again, an E2E failure
-    # is reported (red job) but doesn't fail the PR's workflow run. This also
-    # hides genuine Playwright failures, so remove it as soon as a PR preview
-    # deploys successfully again.
-    continue-on-error: true
+    # PR-only. Self-contained: a throwaway Postgres in the job plus a production
+    # build served locally, so it needs no secrets, preview deployment or hosted
+    # DB. Service containers need a Linux runner, so unlike the other jobs this
+    # one can't run on a macOS self-hosted runner (CI_RUNNER).
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     env:
-      # GitHub deployment environment of the app project. Pinned so we ignore
-      # Preview – sqft-www (marketing site has its own bypass secret and would
-      # 401 here). Must match verbatim, en-dash included.
-      VERCEL_PREVIEW_ENVIRONMENT: Preview – sqft
-    permissions:
-      contents: read
-      pull-requests: read
-      deployments: read
-      statuses: read
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      AUTH_SECRET: ci-placeholder-not-real
+      SUPER_ADMIN_EMAILS: admin@sqft.dev
+      # In-app QuickBooks mock realm for the qbo-*.spec.ts suites.
+      QBO_ENVIRONMENT: mock
+      QBO_CLIENT_ID: ci-mock-client
+      QBO_CLIENT_SECRET: ci-mock-secret
+      QBO_TOKEN_ENC_KEY: ci-placeholder-not-real
     steps:
       - uses: actions/checkout@v4
         with:
-          # Check out the PR head commit (not the merge ref) with its parent so
-          # the step below evaluates the same HEAD^..HEAD diff that Vercel's
-          # ignoreCommand does.
+          # PR head with its parent, for the HEAD^..HEAD diff below.
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 2
       - name: Detect app (non-www) changes
         id: changes
-        # Run the same parent-aware check as root vercel.json. When the head
-        # commit only touches www/, Vercel skips the app deploy — so there is
-        # no preview for Playwright to wait on and the job would otherwise hang
-        # until the 10-min timeout. Short-circuit to a green E2E job instead.
+        # Same parent-aware check as root vercel.json: a head commit that only
+        # touches www/ doesn't deploy the app, so skip its E2E too.
         run: |
           if bash scripts/ignore-app-deploy.sh; then
-            echo "No app changes across commit parents — skipping app deployment and E2E."
+            echo "No app changes across commit parents — skipping E2E."
             echo "app=false" >> "$GITHUB_OUTPUT"
           else
             echo "App (non-www) changes detected — running E2E."
@@ -155,39 +156,16 @@ jobs:
         if: steps.changes.outputs.app == 'true'
       - name: Install Playwright browsers
         if: steps.changes.outputs.app == 'true'
-        # --with-deps is Linux-only (apt). Skip it on the macOS self-hosted
-        # runner; the conditional keeps this correct if Phase 2 ever lands a
-        # job on hosted ubuntu.
-        run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then
-            npx playwright install --with-deps chromium
-          else
-            npx playwright install chromium
-          fi
-      - name: Wait for Vercel preview
-        id: vercel
+        run: npx playwright install --with-deps chromium
+      - name: Migrate and seed
         if: steps.changes.outputs.app == 'true'
-        # Reads every status of the PR head's Vercel deployment (see the script
-        # for the status semantics): fails at once on failure/error, waits out
-        # a cancel-then-rebuild, and outputs the URL of the successful build.
-        # Replaces patrickedqvist/wait-for-vercel-preview, which read only the
-        # newest status, so a failed build hung until its 10-min timeout and an
-        # `inactive` one either hung or (allow_inactive) gave a cancelled URL.
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const { waitForVercelPreview } = require("./scripts/wait-for-vercel-preview.cjs");
-            await waitForVercelPreview({
-              github, context, core,
-              environment: process.env.VERCEL_PREVIEW_ENVIRONMENT,
-              sha: context.payload.pull_request.head.sha,
-            });
+        run: npx prisma migrate deploy && npx tsx prisma/seed.ts
+      - name: Build
+        if: steps.changes.outputs.app == 'true'
+        run: npm run build
       - name: Run Playwright
         if: steps.changes.outputs.app == 'true'
         run: npx playwright test
-        env:
-          BASE_URL: ${{ steps.vercel.outputs.url }}
-          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
       # Temporarily disabled: out of artifact-storage resources. Re-enable when
       # storage frees up.
       # - name: Upload Playwright report
