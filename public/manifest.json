@@ -5,8 +5,8 @@
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#f2f2ef",
-  "background_color": "#f2f2ef",
+  "theme_color": "#F7F7F5",
+  "background_color": "#F7F7F5",
   "categories": [
     "business",
     "productivity"

@@ -30,7 +30,7 @@ export function AppNav() {
           className={cn(
             "md:hidden order-1 shrink-0 z-[60]",
             "flex items-center justify-between h-14 px-4",
-            "bg-[color-mix(in_oklab,var(--bg)_92%,transparent)] backdrop-blur-md",
+            "bg-[color-mix(in_oklab,var(--paper)_94%,transparent)] backdrop-blur-md",
             "border-b border-[var(--line)]"
           )}
         >
@@ -42,11 +42,11 @@ export function AppNav() {
             aria-haspopup="dialog"
             aria-expanded={drawerOpen}
             className={cn(
-              "size-9 rounded-full",
-              "bg-[var(--ink)] text-[var(--bg)]",
+              "size-11 rounded-full",
+              "bg-[var(--accent-wash)] text-[var(--accent-ink)]",
               "flex items-center justify-center cursor-pointer",
-              "text-[12.5px] font-[700]",
-              "transition-transform active:scale-95"
+              "text-[13px] font-semibold",
+              "transition-transform active:scale-[0.98]"
             )}
           >
             {getInitials(session?.user?.name, session?.user?.email)}

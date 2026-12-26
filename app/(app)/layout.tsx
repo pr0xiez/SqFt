@@ -10,7 +10,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <div className="flex flex-col md:flex-row h-[100dvh] overflow-hidden">
         <AppNav />
         <main className="order-2 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-width:thin]">
-          <div className="max-w-[1280px] mx-auto px-[14px] md:px-10 pt-5 pb-16 md:pt-10">
+          <div className="max-w-[1280px] mx-auto px-4 md:px-8 pt-5 pb-16 md:pt-8">
             {children}
           </div>
         </main>

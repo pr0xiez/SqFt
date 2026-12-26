@@ -135,7 +135,7 @@ export function NewCustomerPanel({ open, onClose }: NewCustomerPanelProps) {
                 type="button"
                 aria-pressed={form.source === src}
                 onClick={() => setForm((f) => ({ ...f, source: src }))}
-                className="flex-1 min-w-0 min-h-[34px] px-1 cursor-pointer"
+                className="flex-1 min-w-0 min-h-[38px] md:min-h-9 px-1 cursor-pointer"
               >
                 {SOURCE_LABELS[src]}
               </button>
@@ -201,9 +201,11 @@ export function NewCustomerPanel({ open, onClose }: NewCustomerPanelProps) {
           </div>
         ))}
 
-        <fieldset className="min-w-0 border-0 p-0 m-0 pt-1">
-          <legend className="type-heading text-[15px] mb-1">Job address</legend>
-          <p className="field-hint mt-0 mb-3">
+        <fieldset className="min-w-0 border-t border-[var(--line)] p-0 m-0 mt-1 pt-4">
+          <legend className="float-left w-full type-heading mb-1">
+            Job address
+          </legend>
+          <p className="clear-left field-hint mt-0 mb-3">
             Optional. Saves as their first location, ready for a site measure.
           </p>
           <AddressFields

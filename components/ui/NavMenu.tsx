@@ -33,11 +33,11 @@ export function NavMenu({
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "group flex items-center gap-3 h-10 md:h-9 px-2.5 rounded-[var(--r)] no-underline",
-          "text-[14.5px] md:text-[14px] transition-[background-color,color,box-shadow] duration-150",
+          "group flex items-center gap-3 h-11 px-3.5 rounded-full no-underline",
+          "text-[15px] md:text-[14px] transition-[background-color,color,box-shadow] duration-150",
           active
-            ? "bg-[var(--surface)] text-[var(--ink)] font-[620] shadow-[inset_0_0_0_1px_var(--line)]"
-            : "text-[var(--ink-2)] font-[500] hover:bg-[var(--hover)] hover:text-[var(--ink)]"
+            ? "bg-[var(--surface)] text-[var(--ink)] font-semibold shadow-[var(--shadow-sm)] border border-[var(--card-border)]"
+            : "text-[var(--ink-2)] font-medium border border-transparent hover:bg-[var(--hover)] hover:text-[var(--ink)]"
         )}
       >
         <span
@@ -48,7 +48,7 @@ export function NavMenu({
               : "text-[var(--muted)] group-hover:text-[var(--ink-2)]"
           )}
         >
-          <NavIcon icon={item.icon} active={active} size={19} />
+          <NavIcon icon={item.icon} active={active} size={20} />
         </span>
         <span className="truncate">{item.label}</span>
       </Link>
@@ -61,7 +61,7 @@ export function NavMenu({
         <div key={group.id} className="flex flex-col gap-0.5">
           {/* The first group (Overview) reads fine without a heading. */}
           {i > 0 && (
-            <div className="px-2.5 pt-4 pb-1 text-[12.5px] font-[560] text-[var(--muted)]">
+            <div className="px-3.5 pt-4 pb-1 text-[13px] font-medium text-[var(--muted)]">
               {group.label}
             </div>
           )}

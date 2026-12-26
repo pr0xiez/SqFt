@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import type { Prisma } from "@/app/generated/prisma/client";
 import {
   ConflictError,
@@ -12,7 +11,7 @@ import {
   type OperatorEstimateStatus,
 } from "@/lib/estimateStatus";
 import type { EstimateStatusFilter } from "@/lib/estimates/statusFilter";
-import { computeEstimateView, fromPrismaEstimate } from "@/lib/estimateView";
+import { type fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
 import type { Paginated } from "@/lib/pagination/types";
 import { prisma } from "@/lib/prisma";
 import {
@@ -27,10 +26,7 @@ import {
   toSchedulableCandidates,
 } from "@/lib/schedule/backlog";
 import type { SortDirection } from "@/lib/sort";
-
-function generateToken(): string {
-  return randomBytes(32).toString("base64url");
-}
+import { generateToken } from "@/lib/tokens";
 
 /** Minimal hydrate shape `syncEstimateTotal` needs — matches the input of
  *  `fromPrismaEstimate` (markup/deposit rates + lineItems + siteMeasure
@@ -54,9 +50,7 @@ async function syncEstimateTotal(
   hydrated: HydratedForTotal
 ): Promise<number | null> {
   const total =
-    hydrated.lineItems.length === 0
-      ? null
-      : computeEstimateView(fromPrismaEstimate(hydrated)).total;
+    hydrated.lineItems.length === 0 ? null : viewFromPrisma(hydrated).total;
   await tx.estimate.update({ where: { id: estimateId }, data: { total } });
   return total;
 }
@@ -211,6 +205,7 @@ const ESTIMATE_PUBLIC_INCLUDE = {
       address: true,
       licenseNumber: true,
       logo: true,
+      brandColor: true,
       users: {
         where: { role: "admin" },
         orderBy: { id: "asc" },

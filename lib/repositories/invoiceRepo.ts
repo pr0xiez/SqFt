@@ -1,11 +1,11 @@
-import { randomBytes } from "node:crypto";
 import type { Prisma } from "@/app/generated/prisma/client";
 import {
+  InvoiceHasPaymentsError,
   InvoiceLockedError,
   InvoiceOverbillError,
   InvoiceOverpayError,
 } from "@/lib/api/errors";
-import { computeEstimateView, fromPrismaEstimate } from "@/lib/estimateView";
+import { type fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
 import {
   computeEstimateBilling,
   invoiceOutstanding,
@@ -13,6 +13,7 @@ import {
   OVERBILL_EPSILON,
   paymentsPaidTotal,
 } from "@/lib/invoices/compute";
+import { canVoid, type InvoiceStatus } from "@/lib/invoices/status";
 import {
   type InvoiceStatusFilter,
   OPEN_INVOICE_STATUSES,
@@ -22,13 +23,13 @@ import { logError } from "@/lib/logger";
 import { round2 } from "@/lib/money";
 import type { Paginated } from "@/lib/pagination/types";
 import { prisma } from "@/lib/prisma";
-import { enqueueQboTaskTx } from "@/lib/repositories/qboRepo";
+import {
+  enqueueQboTasksTx,
+  enqueueQboTaskTx,
+} from "@/lib/repositories/qboRepo";
 import { buildSearchWhere, computeFacets } from "@/lib/repositories/search";
 import type { SortDirection } from "@/lib/sort";
-
-function generateToken(): string {
-  return randomBytes(32).toString("base64url");
-}
+import { generateToken } from "@/lib/tokens";
 
 /** Hydrated estimate shape the proration source needs (matches fromPrismaEstimate input). */
 type HydratedEstimate = Parameters<typeof fromPrismaEstimate>[0];
@@ -39,7 +40,7 @@ export function buildInvoiceProrationSource(
     lineItems: Array<{ id: number; name: string; description: string | null }>;
   }
 ): ProrationSource {
-  const view = computeEstimateView(fromPrismaEstimate(estimate));
+  const view = viewFromPrisma(estimate);
   return {
     view,
     lineMeta: estimate.lineItems.map((li) => ({
@@ -235,7 +236,7 @@ export async function createInvoice(orgId: string, input: CreateInvoiceInput) {
     });
     if (!estimate) return null;
 
-    const view = computeEstimateView(fromPrismaEstimate(estimate));
+    const view = viewFromPrisma(estimate);
     const estimateTotal = view.total;
 
     const { amount, pct } = computeInvoiceAmount({
@@ -352,21 +353,40 @@ export function classifyStripeCharge(args: {
   };
 }
 
+/**
+ * Void an invoice, under the `canVoid` rule: an invoice with any recorded
+ * payment (manual or Stripe, partial or full) throws INVOICE_HAS_PAYMENTS. A
+ * missing or already-void invoice returns null.
+ */
 export async function voidInvoice(id: number, orgId: string) {
-  const res = await prisma.$transaction(async (tx) => {
-    const updated = await tx.invoice.updateMany({
-      where: { id, orgId, status: { not: "void" } },
+  const voided = await prisma.$transaction(async (tx) => {
+    // Row-lock before reading payments. recordPayment takes the same lock
+    // before writing one, so a manual payment can't land between this check
+    // and the void.
+    const locked = await tx.$queryRaw<
+      { id: number }[]
+    >`SELECT id FROM "Invoice" WHERE id = ${id} AND "orgId" = ${orgId} FOR UPDATE`;
+    if (locked.length === 0) return false;
+
+    const inv = await tx.invoice.findFirst({
+      where: { id, orgId },
+      select: { status: true, payments: { select: { id: true } } },
+    });
+    if (!inv || inv.status === "void") return false;
+    if (!canVoid(inv.status as InvoiceStatus, inv.payments.length > 0))
+      throw new InvoiceHasPaymentsError();
+
+    await tx.invoice.update({
+      where: { id },
       data: { status: "void", voidedAt: new Date() },
     });
-    if (updated.count === 0) return updated;
     await tx.invoiceEvent.create({
       data: { invoiceId: id, type: "voided", source: "builder" },
     });
-    if (updated.count > 0)
-      await enqueueQboTaskTx(tx, orgId, "void_invoice", id);
-    return updated;
+    await enqueueQboTaskTx(tx, orgId, "void_invoice", id);
+    return true;
   });
-  if (res.count === 0) return null;
+  if (!voided) return null;
   return getInvoice(id, orgId);
 }
 
@@ -492,8 +512,12 @@ export async function markInvoiceSent(
       where: { invoiceId: id, invoice: { orgId } },
       select: { id: true },
     });
-    for (const payment of payments)
-      await enqueueQboTaskTx(tx, orgId, "sync_payment", payment.id);
+    await enqueueQboTasksTx(
+      tx,
+      orgId,
+      "sync_payment",
+      payments.map((p) => p.id)
+    );
     return true;
   });
 }
@@ -548,6 +572,29 @@ export interface RecordPaymentInput {
   recordedByName: string;
 }
 
+/**
+ * Row-lock the invoice (SELECT ... FOR UPDATE) and then load it with its
+ * payments. Every path that appends a Payment and recomputes status from the
+ * paid total MUST read through this: under Postgres' default READ COMMITTED
+ * isolation, two concurrent writers otherwise compute status/overpayment from
+ * the same stale `payments` sum (lost update — issue #206, #350). Returns null
+ * when the invoice doesn't exist in `orgId`.
+ */
+async function lockInvoiceWithPayments(
+  tx: Prisma.TransactionClient,
+  invoiceId: number,
+  orgId: string
+) {
+  const locked = await tx.$queryRaw<
+    { id: number }[]
+  >`SELECT id FROM "Invoice" WHERE id = ${invoiceId} AND "orgId" = ${orgId} FOR UPDATE`;
+  if (locked.length === 0) return null;
+  return tx.invoice.findFirst({
+    where: { id: invoiceId, orgId },
+    include: { payments: { select: { amount: true } } },
+  });
+}
+
 /** Append a Payment, recompute status + paidAt, log payment_recorded. */
 export async function recordPayment(
   invoiceId: number,
@@ -555,21 +602,7 @@ export async function recordPayment(
   input: RecordPaymentInput
 ) {
   return prisma.$transaction(async (tx) => {
-    // Row-lock the invoice before reading its payments so a concurrent
-    // recordPayment on the same invoice blocks here instead of both
-    // transactions computing a status from the same stale `payments` sum
-    // (lost update — issue #206). Postgres' default READ COMMITTED
-    // isolation doesn't protect this on its own; an explicit
-    // SELECT ... FOR UPDATE does.
-    const locked = await tx.$queryRaw<
-      { id: number }[]
-    >`SELECT id FROM "Invoice" WHERE id = ${invoiceId} AND "orgId" = ${orgId} FOR UPDATE`;
-    if (locked.length === 0) return null;
-
-    const inv = await tx.invoice.findFirst({
-      where: { id: invoiceId, orgId },
-      include: { payments: { select: { amount: true } } },
-    });
+    const inv = await lockInvoiceWithPayments(tx, invoiceId, orgId);
     if (!inv) return null;
     if (inv.status === "void") throw new InvoiceLockedError();
 
@@ -725,10 +758,13 @@ export async function recordStripePayment(
         return { recorded: false, overpaid: false };
       }
 
-      const inv = await tx.invoice.findFirst({
-        where: { id: input.invoiceId, orgId: input.orgId },
-        include: { payments: { select: { amount: true } } },
-      });
+      // Same row lock as recordPayment, so a webhook racing a manual payment
+      // (or a second charge) serializes instead of reading a stale paid total.
+      const inv = await lockInvoiceWithPayments(
+        tx,
+        input.invoiceId,
+        input.orgId
+      );
       if (!inv) return { recorded: false, overpaid: false };
 
       // A captured charge is real money. Record it even when the invoice was
@@ -883,6 +919,7 @@ export async function getInvoiceForSend(id: number, orgId: string) {
           address: true,
           licenseNumber: true,
           logo: true,
+          brandColor: true,
         },
       },
     },

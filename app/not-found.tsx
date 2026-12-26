@@ -10,19 +10,17 @@ import { ArrowRightIcon } from "@/components/ui/icons";
  */
 export default function NotFound() {
   return (
-    <div className="min-h-[100dvh] flex flex-col px-6 sm:px-10">
+    <div className="min-h-[100dvh] flex flex-col px-4 sm:px-10 bg-[var(--bg)] bg-grid">
       <header className="h-20 flex items-center shrink-0">
-        <BrandMark />
+        <BrandMark size="lg" />
       </header>
       <main className="flex-1 flex items-center pb-20">
-        <div className="max-w-[540px]">
-          <p className="type-figure text-[14px] text-[var(--muted)] mb-4">
+        <div className="card max-w-[540px] p-6 md:p-8">
+          <p className="type-figure text-[14px] text-[var(--muted)] mb-3">
             404
           </p>
-          <h1 className="type-display text-[clamp(2rem,1.6rem+1.6vw,2.8rem)]">
-            This page doesn&rsquo;t exist.
-          </h1>
-          <p className="mt-4 text-[16px] text-[var(--ink-2)] max-w-[46ch]">
+          <h1 className="type-display">This page doesn&rsquo;t exist.</h1>
+          <p className="mt-3 text-[16px] leading-6 text-[var(--ink-2)] max-w-[46ch]">
             The link may be mistyped, or the estimate or invoice it pointed to
             has been replaced. If a contractor sent it to you, ask them for a
             new link.
@@ -31,13 +29,13 @@ export default function NotFound() {
             href="/"
             className={buttonClasses({
               variant: "default",
-              className: "group mt-8",
+              className: "group mt-6",
             })}
           >
             Go to SqFt
             <ArrowRightIcon
               aria-hidden="true"
-              className="transition-transform duration-300 ease-[var(--ease)] group-hover:translate-x-[3px]"
+              className="transition-transform duration-[160ms] ease-[var(--ease)] group-hover:translate-x-[3px]"
             />
           </Link>
         </div>

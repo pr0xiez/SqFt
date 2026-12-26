@@ -4,9 +4,9 @@ import { ArrowLeftIcon, CaretRightIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/cn";
 
 /**
- * The top of every screen: the page title in the wide display face, an
- * optional meta line under it and the screen's actions on the right. Actions
- * wrap under the title on narrow screens.
+ * The top of every screen: the page title, an optional meta line under it
+ * and the screen's actions on the right. Actions wrap under the title on
+ * narrow screens.
  */
 export function PageHeader({
   title,
@@ -32,19 +32,23 @@ export function PageHeader({
     >
       <div className="min-w-0 max-w-full">
         {kicker ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2.5 text-[13.5px] text-[var(--muted)]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2 text-[13px] leading-[18px] text-[var(--muted)]">
             {kicker}
           </div>
         ) : null}
         <h1 className="type-title break-words">{title}</h1>
         {meta ? (
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-[14px] text-[var(--muted)]">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5 text-[14px] leading-5 text-[var(--muted)]">
             {meta}
           </div>
         ) : null}
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        // Below the title on phones, where it takes the full width so a
+        // primary action can fill it; at the right from sm up.
+        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+          {actions}
+        </div>
       ) : null}
     </header>
   );
@@ -64,7 +68,7 @@ export function BackLink({
     <Link
       href={href}
       className={cn(
-        "group inline-flex items-center gap-1.5 text-[13.5px] font-[500] text-[var(--muted)] no-underline",
+        "group inline-flex items-center gap-1.5 min-h-11 sm:min-h-0 text-[14px] font-medium text-[var(--muted)] no-underline",
         "hover:text-[var(--ink)] transition-colors",
         className
       )}
@@ -108,7 +112,7 @@ export function Breadcrumbs({ items }: { items: Crumb[] }) {
             )}
             <Link
               href={crumb.href}
-              className="truncate max-w-[260px] text-[13.5px] font-[500] text-[var(--muted)] no-underline hover:text-[var(--ink)] transition-colors"
+              className="truncate max-w-[260px] text-[13px] font-medium text-[var(--muted)] no-underline hover:text-[var(--ink)] transition-colors"
             >
               {crumb.label}
             </Link>

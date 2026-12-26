@@ -37,7 +37,11 @@ export function PublicEstimateStatusBar({
   return (
     <div className="flex items-center gap-x-3 gap-y-1 flex-wrap">
       {badge}
-      {meta && <span className="text-[13px] text-[var(--muted)]">{meta}</span>}
+      {meta && (
+        <span className="text-[14px] leading-5 text-[var(--muted)]">
+          {meta}
+        </span>
+      )}
     </div>
   );
 }

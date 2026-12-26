@@ -13,7 +13,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 const LINK =
-  "font-[560] text-[var(--accent-ink)] underline underline-offset-2 hover:text-[var(--ink)]";
+  "font-medium text-[var(--accent-ink)] underline underline-offset-2 hover:text-[var(--accent-hover)]";
 
 /** Failed-sync list under the QuickBooks card. Every row carries the
  *  human-readable lastError so a support conversation starts with the cause
@@ -26,26 +26,26 @@ export function SyncHealthPanel({ status }: { status: QboStatus }) {
     <Card title="Sync issues" flush>
       <ul className="border-t border-[var(--line)] divide-y divide-[var(--line)]">
         {errors.map((e) => (
-          <li key={e.id} className="flex gap-3 px-5 md:px-6 py-3.5">
+          <li key={e.id} className="flex gap-3 px-4 md:px-5 py-4">
             <WarningCircleIcon
               aria-hidden="true"
-              className="size-[17px] shrink-0 mt-0.5 text-[var(--accent-ink)]"
+              className="size-5 shrink-0 mt-px text-[var(--bad)]"
             />
             <div className="min-w-0">
-              <span className="text-[14px] font-[600]">
+              <span className="block text-[16px] leading-[22px] font-semibold">
                 {KIND_LABELS[e.kind] ?? e.kind} #{e.entityId}
               </span>
-              <p className="mt-0.5 text-[13.5px] text-[var(--ink-2)] break-words">
+              <p className="mt-1 text-[15px] leading-[22px] text-[var(--ink-2)] [overflow-wrap:anywhere]">
                 {e.lastError ?? "Unknown error"}
               </p>
               {e.status === "done" ? (
-                <p className="mt-1 text-[13px] text-[var(--muted)]">
+                <p className="mt-1.5 text-[14px] leading-5 text-[var(--muted)]">
                   Sync completed; review this note in QuickBooks.
                 </p>
               ) : e.invoiceId !== null ? (
                 // Covers payment tasks too: the invoice-page Retry re-queues
                 // the invoice AND all of its payments.
-                <p className="mt-1 text-[13px] text-[var(--muted)]">
+                <p className="mt-1.5 text-[14px] leading-5 text-[var(--muted)]">
                   Retry from the{" "}
                   <Link className={LINK} href={`/invoices/${e.invoiceId}`}>
                     invoice page
@@ -53,7 +53,7 @@ export function SyncHealthPanel({ status }: { status: QboStatus }) {
                   .
                 </p>
               ) : e.kind === "sync_customer" ? (
-                <p className="mt-1 text-[13px] text-[var(--muted)]">
+                <p className="mt-1.5 text-[14px] leading-5 text-[var(--muted)]">
                   Saving the{" "}
                   <Link className={LINK} href={`/customers/${e.entityId}`}>
                     customer

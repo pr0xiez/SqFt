@@ -4,13 +4,11 @@ interface Props {
 
 export function PartiesBlock({ customer }: Props) {
   return (
-    <div className="mb-8 sm:mb-9">
-      <div className="type-label mb-1.5">Prepared for</div>
-      <div className="text-[18px] font-[620] tracking-[-0.015em]">
-        {customer?.name ?? "-"}
-      </div>
+    <div className="mb-8">
+      <div className="type-label">Prepared for</div>
+      <div className="type-heading mt-1">{customer?.name ?? "-"}</div>
       {customer?.address && (
-        <div className="mt-1 text-[14px] text-[var(--ink-2)] leading-relaxed whitespace-pre-line">
+        <div className="mt-0.5 text-[15px] leading-[22px] text-[var(--ink-2)] whitespace-pre-line">
           {customer.address}
         </div>
       )}

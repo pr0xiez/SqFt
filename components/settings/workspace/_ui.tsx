@@ -8,9 +8,11 @@ export function SectionHead({
   kicker: string;
 }) {
   return (
-    <div className="pb-4 mb-5 border-b border-[var(--line)]">
-      <h2 className="type-display text-[22px] leading-[1.2]">{title}</h2>
-      <p className="mt-1 text-[14px] text-[var(--muted)]">{kicker}</p>
+    <div className="pb-4 mb-2 border-b border-[var(--line)]">
+      <h2 className="text-[22px] leading-[26px] font-semibold tracking-[-0.02em]">
+        {title}
+      </h2>
+      <p className="mt-1 text-[14px] leading-5 text-[var(--muted)]">{kicker}</p>
     </div>
   );
 }
@@ -28,22 +30,24 @@ export function FieldRow({
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)] gap-x-8 gap-y-1 py-3">
-      <div className="md:pt-2.5">
-        {htmlFor ? (
-          <label htmlFor={htmlFor} className="field-label mb-0">
-            {label}
-          </label>
-        ) : (
-          <div className="field-label mb-0">{label}</div>
-        )}
-        {hint && (
-          <div className="mt-1 mb-1.5 md:mb-0 text-[13px] text-[var(--muted)] leading-[1.45] md:max-w-[180px]">
-            {hint}
-          </div>
-        )}
+    <div className="@container">
+      <div className="grid grid-cols-1 @[400px]:grid-cols-[180px_minmax(0,1fr)] gap-x-8 gap-y-2 py-3">
+        <div className="@[400px]:pt-2.5">
+          {htmlFor ? (
+            <label htmlFor={htmlFor} className="type-label block">
+              {label}
+            </label>
+          ) : (
+            <div className="type-label">{label}</div>
+          )}
+          {hint && (
+            <div className="mt-1.5 text-[13px] leading-[18px] text-[var(--muted)] @[400px]:max-w-[180px]">
+              {hint}
+            </div>
+          )}
+        </div>
+        <div className="min-w-0">{children}</div>
       </div>
-      <div className="min-w-0 pt-1 md:pt-0">{children}</div>
     </div>
   );
 }

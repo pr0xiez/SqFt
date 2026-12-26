@@ -14,18 +14,17 @@ export function SiteMeasureEstimatesCard({ estimates }: Props) {
   return (
     <Card
       flush
-      className="mb-4"
       title={
         <>
           Estimates for this site measure{" "}
-          <span className="type-figure text-[15px] text-[var(--muted)]">
+          <span className="type-figure text-[15px] font-medium text-[var(--muted)]">
             ({estimates.length})
           </span>
         </>
       }
     >
       {estimates.length === 0 ? (
-        <p className="px-5 md:px-6 pb-5 text-[14px] text-[var(--muted)]">
+        <p className="px-4 md:px-5 pb-4 md:pb-5 text-[15px] text-[var(--muted)]">
           No estimates yet. Create one to start pricing.
         </p>
       ) : (
@@ -34,9 +33,9 @@ export function SiteMeasureEstimatesCard({ estimates }: Props) {
             <li key={q.id} className="border-t border-[var(--line)]">
               <Link
                 href={`/estimates/${q.id}`}
-                className="group flex items-center gap-3 sm:gap-4 px-5 md:px-6 min-h-[48px] py-2.5 no-underline transition-colors duration-150 hover:bg-[var(--hover)]"
+                className="group flex items-center gap-3 px-4 md:px-5 min-h-[52px] py-2 no-underline text-[var(--ink)] transition-colors duration-[160ms] ease-[var(--ease)] hover:bg-[var(--hover)]"
               >
-                <span className="type-figure text-[14px] font-[600] w-16 shrink-0">
+                <span className="type-figure text-[14px] font-semibold w-14 shrink-0">
                   #{q.estimateNumber}
                 </span>
                 <span className="text-[14px] text-[var(--muted)] flex-1 min-w-0">
@@ -45,7 +44,7 @@ export function SiteMeasureEstimatesCard({ estimates }: Props) {
                   {q._count.lineItems === 1 ? "" : "s"}
                 </span>
                 <StatusBadge status={q.status} />
-                <span className="inline-flex items-center gap-1 text-[13.5px] font-[500] text-[var(--muted)] group-hover:text-[var(--ink)]">
+                <span className="inline-flex items-center gap-1 text-[13px] font-medium text-[var(--muted)] group-hover:text-[var(--ink)]">
                   <span className="hidden sm:inline">Open</span>
                   <CaretRightIcon
                     aria-hidden="true"

@@ -29,7 +29,7 @@ type EditorItem = Omit<RoomItem, "segments"> & {
 };
 
 const dimInputClass =
-  "field type-figure min-h-[36px] h-[36px] w-[72px] px-2 text-center font-[600]";
+  "field type-figure min-h-11 h-11 w-[88px] md:w-24 px-2 text-center text-[18px] font-semibold";
 
 /** Normalize a persisted room to the segments representation the editor uses:
  *  legacy w/l become a single box, and the scalar w/l are cleared. (The repo
@@ -144,14 +144,14 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
           return (
             <div
               key={item.id}
-              className="card flex items-start gap-2 pl-4 pr-2 py-2.5 shadow-[inset_3px_0_0_var(--warn)]"
+              className="card flex items-start gap-2 pl-4 md:pl-5 pr-2 py-2"
             >
               <textarea
                 rows={2}
                 value={item.text ?? ""}
                 onChange={(e) => updateRoom(item.id, { text: e.target.value })}
                 placeholder="Field note…"
-                className="field flex-1 min-h-[64px] bg-transparent border-transparent px-1 py-1.5 resize-none"
+                className="field flex-1 min-h-[64px] bg-transparent border-transparent px-0 py-2 resize-none"
               />
               <button
                 type="button"
@@ -159,8 +159,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                 className={buttonClasses({
                   variant: "ghost",
                   size: "icon-sm",
-                  className:
-                    "text-[var(--muted)] hover:text-[var(--accent-ink)]",
+                  className: "text-[var(--muted)] hover:text-[var(--bad)]",
                 })}
                 aria-label="Remove note"
               >
@@ -193,7 +192,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                 }}
                 onChange={(e) => updateRoom(item.id, { name: e.target.value })}
                 placeholder="Room name"
-                className="field flex-1 min-w-0 w-auto font-[600]"
+                className="field flex-1 min-w-0 w-auto font-semibold"
               />
               <button
                 type="button"
@@ -201,8 +200,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                 className={buttonClasses({
                   variant: "ghost",
                   size: "sm",
-                  className:
-                    "text-[var(--muted)] hover:text-[var(--accent-ink)]",
+                  className: "text-[var(--muted)] hover:text-[var(--bad)]",
                 })}
               >
                 <TrashIcon aria-hidden="true" />
@@ -212,7 +210,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
 
             {/* Dimensions: one row per box; areas sum to the room total */}
             <div className="type-label mb-2">Dimensions</div>
-            <div className="space-y-2 mb-4">
+            <div className="space-y-2 mb-3">
               {boxes.map((seg) => {
                 const sqft = segmentSqft(seg);
                 return (
@@ -226,7 +224,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                     />
                     <span
                       aria-hidden="true"
-                      className="text-[14px] text-[var(--muted)]"
+                      className="text-[16px] text-[var(--muted)]"
                     >
                       ×
                     </span>
@@ -238,11 +236,11 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                       className={dimInputClass}
                     />
                     <span className="text-[13px] text-[var(--muted)]">ft</span>
-                    <div className="ml-auto type-figure text-[14.5px] font-[600] whitespace-nowrap">
+                    <div className="ml-auto type-figure text-[16px] font-semibold whitespace-nowrap">
                       {sqft > 0 ? (
                         `${Math.round(sqft)} sqft`
                       ) : (
-                        <span className="text-[var(--muted)] font-[400]">
+                        <span className="text-[var(--muted)] font-normal">
                           -
                         </span>
                       )}
@@ -256,7 +254,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                           variant: "ghost",
                           size: "icon-sm",
                           className:
-                            "text-[var(--muted)] hover:text-[var(--accent-ink)]",
+                            "text-[var(--muted)] hover:text-[var(--bad)]",
                         })}
                       >
                         <XIcon aria-hidden="true" />
@@ -266,14 +264,14 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                 );
               })}
 
-              <div className="flex items-center gap-3 pt-1">
+              <div className="flex items-center gap-3">
                 <button
                   type="button"
                   onClick={() => addSegment(item)}
                   className={buttonClasses({
                     variant: "ghost",
                     size: "sm",
-                    className: "-ml-2.5",
+                    className: "-ml-3 text-[var(--muted)]",
                   })}
                 >
                   + dimension
@@ -281,7 +279,7 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
                 {boxes.length > 1 && (
                   <div className="ml-auto flex items-baseline gap-2">
                     <span className="type-label">Room total</span>
-                    <span className="type-figure text-[16px] font-[650]">
+                    <span className="type-figure text-[16px] font-semibold">
                       {roomTotal > 0 ? `${Math.round(roomTotal)} sqft` : "-"}
                     </span>
                   </div>
@@ -303,13 +301,14 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
       })}
 
       {/* Add buttons */}
-      <div className="flex gap-2 pt-1">
+      <div className="flex gap-2">
         <button
           type="button"
           onClick={addRoom}
           className={buttonClasses({
             variant: "default",
-            className: "flex-1 border-dashed",
+            className:
+              "flex-1 h-12 md:h-11 border border-dashed border-[var(--field-border)]",
           })}
         >
           + Add Room
@@ -321,7 +320,8 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
           }
           className={buttonClasses({
             variant: "default",
-            className: "flex-1 border-dashed",
+            className:
+              "flex-1 h-12 md:h-11 border border-dashed border-[var(--field-border)]",
           })}
         >
           + Add Note
@@ -330,14 +330,12 @@ export function RoomSection({ siteMeasure, onSave }: Props) {
 
       {/* Summary bar */}
       {rooms.length > 0 && (
-        <div className="rounded-[var(--r)] bg-[var(--ink)] text-[var(--bg)] px-5 py-4 md:px-6 flex flex-wrap items-center justify-between gap-3.5">
-          <div>
-            <div className="text-[13.5px] font-[560] opacity-75 mb-1">
-              Gross area
-            </div>
-            <div className="type-stat text-[28px] md:text-[32px]">
-              {grossArea > 0 ? `${Math.round(grossArea)} sqft` : "-"}
-            </div>
+        <div className="rounded-[var(--r-card)] bg-[var(--ink)] text-[var(--bg)] px-5 py-4 md:px-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[13px] md:text-[14px] font-medium opacity-75">
+            Gross area
+          </div>
+          <div className="type-stat text-[28px] md:text-[32px] whitespace-nowrap">
+            {grossArea > 0 ? `${Math.round(grossArea)} sqft` : "-"}
           </div>
         </div>
       )}

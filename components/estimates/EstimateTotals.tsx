@@ -18,11 +18,15 @@ interface Props {
 }
 
 /**
- * Totals under the line items. Figures right-align with the line subtotal
- * column at xl (the 44px remove column + cell padding sits to their right).
+ * Totals under the line items: their own card on phones, the foot of the
+ * line-item card at xl. Figures right-align with the line subtotal digits
+ * at xl (row padding 20 + remove column 44 + gap 12 + field padding 12).
  */
-const ROW =
-  "flex items-center justify-between gap-4 px-4 xl:pl-4 xl:pr-[56px] py-2.5";
+const ROW = "flex items-center justify-between gap-4 px-4 xl:pl-5 xl:pr-[88px]";
+
+/** Subtotal, markup and deposit rows: hairlines on phones, quiet at xl. */
+const SIDE_GROUP =
+  "divide-y divide-[var(--line)] xl:divide-y-0 xl:ml-auto xl:max-w-[460px]";
 
 export function EstimateTotals({
   subtotal,
@@ -36,8 +40,8 @@ export function EstimateTotals({
   onCommitDeposit,
 }: Props) {
   return (
-    <div className="border-t border-[var(--line)]">
-      <div className="py-1.5 sm:ml-auto sm:max-w-[460px]">
+    <div className="mt-1 overflow-hidden bg-[var(--surface)] border border-[var(--card-border)] rounded-[var(--r-card)] shadow-[var(--shadow-sm)] xl:mt-0 xl:pt-2 xl:bg-transparent xl:border-0 xl:rounded-none xl:shadow-none">
+      <div className={SIDE_GROUP}>
         <TotalsRow label="Subtotal" figure={fmtDollar(subtotal)} />
         <TotalsRow
           label="Markup"
@@ -57,17 +61,19 @@ export function EstimateTotals({
       <div
         className={cn(
           ROW,
-          "py-4 bg-[var(--ink)] text-[var(--bg)] items-baseline"
+          "mt-1 py-4 xl:mt-2 bg-[var(--ink)] text-[var(--bg)] items-baseline"
         )}
       >
-        <span className="text-[14.5px] font-[600]">Estimate total</span>
-        <span className="type-stat text-[26px] md:text-[30px]">
+        <span className="text-[15px] leading-[22px] font-semibold">
+          Estimate total
+        </span>
+        <span className="type-stat whitespace-nowrap text-[28px] leading-8 md:text-[32px] md:leading-9">
           {fmtDollar(total)}
         </span>
       </div>
 
       {/* Deposit */}
-      <div className="py-1.5 sm:ml-auto sm:max-w-[460px]">
+      <div className={cn(SIDE_GROUP, "xl:pt-1.5 xl:pb-4")}>
         <TotalsRow
           label="Deposit"
           control={
@@ -79,7 +85,7 @@ export function EstimateTotals({
             />
           }
           figure={fmtDollar(deposit)}
-          figureClassName="text-[var(--ok)]"
+          figureClassName="font-semibold"
         />
       </div>
     </div>
@@ -98,13 +104,16 @@ function TotalsRow({
   figureClassName?: string;
 }) {
   return (
-    <div className={ROW}>
+    <div className={cn(ROW, "py-3 xl:py-1.5")}>
       <div className="flex items-center gap-2.5 min-w-0">
         <span className="text-[14px] text-[var(--ink-2)]">{label}</span>
         {control}
       </div>
       <span
-        className={cn("type-figure text-[14.5px] font-[600]", figureClassName)}
+        className={cn(
+          "type-figure text-[15px] text-[var(--ink)] whitespace-nowrap",
+          figureClassName
+        )}
       >
         {figure}
       </span>
@@ -132,9 +141,18 @@ function PctInline({ label, value, readOnly, onCommit }: PctInlineProps) {
         }}
         formatOnBlur={false}
         disabled={readOnly}
-        className="field type-figure min-h-[34px] h-[34px] w-[64px] px-2 text-right font-[600] disabled:bg-transparent disabled:border-transparent disabled:text-[var(--ink)] disabled:cursor-default disabled:w-auto disabled:max-w-[48px] disabled:px-0"
+        className="field type-figure min-h-0 h-11 md:h-9 w-[64px] px-2.5 text-right font-semibold disabled:h-auto disabled:bg-transparent disabled:border-transparent disabled:text-[var(--ink)] disabled:cursor-default disabled:w-auto disabled:field-sizing-content disabled:px-0 disabled:font-medium disabled:text-[14px] disabled:text-left"
       />
-      <span className="type-figure text-[13px] text-[var(--muted)]">%</span>
+      <span
+        className={cn(
+          "type-figure",
+          readOnly
+            ? "text-[14px] text-[var(--ink)]"
+            : "text-[13px] text-[var(--muted)]"
+        )}
+      >
+        %
+      </span>
     </span>
   );
 }

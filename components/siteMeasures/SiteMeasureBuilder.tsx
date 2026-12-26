@@ -87,6 +87,7 @@ export function SiteMeasureBuilderView({ siteMeasureId }: Props) {
         actions={
           <Button
             variant="primary"
+            className="max-sm:w-full max-sm:h-[52px]"
             onClick={handleCreateEstimate}
             disabled={createEstimate.isPending}
           >
@@ -95,49 +96,61 @@ export function SiteMeasureBuilderView({ siteMeasureId }: Props) {
         }
       />
 
-      {/* Location / customer */}
-      {location && (
-        <div className="card flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3.5 md:px-5 mb-4">
-          <div className="flex-1 min-w-0">
-            <div className="type-label mb-1">
-              {location.label ? `Location · ${location.label}` : "Location"}
-            </div>
-            <div className="text-[16px] font-[600] tracking-[-0.01em]">
-              {location.customer?.name ?? "-"}
-            </div>
-            <div className="text-[14px] text-[var(--muted)] mt-0.5">
-              {location.address}
-            </div>
+      {/* Rooms are the work; the record context sits beside them when the
+          container has room, and above them on phones. */}
+      <div className="@container">
+        <div className="grid gap-4 items-start @[840px]:grid-cols-[minmax(0,1fr)_340px] @[840px]:gap-6">
+          <div className="flex flex-col gap-4 min-w-0 @[840px]:col-start-2 @[840px]:row-start-1">
+            {/* Location / customer */}
+            {location && (
+              <div className="card flex flex-col gap-1 p-4 md:p-5">
+                <div className="type-label">
+                  {location.label ? `Location · ${location.label}` : "Location"}
+                </div>
+                <div className="text-[16px] leading-6 font-semibold">
+                  {location.customer?.name ?? "-"}
+                </div>
+                <div className="text-[14px] leading-5 text-[var(--muted)] [overflow-wrap:anywhere]">
+                  {location.address}
+                </div>
+                {location.customer && (
+                  <div className="mt-3">
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        router.push(
+                          `/customers/${siteMeasure.location?.customer?.id}`
+                        )
+                      }
+                    >
+                      View customer
+                      <ArrowRightIcon aria-hidden="true" />
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Estimates card */}
+            <SiteMeasureEstimatesCard estimates={siteMeasure.estimates ?? []} />
           </div>
-          {location.customer && (
-            <Button
-              size="sm"
-              onClick={() =>
-                router.push(`/customers/${siteMeasure.location?.customer?.id}`)
-              }
-            >
-              View customer
-              <ArrowRightIcon aria-hidden="true" />
-            </Button>
-          )}
+
+          {/* Rooms */}
+          <div className="min-w-0 @[840px]:col-start-1 @[840px]:row-start-1">
+            <RoomSection
+              siteMeasure={siteMeasure}
+              onSave={async (items) => {
+                try {
+                  await updateSiteMeasure.mutateAsync({ items });
+                  showToast("Saved");
+                } catch {
+                  showToast("Save failed");
+                }
+              }}
+            />
+          </div>
         </div>
-      )}
-
-      {/* Estimates card */}
-      <SiteMeasureEstimatesCard estimates={siteMeasure.estimates ?? []} />
-
-      {/* Rooms */}
-      <RoomSection
-        siteMeasure={siteMeasure}
-        onSave={async (items) => {
-          try {
-            await updateSiteMeasure.mutateAsync({ items });
-            showToast("Saved");
-          } catch {
-            showToast("Save failed");
-          }
-        }}
-      />
+      </div>
     </>
   );
 }

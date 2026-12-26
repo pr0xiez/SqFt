@@ -21,8 +21,9 @@ interface Props {
   actions?: ReactNode;
 }
 
+// Phones stack the links one per line, in ink, as 44px tap rows.
 const META_LINK =
-  "inline-flex items-center gap-1.5 min-h-[32px] text-[var(--ink-2)] no-underline hover:text-[var(--ink)] hover:underline underline-offset-[3px]";
+  "inline-flex items-center gap-2 sm:gap-1.5 min-h-11 sm:min-h-8 max-sm:w-full max-sm:text-[15px] text-[var(--ink)] sm:text-[var(--ink-2)] no-underline hover:text-[var(--ink)] hover:underline underline-offset-[3px]";
 
 /**
  * The hub's header: the customer's name with one-tap contact (call, email,
@@ -34,7 +35,10 @@ export function CustomerHeader({ customer, locations, actions }: Props) {
   if (customer.phone) {
     items.push(
       <a key="phone" href={`tel:${customer.phone}`} className={META_LINK}>
-        <PhoneIcon aria-hidden="true" className="size-[15px] shrink-0" />
+        <PhoneIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-[var(--muted)]"
+        />
         <span className="type-figure">{customer.phone}</span>
       </a>
     );
@@ -48,7 +52,7 @@ export function CustomerHeader({ customer, locations, actions }: Props) {
       >
         <EnvelopeSimpleIcon
           aria-hidden="true"
-          className="size-[15px] shrink-0"
+          className="size-4 shrink-0 text-[var(--muted)]"
         />
         {customer.email}
       </a>
@@ -63,7 +67,10 @@ export function CustomerHeader({ customer, locations, actions }: Props) {
         rel="noopener noreferrer"
         className={META_LINK}
       >
-        <MapPinIcon aria-hidden="true" className="size-[15px] shrink-0" />
+        <MapPinIcon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-[var(--muted)]"
+        />
         <span>
           {primary.address}
           {locations.length > 1 ? ` · +${locations.length - 1} more` : ""}
@@ -75,6 +82,7 @@ export function CustomerHeader({ customer, locations, actions }: Props) {
   return (
     <PageHeader
       kicker={<Breadcrumbs items={recordTrail({})} />}
+      // Phones: the actions slot takes the full width (52px pills).
       title={customer.name}
       meta={
         items.length > 0

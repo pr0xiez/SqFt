@@ -95,7 +95,7 @@ describe("InvoiceListView", () => {
     await waitFor(() => expect(lastUrl).toContain("status=paid"));
   });
 
-  it("marks overdue partial rows with accent-ink color but not paid rows", async () => {
+  it("marks overdue partial rows with the bad color but not paid rows", async () => {
     // Use a past date that is unambiguously overdue in any timezone.
     // Derive the expected rendered text the same way the component does so the
     // assertion is timezone-safe.
@@ -150,23 +150,23 @@ describe("InvoiceListView", () => {
     const { container } = render(wrap(<InvoiceListView />));
     await waitFor(() => expect(screen.getByText("#1001")).toBeDefined());
 
-    // Query all due-date divs by the dynamically computed text.
-    const allDivs = Array.from(container.querySelectorAll("div"));
-    const dueDateCells = allDivs.filter(
+    // Query all due-date labels by the dynamically computed text.
+    const spans = Array.from(container.querySelectorAll("span"));
+    const dueDateCells = spans.filter(
       (el) => el.textContent?.trim() === expectedDateText
     );
     expect(dueDateCells.length).toBeGreaterThan(0);
 
-    // The overdue partial row's cell should carry the accent-ink class
+    // The overdue partial row's cell should carry the bad class
     const overdueDueCell = dueDateCells.find((el) =>
-      el.className.includes("text-[var(--accent-ink)]")
+      el.className.includes("text-[var(--bad)]")
     );
     expect(overdueDueCell).toBeDefined();
 
-    // The paid row's due cell should NOT carry the accent-ink class (muted instead)
+    // The paid row's due cell should NOT carry the bad class (muted instead)
     const paidDueCell = dueDateCells.find(
       (el) =>
-        !el.className.includes("text-[var(--accent-ink)]") &&
+        !el.className.includes("text-[var(--bad)]") &&
         el.className.includes("text-[var(--muted)]")
     );
     expect(paidDueCell).toBeDefined();
@@ -221,16 +221,14 @@ describe("InvoiceListView", () => {
     await waitFor(() => expect(screen.getByText("#2001")).toBeDefined());
 
     const expectedDateText = fmtDate(dueTodayIso);
-    const allDivs = Array.from(container.querySelectorAll("div"));
-    const dueDateCell = allDivs.find(
+    const spans = Array.from(container.querySelectorAll("span"));
+    const dueDateCell = spans.find(
       (el) => el.textContent?.trim() === expectedDateText
     );
     expect(dueDateCell).toBeDefined();
 
-    // Due today → NOT overdue: no accent-ink class, no title="Overdue"
-    expect(dueDateCell?.className.includes("text-[var(--accent-ink)]")).toBe(
-      false
-    );
+    // Due today → NOT overdue: no bad class, no title="Overdue"
+    expect(dueDateCell?.className.includes("text-[var(--bad)]")).toBe(false);
     expect(dueDateCell?.getAttribute("title")).not.toBe("Overdue");
 
     vi.useRealTimers();
@@ -285,16 +283,14 @@ describe("InvoiceListView", () => {
     await waitFor(() => expect(screen.getByText("#2002")).toBeDefined());
 
     const expectedDateText = fmtDate(dueYesterdayIso);
-    const allDivs = Array.from(container.querySelectorAll("div"));
-    const dueDateCell = allDivs.find(
+    const spans = Array.from(container.querySelectorAll("span"));
+    const dueDateCell = spans.find(
       (el) => el.textContent?.trim() === expectedDateText
     );
     expect(dueDateCell).toBeDefined();
 
-    // Due yesterday → overdue: accent-ink class present, title="Overdue"
-    expect(dueDateCell?.className.includes("text-[var(--accent-ink)]")).toBe(
-      true
-    );
+    // Due yesterday → overdue: bad class present, title="Overdue"
+    expect(dueDateCell?.className.includes("text-[var(--bad)]")).toBe(true);
     expect(dueDateCell?.getAttribute("title")).toBe("Overdue");
 
     vi.useRealTimers();

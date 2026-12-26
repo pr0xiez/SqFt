@@ -32,7 +32,7 @@ export function EstimateScheduleCard({
       }
     >
       {events.length === 0 ? (
-        <p className="px-5 md:px-6 pb-5 text-[14px] text-[var(--muted)]">
+        <p className="px-4 md:px-5 pb-4 md:pb-5 text-[14px] text-[var(--muted)]">
           No job on the schedule yet.
         </p>
       ) : (

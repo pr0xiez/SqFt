@@ -1,3 +1,5 @@
+import { BrandMark } from "@/components/ui/BrandMark";
+import { brandStyleSheet, brandTokens } from "@/lib/brand/brandTokens";
 import { type EstimateStatus, isEstimateLocked } from "@/lib/estimateStatus";
 import {
   computeEstimateView,
@@ -40,6 +42,8 @@ export interface PublicEstimate {
     licenseNumber: string | null;
     logo: string | null;
     ownerEmail: string | null;
+    /** `Organization.brandColor`, read live. Missing or invalid: neutral. */
+    brandColor?: string | null;
   };
   sentAt?: Date | string | null;
   viewedAt?: Date | string | null;
@@ -72,9 +76,13 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
   const foldedLineAmounts = foldMarkupIntoLines(view);
 
   return (
-    <div className="min-h-dvh bg-[var(--bg)] px-3 py-4 sm:px-6 sm:py-10 print:p-0 print:bg-transparent">
-      <div className="max-w-[820px] mx-auto">
-        <PublicEstimateHeader>
+    <div
+      data-brand-root=""
+      className="min-h-dvh bg-[var(--bg)] text-[var(--ink)] px-4 pt-5 pb-16 sm:px-8 sm:pt-12 print:p-0 print:bg-transparent"
+    >
+      <style>{brandStyleSheet(brandTokens(estimate.org.brandColor))}</style>
+      <div className="max-w-[760px] mx-auto">
+        <PublicEstimateHeader org={estimate.org}>
           <PublicEstimateStatusBar
             status={estimate.status}
             sentAt={estimate.sentAt}
@@ -82,7 +90,7 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
             declinedAt={estimate.declinedAt}
           />
         </PublicEstimateHeader>
-        <article className="bg-[var(--paper)] border border-[var(--line)] rounded-[var(--r)] shadow-[var(--shadow)] px-5 py-7 sm:p-10 md:p-12 print:shadow-none">
+        <article>
           <Letterhead
             estimateNumber={estimate.estimateNumber}
             date={estimate.date}
@@ -107,8 +115,8 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
             <PublicEstimateAcceptBlockWithDecline token={token} />
           )}
           {estimate.status === "declined" && (
-            <section className="mt-10 pt-7 border-t border-[var(--line)]">
-              <p className="text-[15px] text-[var(--ink-2)]">
+            <section className="mt-8 pt-6 border-t border-[var(--line)]">
+              <p className="text-[16px] leading-6 text-[var(--ink-2)]">
                 This estimate was declined on{" "}
                 {new Date(
                   estimate.declinedAt ?? Date.now()
@@ -116,14 +124,17 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
                 .
               </p>
               {estimate.declineReason ? (
-                <p className="mt-2 italic text-[var(--muted)] text-[14.5px]">
+                <p className="mt-2 italic text-[var(--muted)] text-[15px] leading-[22px]">
                   "{estimate.declineReason}"
                 </p>
               ) : null}
               {(estimate.org.phone || estimate.org.ownerEmail) && (
-                <div className="mt-5 text-[14px] text-[var(--ink-2)]">
+                <div className="mt-5 text-[15px] leading-[22px] text-[var(--ink-2)]">
                   Changed your mind or have questions? Contact{" "}
-                  <span className="font-[600]">{estimate.org.name}</span>:
+                  <span className="font-semibold text-[var(--ink)]">
+                    {estimate.org.name}
+                  </span>
+                  :
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
                     {estimate.org.phone && (
                       <span className="type-figure text-[var(--ink)]">
@@ -138,7 +149,7 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
                     {estimate.org.ownerEmail && (
                       <a
                         href={`mailto:${estimate.org.ownerEmail}`}
-                        className="text-[var(--ink)] underline underline-offset-[3px] decoration-[var(--line-2)] break-all"
+                        className="text-[var(--brand-ink)] underline underline-offset-[3px] break-all"
                       >
                         {estimate.org.ownerEmail}
                       </a>
@@ -149,6 +160,10 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
             </section>
           )}
         </article>
+        {/* SqFt stays a quiet footer mark, in neutral, on the contractor's page. */}
+        <footer className="mt-10 [--accent:var(--muted)] [--ink:var(--muted)] print:hidden">
+          <BrandMark size="sm" />
+        </footer>
       </div>
     </div>
   );

@@ -7,6 +7,20 @@ import { buildSearchWhere } from "@/lib/repositories/search";
 import type { SortDirection } from "@/lib/sort";
 import type { RoomSegment } from "@/lib/utils";
 
+/** A site measure's estimates, newest first, as the list and detail views show
+ *  them (the client's `SiteMeasureEstimateSummary`). */
+const ESTIMATE_SUMMARIES = {
+  orderBy: { createdAt: "desc" },
+  select: {
+    id: true,
+    estimateNumber: true,
+    status: true,
+    date: true,
+    createdAt: true,
+    _count: { select: { lineItems: true } },
+  },
+} satisfies Prisma.SiteMeasure$estimatesArgs;
+
 const SITE_MEASURE_LIST_INCLUDE = {
   location: {
     select: {
@@ -16,6 +30,7 @@ const SITE_MEASURE_LIST_INCLUDE = {
       customer: { select: { id: true, name: true } },
     },
   },
+  estimates: ESTIMATE_SUMMARIES,
   _count: { select: { items: true, estimates: true } },
 } satisfies Prisma.SiteMeasureInclude;
 
@@ -27,17 +42,7 @@ export type SiteMeasureWithDetails = Prisma.SiteMeasureGetPayload<{
   include: {
     location: { include: { customer: true } };
     items: { orderBy: { sortOrder: "asc" } };
-    estimates: {
-      orderBy: { createdAt: "desc" };
-      select: {
-        id: true;
-        estimateNumber: true;
-        status: true;
-        date: true;
-        createdAt: true;
-        _count: { select: { lineItems: true } };
-      };
-    };
+    estimates: typeof ESTIMATE_SUMMARIES;
   };
 }>;
 
@@ -175,17 +180,7 @@ export async function getSiteMeasure(
     include: {
       location: { include: { customer: true } },
       items: { orderBy: { sortOrder: "asc" } },
-      estimates: {
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          estimateNumber: true,
-          status: true,
-          date: true,
-          createdAt: true,
-          _count: { select: { lineItems: true } },
-        },
-      },
+      estimates: ESTIMATE_SUMMARIES,
     },
   });
 }
@@ -297,17 +292,7 @@ export async function saveSiteMeasure(
       include: {
         location: { include: { customer: true } },
         items: { orderBy: { sortOrder: "asc" } },
-        estimates: {
-          orderBy: { createdAt: "desc" },
-          select: {
-            id: true,
-            estimateNumber: true,
-            status: true,
-            date: true,
-            createdAt: true,
-            _count: { select: { lineItems: true } },
-          },
-        },
+        estimates: ESTIMATE_SUMMARIES,
       },
     });
   });

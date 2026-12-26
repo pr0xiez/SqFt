@@ -21,7 +21,7 @@ export function DefaultsSection({ form, onChange }: Props) {
   const depositPct = Math.round(form.defaultDepositPct * 100);
 
   return (
-    <section className="mb-14 scroll-mt-8" id="defaults">
+    <section className="mb-10 scroll-mt-8" id="defaults">
       <SectionHead
         title="Estimating defaults"
         kicker="What new estimates inherit"
@@ -47,7 +47,7 @@ export function DefaultsSection({ form, onChange }: Props) {
               <span>100%</span>
             </div>
           </div>
-          <div className="type-stat text-[26px] w-[72px] text-right shrink-0">
+          <div className="type-stat text-[28px] leading-8 w-[72px] text-right shrink-0">
             {depositPct}
             <span className="text-[15px] text-[var(--muted)] ml-0.5">%</span>
           </div>
@@ -55,7 +55,7 @@ export function DefaultsSection({ form, onChange }: Props) {
       </FieldRow>
 
       <FieldRow label="Estimate validity" htmlFor="ws-validity">
-        <div className="flex items-center gap-2.5 text-[14px] text-[var(--muted)]">
+        <div className="flex flex-wrap items-center gap-2.5 text-[15px] text-[var(--muted)]">
           <input
             id="ws-validity"
             type="number"
@@ -77,7 +77,7 @@ export function DefaultsSection({ form, onChange }: Props) {
       </FieldRow>
 
       <FieldRow label="Measure unit">
-        <div className="seg flex-wrap">
+        <div className="seg flex w-full max-w-[480px] flex-wrap [&>button]:flex-1 [&>button]:min-h-11 md:[&>button]:min-h-10 [&>button]:text-[15px]">
           {UNITS.map((u) => {
             const active = form.defaultUnitLabel === u.val;
             return (
@@ -105,7 +105,7 @@ export function DefaultsSection({ form, onChange }: Props) {
           maxLength={2000}
           value={form.defaultTerms}
           onChange={(e) => onChange({ defaultTerms: e.target.value })}
-          className="field bg-[var(--surface)]"
+          className="field"
         />
       </FieldRow>
     </section>

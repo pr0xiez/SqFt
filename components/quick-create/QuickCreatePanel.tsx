@@ -90,7 +90,9 @@ export function QuickCreatePanel({
         placeholder={placeholder}
         className="max-w-none md:max-w-none"
       />
-      <p className="text-[13px] text-[var(--muted)] mt-3 mb-3">{hint}</p>
+      <p className="text-[14px] leading-5 text-[var(--muted)] mt-3 mb-3">
+        {hint}
+      </p>
 
       {loading && rows.length === 0 ? (
         <div className={EMPTY_BOX}>Searching…</div>
@@ -112,26 +114,28 @@ export function QuickCreatePanel({
                   onClick={() => onSelect(row.id)}
                   aria-pressed={selected}
                   className={cn(
-                    "w-full text-left flex items-center gap-3 px-3.5 py-3 min-h-[60px] border-l-[3px] transition-colors",
-                    i > 0 && "border-t border-t-[var(--line)]",
-                    selected
-                      ? "border-l-[var(--ok)] bg-[color-mix(in_oklab,var(--ok)_10%,transparent)]"
-                      : "border-l-transparent",
+                    "w-full text-left flex items-center gap-3 px-4 py-3 min-h-[64px] transition-colors duration-[160ms] ease-[var(--ease)]",
+                    i > 0 && "border-t border-[var(--line)]",
+                    // selection is blueprint: a wash and an inset edge
+                    selected &&
+                      "bg-[var(--accent-wash)] shadow-[inset_0_0_0_2px_var(--accent)]",
                     row.disabled
                       ? "opacity-50 cursor-default"
-                      : "cursor-pointer hover:bg-[var(--hover)]"
+                      : selected
+                        ? "cursor-pointer"
+                        : "cursor-pointer hover:bg-[var(--hover)]"
                   )}
                 >
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[14.5px] font-[600] tracking-[-0.01em] truncate">
+                    <span className="block text-[15px] leading-5 font-semibold tracking-[-0.01em] truncate">
                       {row.title}
                     </span>
-                    <span className="block text-[13px] text-[var(--muted)] mt-0.5 truncate">
+                    <span className="block text-[13px] leading-[18px] text-[var(--muted)] mt-0.5 truncate">
                       {row.meta}
                     </span>
                   </span>
                   {selected && (
-                    <span className="inline-flex items-center gap-1 text-[13px] font-[600] text-[var(--ok)] whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--accent-ink)] whitespace-nowrap">
                       <CheckIcon
                         aria-hidden="true"
                         weight="bold"
@@ -152,4 +156,4 @@ export function QuickCreatePanel({
 }
 
 const EMPTY_BOX =
-  "border border-dashed border-[var(--line-2)] rounded-[var(--r)] px-4 py-6 text-center text-[14px] text-[var(--muted)]";
+  "bg-grid border border-dashed border-[var(--line-2)] rounded-[var(--r)] px-4 py-8 text-center text-[15px] text-[var(--muted)]";

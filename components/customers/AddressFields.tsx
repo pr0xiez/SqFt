@@ -121,14 +121,14 @@ export function AddressFields({
           className="field"
         />
         {showSuggestions && (
-          <ul className="absolute z-[300] mt-1 w-full p-1 bg-[var(--paper)] border border-[var(--line)] rounded-[var(--r)] shadow-[var(--shadow-md)] max-h-60 overflow-y-auto">
+          <ul className="absolute z-[300] mt-1 w-full p-1 bg-[var(--paper)] border border-[var(--card-border)] rounded-[var(--r)] shadow-[var(--shadow)] max-h-60 overflow-y-auto">
             {suggestions.map((s, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: list is replaced wholesale per query and never reordered in place, so the index is a stable collision-free key
               <li key={`${s.formatted}-${i}`}>
                 <button
                   type="button"
                   onClick={() => pickSuggestion(s)}
-                  className="w-full text-left text-[14px] px-2.5 py-2 rounded-[var(--r-in)] hover:bg-[var(--hover)] cursor-pointer"
+                  className="w-full min-h-11 text-left text-[15px] leading-5 px-3 py-2 rounded-[var(--r-in)] hover:bg-[var(--hover)] cursor-pointer"
                 >
                   {s.formatted}
                 </button>

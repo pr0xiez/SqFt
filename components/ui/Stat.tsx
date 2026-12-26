@@ -25,19 +25,21 @@ export function Stat({
       <div className="type-label">{label}</div>
       <div
         className={cn(
-          "type-stat mt-1.5",
+          "type-stat mt-1",
           size === "lg"
-            ? "text-[clamp(1.75rem,1.3rem+1.4vw,2.4rem)]"
+            ? "text-[28px] md:text-[32px]"
             : size === "md"
-              ? "text-[28px]"
-              : "text-[19px]",
+              ? "text-[24px]"
+              : "text-[18px]",
           valueClassName
         )}
       >
         {value}
       </div>
       {sub ? (
-        <div className="mt-1.5 text-[13px] text-[var(--muted)]">{sub}</div>
+        <div className="mt-1 text-[13px] leading-[18px] text-[var(--muted)]">
+          {sub}
+        </div>
       ) : null}
     </div>
   );

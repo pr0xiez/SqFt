@@ -2,15 +2,14 @@
 
 import { Card } from "@/components/ui/Card";
 import { CardLink } from "@/components/ui/CardLink";
+import { CrewAvatar } from "@/components/ui/CrewAvatar";
 import { UsersIcon } from "@/components/ui/icons";
 import type { CalEvent } from "@/lib/hooks/useEvents";
-import { getInitials } from "@/lib/nav/initials";
 import { todayStr } from "@/lib/utils";
 
 interface CrewEntry {
   id: string;
   name: string;
-  initials: string;
   jobTitle: string;
   timeRange: string;
 }
@@ -27,7 +26,6 @@ function buildCrewEntries(events: CalEvent[], today: string): CrewEntry[] {
         entries.push({
           id: member.id,
           name: member.name,
-          initials: getInitials(member.name),
           jobTitle: ev.title,
           timeRange: `${ev.startTime}-${ev.endTime}`,
         });
@@ -52,7 +50,7 @@ export function CrewCard({ events }: Props) {
       action={<CardLink href="/schedule">Manage</CardLink>}
     >
       {crew.length === 0 ? (
-        <div className="flex items-center gap-3 py-3 text-[14px] text-[var(--muted)]">
+        <div className="flex items-center gap-3 py-3 text-[15px] text-[var(--muted)]">
           <UsersIcon aria-hidden="true" className="size-5 shrink-0" />
           No crew assigned today.
         </div>
@@ -63,16 +61,14 @@ export function CrewCard({ events }: Props) {
               key={member.id}
               className="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
             >
-              <span className="size-9 rounded-full bg-[var(--ink)] text-[var(--bg)] flex items-center justify-center text-[12.5px] font-[700] shrink-0">
-                {member.initials}
-              </span>
+              <CrewAvatar name={member.name} size="lg" />
               <div className="flex-1 min-w-0">
-                <div className="text-[14px] font-[600] truncate">
+                <div className="text-[15px] leading-5 font-semibold truncate">
                   {member.name}
                 </div>
-                <div className="text-[13px] text-[var(--muted)] mt-0.5 truncate">
+                <div className="text-[13px] leading-[18px] text-[var(--muted)] truncate">
                   {member.jobTitle}{" "}
-                  <span className="type-figure text-[12.5px]">
+                  <span className="type-figure text-[13px]">
                     {member.timeRange}
                   </span>
                 </div>

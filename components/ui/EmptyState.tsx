@@ -48,15 +48,15 @@ export function EmptyState({
         className
       )}
     >
-      <span className="flex items-center justify-center size-10 rounded-[var(--r)] bg-[var(--surface-2)] text-[var(--muted)]">
-        <StateIcon aria-hidden="true" className="size-5" />
+      <span className="bg-grid flex items-center justify-center size-16 rounded-[var(--r-card)] border border-[var(--line)] bg-[var(--surface)] text-[var(--accent-ink)]">
+        <StateIcon aria-hidden="true" className="size-6" />
       </span>
       <div className="max-w-[44ch]">
-        <p className="text-[15px] font-[600] text-[var(--ink)]">{headline}</p>
+        <p className="type-heading text-[var(--ink)]">{headline}</p>
         {body ? (
-          <p className="mt-1 text-[14px] text-[var(--muted)]">{body}</p>
+          <p className="mt-1 text-[15px] text-[var(--muted)]">{body}</p>
         ) : !title ? (
-          <p className="mt-1 text-[14px] text-[var(--muted)]">
+          <p className="mt-1 text-[15px] text-[var(--muted)]">
             Try a different search or clear the filters.
           </p>
         ) : null}
@@ -92,9 +92,9 @@ export function LoadingRows({
             className="flex items-center gap-4 py-1.5"
             style={{ opacity: 1 - i * (0.7 / rows) }}
           >
-            <span className="h-3 w-14 rounded-[var(--r-in)] bg-[var(--surface-2)] animate-pulse" />
-            <span className="h-3 flex-1 max-w-[260px] rounded-[var(--r-in)] bg-[var(--surface-2)] animate-pulse" />
-            <span className="h-3 w-20 ml-auto rounded-[var(--r-in)] bg-[var(--surface-2)] animate-pulse" />
+            <span className="h-3 w-14 rounded-full bg-[var(--surface-2)] animate-pulse" />
+            <span className="h-3 flex-1 max-w-[260px] rounded-full bg-[var(--surface-2)] animate-pulse" />
+            <span className="h-3 w-20 ml-auto rounded-full bg-[var(--surface-2)] animate-pulse" />
           </div>
         ))}
       </div>
@@ -142,8 +142,10 @@ export function ErrorState({
       className={cn("px-6 py-10 flex flex-col items-start gap-3", className)}
       role="alert"
     >
-      <p className="flex items-center gap-2 text-[14.5px] font-[560] text-[var(--accent-ink)]">
-        <WarningCircleIcon aria-hidden="true" className="size-[18px]" />
+      <p className="flex items-center gap-2.5 text-[15px] font-medium text-[var(--ink)]">
+        <span className="flex items-center justify-center size-8 rounded-full bg-[var(--bad-wash)] text-[var(--bad)]">
+          <WarningCircleIcon aria-hidden="true" className="size-[18px]" />
+        </span>
         {message}
       </p>
       {action}

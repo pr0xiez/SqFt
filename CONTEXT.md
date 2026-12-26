@@ -19,6 +19,24 @@ taken at a location. An **Estimate** is a priced, customer-facing document
 built from a site measure; a site measure can spawn several estimates (e.g. a
 revision after a decline).
 
+## Product Surfaces
+
+**Marketing site**: the public, static page that sells SqFt to contractors
+(`www/`, served at sqft.dev). Not part of the **App**.
+_Avoid_: site, website, landing page.
+
+**App**: the signed-in product contractors and their crews use, plus its
+token-authed customer review pages (app.sqft.dev).
+_Avoid_: web app (unless contrasting with a mobile app), dashboard, portal.
+
+**Customer-facing page**: an **App** page or email the **Customer** sees
+without signing in: the estimate review page, the invoice review page and
+the customer emails. It carries the contractor's brand, not SqFt's.
+_Avoid_: homeowner page, public page (when brand matters).
+
+A bare "site" always means a customer's physical job site (**Location**), never
+the **Marketing site**.
+
 ## People
 
 There is one notion of "a person": a **User** (`lib/repositories/userRepo.ts`).
@@ -186,7 +204,9 @@ float drift.
 
 Callers map their concrete representation (Prisma row, public payload, editor
 form state) to `EstimateInput` at the seam. The Prisma adapter lives at
-`lib/estimateView/fromPrisma.ts` (`fromPrismaEstimate`).
+`lib/estimateView/fromPrisma.ts` (`fromPrismaEstimate`). Prisma callers use the
+composed `viewFromPrisma(estimate)` (`lib/estimateView/viewFromPrisma.ts`) rather
+than hand-wiring `computeEstimateView(fromPrismaEstimate(...))`.
 
 `computeEstimateView` lines carry their `id` (`LineView.id`), and consumers
 that re-attach side-channel metadata to computed math **join by id, never by
@@ -484,6 +504,19 @@ holding things up — never a Stripe-side error attributed to the user.
 
 Invoice status values: `draft | sent | viewed | partial | paid | void`.
 
+**Action gating.** `lib/invoices/status.ts` is the one definition of which
+actions an invoice allows (`canSend` / `canResend` / `canPay` / `canVoid` /
+`isTerminal`, over the typed `InvoiceStatus`); `InvoiceDetail` renders its
+buttons from it. **An invoice with any recorded payment can't be voided** —
+manual or Stripe, partial or full (`canVoid(status, hasPayments)`): voiding
+drops it from billing totals while its payments stay recorded, which would
+show collected money as unbilled again. `InvoiceDetail` hides Void and shows
+`VOID_BLOCKED_BY_PAYMENTS_MESSAGE` instead; SqFt has no way to delete a
+payment or record a refund yet, so once a payment exists the invoice stays
+unvoidable. `voidInvoice` enforces the rule under the same invoice row lock
+(`SELECT … FOR UPDATE`) that `recordPayment` takes before writing a payment,
+and throws `INVOICE_HAS_PAYMENTS`.
+
 **Org-wide list.** `GET /api/invoices` (lead+) lists all org invoices —
 `listInvoices` in `lib/repositories/invoiceRepo.ts` — with pagination, search
 (customer name / invoice #), sort, and a `status` filter of
@@ -552,9 +585,13 @@ its reliability invariants are pinned one-to-one by tests in
    Both Stripe payment paths (webhook
    + checkout confirm) also kick an `after()` run like the manual paths.
 4. Sync executes via `after()` attempts (latency) + the cron sweeper
-   `GET /api/qbo/sync/run` (guarantee; `CRON_SECRET` bearer, every 5 min in
-   `vercel.json`, most-overdue org first, `maxDuration` pinned) +
-   opportunistic sweeps on the status endpoint. Tasks are **lease-claimed**
+   `GET /api/qbo/sync/run` (guarantee; `CRON_SECRET` bearer, **daily** in
+   `vercel.json` because Vercel Hobby rejects anything more frequent,
+   most-overdue org first, `maxDuration` pinned, up to 25 tasks per org) +
+   opportunistic sweeps on the status endpoint. Customer edits have no
+   `after()` kick, so they and backed-off retries wait for the next run;
+   `QuickBooksCard` tells admins this, so update its copy if the schedule
+   changes. Tasks are **lease-claimed**
    (`claimDue` advances `nextAttemptAt` atomically) so racing runners can't
    double-run one task, and the terminal writes (`markDone`/`markFailed`)
    are **fenced on the claim identity** — a task re-enqueued while a run is
@@ -647,6 +684,12 @@ but unlike a bare `afterSent`, `sendEstimate` tracks the outcome per call
 concurrent sends) and returns `{ customerEmailSaved: boolean }`. The send
 route folds that into the response as `{ ok: true, customerEmailSaved }` so a
 failed persist is visible in the API contract, not only in logs.
+
+Degenerate data is pinned, not blocked, by `__tests__/lib/send/adapters.test.ts`:
+an estimate whose lines are all unresolved is emailed with `totalDollars: 0`,
+and the invoice snapshot then freezes `lines: []` with `balanceDue = amount`.
+Changing that (e.g. refusing to send) is a product decision; update the test
+with it.
 
 No Prisma crosses the pipeline's seam — persistence arrives through the
 adapter's functions — so the spine's ordering/error tests
@@ -780,6 +823,10 @@ Domain codes:
 - `INVOICE_ALREADY_PAID` (409) — the invoice is already fully paid (or has no
   remaining balance) when a Stripe checkout session is requested. Thrown by the
   checkout-session route (`app/api/invoice-review/[token]/checkout`).
+- `INVOICE_HAS_PAYMENTS` (409) — caller tried to void an invoice with any
+  recorded payment (manual or Stripe, partial or full, so this covers `paid`
+  too). Thrown by `voidInvoice` (`POST /api/invoices/[id]/void`); the message
+  is `VOID_BLOCKED_BY_PAYMENTS_MESSAGE` (`lib/invoices/status.ts`).
 - `STRIPE_WEBHOOK_INVALID` (400) — the `stripe-signature` header failed
   verification; the webhook payload was rejected. Thrown by
   `app/api/webhooks/stripe/route.ts`.

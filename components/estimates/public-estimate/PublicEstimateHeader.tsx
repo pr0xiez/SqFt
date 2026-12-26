@@ -1,36 +1,40 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { DownloadSimpleIcon } from "@/components/ui/icons";
+import { OrgIdentity } from "./OrgIdentity";
 
 interface Props {
-  /** Left side of the bar: the document's status. */
+  /** The contractor whose document this is. */
+  org: { name: string; logo: string | null };
+  /** Under the bar: the document's status. */
   children?: ReactNode;
 }
 
 /**
- * The slim bar above the public document: the SqFt mark and the PDF action on
- * one line, the document's status under it.
+ * The bar above the public document: the contractor's logo or initials and
+ * name, the PDF action, and the document's status under them.
  */
-export function PublicEstimateHeader({ children }: Props) {
+export function PublicEstimateHeader({ org, children }: Props) {
   return (
-    <div className="mb-3 sm:mb-4 print:hidden">
-      <div className="flex items-center justify-between gap-3">
-        <BrandMark size="sm" />
+    <header className="mb-8">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <OrgIdentity name={org.name} logo={org.logo} />
         <Button
           type="button"
           variant="default"
-          size="sm"
-          className="bg-[var(--paper)]"
+          size="md"
+          className="print:hidden"
           onClick={() => window.print()}
         >
           <DownloadSimpleIcon aria-hidden="true" />
           Download PDF
         </Button>
       </div>
-      {children ? <div className="min-w-0 mt-4">{children}</div> : null}
-    </div>
+      {children ? (
+        <div className="min-w-0 mt-4 print:hidden">{children}</div>
+      ) : null}
+    </header>
   );
 }

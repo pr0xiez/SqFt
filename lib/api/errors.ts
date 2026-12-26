@@ -7,6 +7,7 @@
  * Codes are documented in CONTEXT.md.
  */
 
+import { VOID_BLOCKED_BY_PAYMENTS_MESSAGE } from "@/lib/invoices/status";
 import { fmtDollar } from "@/lib/utils";
 
 export class ApiError extends Error {
@@ -111,6 +112,16 @@ export class InvoiceVoidError extends ConflictError {
   }
 }
 
+/**
+ * Thrown when voiding an invoice that has any payment recorded (manual or
+ * Stripe, partial or full) — the `canVoid` rule in `lib/invoices/status.ts`.
+ */
+export class InvoiceHasPaymentsError extends ConflictError {
+  constructor() {
+    super(VOID_BLOCKED_BY_PAYMENTS_MESSAGE, "INVOICE_HAS_PAYMENTS");
+  }
+}
+
 export class InvoiceOverbillError extends ConflictError {
   readonly unbilled: number;
   constructor(unbilled: number) {
@@ -126,7 +137,7 @@ export class InvoiceOverpayError extends ConflictError {
   readonly outstanding: number;
   constructor(outstanding: number) {
     super(
-      `Payment exceeds the invoice's outstanding balance ($${outstanding.toFixed(2)}).`,
+      `Payment exceeds the invoice's outstanding balance (${fmtDollar(outstanding)}).`,
       "INVOICE_OVERPAY"
     );
     this.outstanding = outstanding;

@@ -15,8 +15,8 @@ export function SourceBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center h-[22px] px-[7px] rounded-[var(--r)]",
-        "text-[12.5px] font-[560] leading-none whitespace-nowrap",
+        "inline-flex items-center h-7 px-2.5 rounded-full",
+        "text-[13px] font-medium leading-none whitespace-nowrap",
         "text-[var(--ink-2)] bg-[var(--surface-2)]",
         className
       )}

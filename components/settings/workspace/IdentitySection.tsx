@@ -18,7 +18,7 @@ const LOCALES = ["en-US", "en-CA", "es-MX"];
 
 export function IdentitySection({ form, onChange }: Props) {
   return (
-    <section className="mb-14 scroll-mt-8" id="identity">
+    <section className="mb-10 scroll-mt-8" id="identity">
       <SectionHead title="Identity" kicker="Who you are on paper" />
 
       <FieldRow label="Company name" htmlFor="ws-company-name">
@@ -27,18 +27,18 @@ export function IdentitySection({ form, onChange }: Props) {
           type="text"
           value={form.name}
           onChange={(e) => onChange({ name: e.target.value })}
-          className="field bg-[var(--surface)]"
+          className="field"
         />
       </FieldRow>
 
       <FieldRow label="Timezone & locale">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-1 @[560px]:grid-cols-2 gap-2.5">
           <SelWrap>
             <select
               aria-label="Timezone"
               value={form.timezone}
               onChange={(e) => onChange({ timezone: e.target.value })}
-              className="field bg-[var(--surface)]"
+              className="field"
             >
               {TIMEZONES.map((tz) => (
                 <option key={tz} value={tz}>
@@ -52,7 +52,7 @@ export function IdentitySection({ form, onChange }: Props) {
               aria-label="Locale"
               value={form.locale}
               onChange={(e) => onChange({ locale: e.target.value })}
-              className="field bg-[var(--surface)]"
+              className="field"
             >
               {LOCALES.map((l) => (
                 <option key={l} value={l}>

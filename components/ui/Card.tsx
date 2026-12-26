@@ -11,8 +11,8 @@ interface CardProps extends Omit<HTMLAttributes<HTMLElement>, "title"> {
 }
 
 /**
- * Flat panel on the page background. Cards never cast shadows; elevation is
- * reserved for things that float (menus, dialogs, toasts).
+ * White panel on the warm page ground: 16px corners, a soft shadow in light
+ * and a 1px line in dark (the `.card` class). Never a card in a card.
  */
 export function Card({
   className,
@@ -26,20 +26,22 @@ export function Card({
   const hasHeader = Boolean(title || sub || action);
   return (
     <section
-      className={cn("card", !flush && "p-5 md:p-6", className)}
+      className={cn("card", !flush && "p-4 md:p-5", className)}
       {...props}
     >
       {hasHeader && (
         <div
           className={cn(
             "flex items-start justify-between gap-3",
-            flush ? "px-5 md:px-6 pt-5 pb-4" : "mb-4"
+            flush ? "px-4 md:px-5 pt-4 md:pt-5 pb-3" : "mb-4"
           )}
         >
           <div className="min-w-0">
             {title && <h2 className="type-heading">{title}</h2>}
             {sub && (
-              <p className="mt-1 text-[13px] text-[var(--muted)]">{sub}</p>
+              <p className="mt-0.5 text-[13px] leading-[18px] text-[var(--muted)]">
+                {sub}
+              </p>
             )}
           </div>
           {action ? <div className="shrink-0">{action}</div> : null}

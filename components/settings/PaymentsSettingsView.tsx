@@ -3,7 +3,18 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { ArrowUpRightIcon, CreditCardIcon } from "@/components/ui/icons";
+import {
+  ArrowUpRightIcon,
+  CheckCircleIcon,
+  CircleDashedIcon,
+  CircleHalfIcon,
+  ClockIcon,
+  CreditCardIcon,
+  type Icon,
+  ProhibitIcon,
+  WarningCircleIcon,
+  XCircleIcon,
+} from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { type StatusTone, Tag } from "@/components/ui/StatusBadge";
 import {
@@ -26,7 +37,11 @@ function DashboardLink() {
       href={STRIPE_DASHBOARD_URL}
       target="_blank"
       rel="noopener noreferrer"
-      className={buttonClasses({ variant: "default", size: "sm" })}
+      className={buttonClasses({
+        variant: "default",
+        size: "sm",
+        className: "max-sm:w-full",
+      })}
     >
       Open Stripe dashboard
       <ArrowUpRightIcon aria-hidden="true" />
@@ -38,22 +53,26 @@ function Title({
   children,
   tone,
   tag,
+  icon,
 }: {
   children: ReactNode;
   tone: StatusTone;
   tag: string;
+  icon: Icon;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-1.5">
       <h2 className="type-heading">{children}</h2>
-      <Tag tone={tone}>{tag}</Tag>
+      <Tag tone={tone} icon={icon}>
+        {tag}
+      </Tag>
     </div>
   );
 }
 
 function Body({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[14px] leading-[1.55] text-[var(--muted)] mb-5 max-w-[62ch]">
+    <p className="text-[16px] leading-6 sm:text-[15px] sm:leading-[22px] text-[var(--ink-2)] mb-5 max-w-[62ch]">
       {children}
     </p>
   );
@@ -67,12 +86,12 @@ function Body({ children }: { children: ReactNode }) {
 function IssueList({ issues }: { issues: ConnectRequirementIssue[] }) {
   if (issues.length === 0) return null;
   return (
-    <ul className="text-[14px] text-[var(--ink-2)] mt-3 mb-4 pl-5 list-disc marker:text-[var(--accent-ink)] space-y-1.5">
+    <ul className="text-[16px] leading-6 sm:text-[14px] sm:leading-5 text-[var(--ink-2)] mt-3 mb-4 pl-5 list-disc marker:text-[var(--muted)] space-y-1.5">
       {issues.map((issue) => (
         <li key={`${issue.requirement ?? ""}|${issue.message}`}>
           {issue.message}
           {issue.requirement ? (
-            <span className="ml-1.5 type-figure text-[12.5px] text-[var(--muted)]">
+            <span className="ml-1.5 type-figure text-[12px] leading-4 text-[var(--muted)] break-all">
               ({issue.requirement})
             </span>
           ) : null}
@@ -157,6 +176,7 @@ export function PaymentsSettingsView() {
     <Button
       variant="primary"
       size="sm"
+      className="max-sm:w-full max-sm:h-[52px] max-sm:text-[16px]"
       onClick={() => start.mutate()}
       disabled={start.isPending}
     >
@@ -165,7 +185,13 @@ export function PaymentsSettingsView() {
   );
 
   const checkButton = (
-    <Button variant="default" size="sm" onClick={checkNow} disabled={checking}>
+    <Button
+      variant="default"
+      size="sm"
+      className="max-sm:w-full"
+      onClick={checkNow}
+      disabled={checking}
+    >
       {checking ? "Checking with Stripe…" : "Check status"}
     </Button>
   );
@@ -190,7 +216,7 @@ export function PaymentsSettingsView() {
       case "error":
         return (
           <div>
-            <Title tone="bad" tag="Unavailable">
+            <Title tone="bad" tag="Unavailable" icon={XCircleIcon}>
               Couldn&apos;t load your payment status
             </Title>
             <Body>
@@ -206,9 +232,11 @@ export function PaymentsSettingsView() {
           <div>
             <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mb-1.5">
               <h2 className="type-heading">Stripe</h2>
-              <Tag tone="ok">Active</Tag>
+              <Tag tone="ok" icon={CheckCircleIcon}>
+                Active
+              </Tag>
             </div>
-            <p className="text-[14px] text-[var(--ok)] font-[560] mb-5">
+            <p className="text-[16px] leading-6 sm:text-[15px] sm:leading-[22px] text-[var(--ok)] font-medium mb-5">
               Payments are active. Customers can pay invoices online.
             </p>
             <DashboardLink />
@@ -218,7 +246,7 @@ export function PaymentsSettingsView() {
       case "unsupported":
         return (
           <div>
-            <Title tone="bad" tag="Unsupported">
+            <Title tone="bad" tag="Unsupported" icon={ProhibitIcon}>
               Stripe can&apos;t enable payments for this account
             </Title>
             <Body>
@@ -239,7 +267,7 @@ export function PaymentsSettingsView() {
         const inReview = data?.requirements?.inReview === true;
         return (
           <div>
-            <Title tone="bad" tag="Paused">
+            <Title tone="bad" tag="Paused" icon={WarningCircleIcon}>
               Your Stripe account is restricted
             </Title>
             <IssueList issues={issues} />
@@ -263,7 +291,7 @@ export function PaymentsSettingsView() {
       case "action-due":
         return (
           <div>
-            <Title tone="pending" tag="Action needed">
+            <Title tone="pending" tag="Action needed" icon={WarningCircleIcon}>
               Stripe needs more information
             </Title>
             <IssueList issues={issues} />
@@ -278,7 +306,7 @@ export function PaymentsSettingsView() {
       case "in-review":
         return (
           <div>
-            <Title tone="pending" tag="In review">
+            <Title tone="pending" tag="In review" icon={ClockIcon}>
               Stripe is verifying your details
             </Title>
             <IssueList issues={issues} />
@@ -298,7 +326,7 @@ export function PaymentsSettingsView() {
       case "incomplete":
         return (
           <div>
-            <Title tone="pending" tag="Incomplete">
+            <Title tone="pending" tag="Incomplete" icon={CircleHalfIcon}>
               Finish setting up payments
             </Title>
             <Body>
@@ -312,7 +340,7 @@ export function PaymentsSettingsView() {
       case "not-connected":
         return (
           <div>
-            <Title tone="neutral" tag="Not connected">
+            <Title tone="neutral" tag="Not connected" icon={CircleDashedIcon}>
               Accept card payments
             </Title>
             <Body>
@@ -338,7 +366,7 @@ export function PaymentsSettingsView() {
       {/* The card swaps itself out while polling, so announce it — otherwise a
           screen-reader user is never told the thing they were waiting for
           happened. Matches Toast / SaveBar. */}
-      <div role="status" aria-live="polite" className="card p-5 md:p-6">
+      <div role="status" aria-live="polite" className="card p-4 md:p-6">
         <div className="flex gap-4">
           <span
             aria-hidden="true"

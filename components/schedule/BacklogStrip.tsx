@@ -40,18 +40,18 @@ export function BacklogStrip({ candidates, onSchedule }: BacklogStripProps) {
         type="button"
         onClick={() => setCollapsed((c) => !c)}
         aria-expanded={!collapsed}
-        className="w-full flex items-center gap-2.5 px-4 min-h-[48px] cursor-pointer hover:bg-[var(--hover)] transition-colors"
+        className="w-full flex items-center gap-2.5 px-4 min-h-12 cursor-pointer hover:bg-[var(--hover)] transition-colors duration-[160ms]"
       >
-        <span className="text-[14.5px] font-[600] tracking-[-0.01em]">
+        <span className="text-[14.5px] leading-5 font-semibold tracking-[-0.01em]">
           Unscheduled jobs
         </span>
-        <span className="type-figure text-[12px] font-[600] leading-none text-[var(--on-accent)] bg-[var(--accent)] rounded-[var(--r-in)] px-1.5 py-[3px] min-w-[20px] text-center">
+        <span className="type-figure text-[12px] font-semibold leading-4 text-[var(--bg)] bg-[var(--ink)] rounded-full px-[7px] py-[3px] min-w-[20px] text-center">
           {candidates.length}
         </span>
         <CaretDownIcon
           aria-hidden="true"
           className={cn(
-            "ml-auto size-4 text-[var(--muted)] transition-transform duration-200 ease-[var(--ease)]",
+            "ml-auto size-4 text-[var(--muted)] transition-transform duration-[160ms] ease-[var(--ease)]",
             collapsed && "-rotate-90"
           )}
         />
@@ -65,31 +65,31 @@ export function BacklogStrip({ candidates, onSchedule }: BacklogStripProps) {
                 key={c.id}
                 type="button"
                 onClick={() => onSchedule(c)}
-                className="shrink-0 snap-start w-[220px] text-left border border-[var(--line)] rounded-[var(--r)] px-3 py-2.5 bg-[var(--bg)] cursor-pointer hover:border-[var(--ink-2)] hover:bg-[var(--hover)] transition-colors active:scale-[0.98]"
+                className="shrink-0 snap-start w-[220px] text-left border border-[var(--line)] rounded-[var(--r)] px-3 py-2.5 bg-[var(--bg)] cursor-pointer hover:border-[var(--line-2)] hover:bg-[var(--hover)] transition-[background-color,border-color,transform] duration-[160ms] ease-[var(--ease)] active:scale-[0.98]"
               >
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[14px] font-[600] tracking-[-0.01em] truncate">
+                  <span className="text-[14px] leading-5 font-semibold truncate min-w-0">
                     {c.customerName}
                   </span>
-                  <span className="type-figure text-[12.5px] text-[var(--muted)] shrink-0 ml-auto">
+                  <span className="type-figure text-[12.5px] leading-[18px] text-[var(--muted)] shrink-0 ml-auto">
                     #{c.estimateNumber}
                   </span>
                 </div>
                 {c.address && (
-                  <div className="text-[13px] text-[var(--muted)] truncate mt-0.5">
+                  <div className="text-[13px] leading-[18px] text-[var(--muted)] truncate mt-0.5">
                     {c.address}
                   </div>
                 )}
                 <div className="flex items-baseline justify-between gap-2 mt-2">
-                  <span className="type-figure text-[13.5px] font-[600]">
+                  <span className="type-figure text-[13.5px] leading-5 font-semibold">
                     {fmtDollar(c.total)}
                   </span>
                   {days !== null && (
                     <span
                       className={cn(
-                        "type-figure text-[12.5px]",
+                        "type-figure text-[12.5px] leading-[18px]",
                         days >= 7
-                          ? "text-[var(--accent-ink)] font-[600]"
+                          ? "text-[var(--accent-ink)] font-semibold"
                           : "text-[var(--muted)]"
                       )}
                     >

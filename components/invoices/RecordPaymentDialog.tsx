@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  DIALOG_ACTIONS,
+  DIALOG_BUTTON,
+} from "@/components/invoices/dialogLayout";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
@@ -146,8 +150,13 @@ export function RecordPaymentDialog({
         </div>
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-6">
-        <Button variant="default" onClick={onClose} type="button">
+      <div className={`${DIALOG_ACTIONS} mt-6`}>
+        <Button
+          variant="default"
+          onClick={onClose}
+          type="button"
+          className={DIALOG_BUTTON}
+        >
           Cancel
         </Button>
         <Button
@@ -155,6 +164,7 @@ export function RecordPaymentDialog({
           onClick={onSubmit}
           disabled={!canSubmit}
           type="button"
+          className={DIALOG_BUTTON}
         >
           {record.isPending ? "Saving…" : "Record payment"}
         </Button>

@@ -43,7 +43,7 @@ export function NavDrawer({
         onClick={onClose}
         aria-hidden="true"
         className={cn(
-          "md:hidden fixed inset-0 z-[400] bg-[var(--scrim)] backdrop-blur-[3px]",
+          "md:hidden fixed inset-0 z-[400] bg-[var(--scrim)]",
           "transition-opacity duration-300",
           open ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
@@ -53,22 +53,26 @@ export function NavDrawer({
         aria-modal="true"
         aria-label="Navigation"
         className={cn(
-          "md:hidden fixed top-0 bottom-0 left-0 z-[401] w-[84%] max-w-[340px]",
-          "bg-[var(--bg)] border-r border-[var(--line)] shadow-[var(--shadow-md)]",
-          "flex flex-col transition-transform duration-[380ms] ease-[var(--ease)]",
-          open ? "translate-x-0" : "-translate-x-full"
+          "md:hidden fixed inset-x-0 bottom-0 z-[401] max-h-[88dvh]",
+          "bg-[var(--paper)] rounded-t-[var(--r-sheet)] shadow-[var(--shadow)]",
+          "border-t border-[var(--card-border)]",
+          // `invisible` when closed takes the sheet out of the tab order and
+          // the accessibility tree; visibility flips after the slide ends.
+          "flex flex-col transition-[transform,visibility] duration-[280ms] ease-[var(--ease)]",
+          open ? "translate-y-0 visible" : "translate-y-full invisible"
         )}
       >
         <div
-          className="flex items-center justify-between h-16 pl-5 pr-3 shrink-0"
-          style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
-        >
+          aria-hidden="true"
+          className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[var(--line-2)]"
+        />
+        <div className="flex items-center justify-between h-14 pl-5 pr-3 shrink-0">
           <BrandMark />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close menu"
-            className="size-10 rounded-[var(--r)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] cursor-pointer"
+            className="size-11 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] cursor-pointer"
           >
             <XIcon aria-hidden="true" className="size-5" />
           </button>

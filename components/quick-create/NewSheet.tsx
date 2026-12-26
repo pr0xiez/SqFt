@@ -30,16 +30,16 @@ export function NewSheet({
                   onClose();
                   openQuickCreate(e.kind);
                 }}
-                className="group w-full flex items-center gap-3 text-left px-2 py-2.5 min-h-[56px] rounded-[var(--r)] cursor-pointer hover:bg-[var(--hover)] active:bg-[var(--press)]"
+                className="group w-full flex items-center gap-3 text-left px-2 py-2.5 min-h-16 rounded-[var(--r)] cursor-pointer transition-colors duration-[160ms] ease-[var(--ease)] hover:bg-[var(--hover)] active:bg-[var(--press)]"
               >
-                <span className="size-10 shrink-0 rounded-[var(--r)] bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink)]">
-                  <EntryIcon aria-hidden="true" className="size-[19px]" />
+                <span className="size-11 shrink-0 rounded-full bg-[var(--surface-2)] flex items-center justify-center text-[var(--ink)]">
+                  <EntryIcon aria-hidden="true" className="size-5" />
                 </span>
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[15px] font-[600] tracking-[-0.01em]">
+                  <span className="block text-[16px] leading-[22px] font-semibold tracking-[-0.01em]">
                     {e.label}
                   </span>
-                  <span className="block text-[13px] text-[var(--muted)]">
+                  <span className="block text-[13px] leading-[18px] text-[var(--muted)]">
                     {e.hint}
                   </span>
                 </span>

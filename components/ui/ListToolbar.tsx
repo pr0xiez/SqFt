@@ -26,7 +26,7 @@ export function ListToolbar({
     >
       {search}
       {filters ? (
-        <div className="-mx-[14px] px-[14px] md:mx-0 md:px-0 flex items-center gap-2 overflow-x-auto no-scrollbar md:flex-wrap md:overflow-visible">
+        <div className="-mx-4 px-4 md:mx-0 md:px-0 flex items-center gap-2 overflow-x-auto no-scrollbar md:flex-wrap md:overflow-visible">
           {filters}
         </div>
       ) : null}

@@ -47,7 +47,7 @@ export function SlidePanel({
       {/* Overlay */}
       <div
         className={cn(
-          "fixed inset-0 z-[400] bg-[var(--scrim)] backdrop-blur-[3px]",
+          "fixed inset-0 z-[400] bg-[var(--scrim)]",
           "transition-opacity duration-300",
           open ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
@@ -71,9 +71,10 @@ export function SlidePanel({
         inert={open ? undefined : true}
         className={cn(
           "fixed top-0 right-0 bottom-0 z-[401]",
-          "bg-[var(--paper)] border-l border-[var(--line)] shadow-[var(--shadow-md)]",
+          "bg-[var(--paper)] md:border-l border-[var(--card-border)] shadow-[var(--shadow)]",
+          "md:rounded-l-[var(--r-sheet)] overflow-hidden",
           "flex flex-col focus-visible:outline-none",
-          "transition-transform duration-[420ms] ease-[var(--ease)]",
+          "transition-transform duration-[280ms] ease-[var(--ease)]",
           "w-full md:w-auto",
           open ? "translate-x-0" : "translate-x-full"
         )}
@@ -81,27 +82,29 @@ export function SlidePanel({
       >
         {/* Header */}
         {title && (
-          <div className="flex items-start justify-between gap-4 px-6 pt-6 pb-5 border-b border-[var(--line)] shrink-0">
+          <div className="flex items-start justify-between gap-4 px-5 md:px-6 pt-5 md:pt-6 pb-4 border-b border-[var(--line)] shrink-0">
             <div className="min-w-0">
-              <div className="type-display text-[22px]">{title}</div>
+              <div className="type-heading text-[20px]">{title}</div>
               {sub && (
-                <div className="mt-1.5 text-[13.5px] text-[var(--muted)]">
+                <div className="mt-1 text-[14px] text-[var(--muted)]">
                   {sub}
                 </div>
               )}
             </div>
             {/* reserve room for the close button, which sits last in DOM order */}
-            <span aria-hidden="true" className="w-8 shrink-0" />
+            <span aria-hidden="true" className="w-10 shrink-0" />
           </div>
         )}
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-5 md:px-6 py-5">
+          {children}
+        </div>
 
         {/* Footer */}
         {footer && (
           <div
-            className="px-6 pt-4 border-t border-[var(--line)] bg-[var(--paper)] flex gap-2 shrink-0"
+            className="px-5 md:px-6 pt-4 border-t border-[var(--line)] bg-[var(--paper)] flex gap-2 shrink-0"
             style={{
               paddingBottom: "calc(16px + env(safe-area-inset-bottom, 0px))",
             }}
@@ -116,7 +119,7 @@ export function SlidePanel({
             type="button"
             onClick={onClose}
             aria-label="Close panel"
-            className="absolute top-5 right-4 size-9 rounded-[var(--r)] flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] cursor-pointer transition-colors"
+            className="absolute top-4 right-3 size-11 rounded-full flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] hover:bg-[var(--hover)] cursor-pointer transition-colors"
           >
             <XIcon aria-hidden="true" className="size-[18px]" />
           </button>

@@ -2,12 +2,15 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { EstimateTotals } from "@/components/estimates/EstimateTotals";
-import { LINE_GRID, LineItemRow } from "@/components/estimates/LineItemRow";
+import {
+  LINE_CARD,
+  LINE_GRID,
+  LineItemRow,
+} from "@/components/estimates/LineItemRow";
 import { RoomLinkPicker } from "@/components/estimates/RoomLinkPicker";
 import { buttonClasses } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ListChecksIcon } from "@/components/ui/icons";
-import { TABLE_HEAD_CELL } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import {
   type EstimateDraft,
@@ -102,29 +105,32 @@ export function LineItemSection({
   return (
     <div className="space-y-3">
       {/* Room summary */}
+      {/* Phones: a label over white room pills. xl: one quiet line of text. */}
       {rooms.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-[var(--muted)]">
-          <span className="font-[560] text-[var(--ink-2)]">
+        <div className="flex flex-wrap items-center gap-2 pb-1 text-[14px] xl:gap-x-3 xl:gap-y-1 xl:pb-0 xl:text-[13px] xl:text-[var(--muted)]">
+          <span className="type-label basis-full xl:basis-auto xl:text-[var(--ink-2)]">
             Available rooms
           </span>
           {rooms.map((r) => (
-            <span key={r.id}>
+            <span
+              key={r.id}
+              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full bg-[var(--surface)] border border-[var(--card-border)] shadow-[var(--shadow-sm)] font-medium whitespace-nowrap xl:h-auto xl:px-0 xl:rounded-none xl:bg-transparent xl:border-0 xl:shadow-none xl:font-normal xl:gap-1"
+            >
               {r.name}{" "}
-              <span className="type-figure text-[13px]">
-                {Math.round(roomSqft(r))}
-              </span>{" "}
-              sqft
+              <span className="type-figure text-[13px] text-[var(--muted)]">
+                {Math.round(roomSqft(r))} sqft
+              </span>
             </span>
           ))}
         </div>
       )}
 
-      {/* Line items table */}
-      <div className="card overflow-hidden">
+      {/* Line items: a card per line on phones, one table card at xl */}
+      <div className="flex flex-col gap-3 xl:gap-0 xl:overflow-hidden xl:bg-[var(--surface)] xl:border xl:border-[var(--card-border)] xl:rounded-[var(--r-card)] xl:shadow-[var(--shadow-sm)]">
         {/* Header (xl only; rows label their own fields below that) */}
         <div
           className={cn(
-            "hidden xl:grid px-1.5 border-b border-[var(--line)]",
+            "hidden xl:grid h-10 items-center px-5 border-b border-[var(--line)] type-label",
             LINE_GRID
           )}
         >
@@ -138,14 +144,7 @@ export function LineItemSection({
               ["", "left"],
             ] as const
           ).map(([h, align]) => (
-            <div
-              key={h}
-              className={cn(
-                TABLE_HEAD_CELL,
-                "px-2.5",
-                align === "right" && "text-right"
-              )}
-            >
+            <div key={h} className={cn(align === "right" && "text-right")}>
               {h}
             </div>
           ))}
@@ -153,12 +152,14 @@ export function LineItemSection({
 
         {/* Rows */}
         {draft.lineItems.length === 0 ? (
-          <EmptyState
-            icon={ListChecksIcon}
-            title="No line items yet."
-            body="Add one to begin pricing."
-            className="py-10"
-          />
+          <div className={cn(LINE_CARD, "bg-[var(--surface)] xl:border-b-0")}>
+            <EmptyState
+              icon={ListChecksIcon}
+              title="No line items yet."
+              body="Add one to begin pricing."
+              className="py-10"
+            />
+          </div>
         ) : (
           draft.lineItems.map((li) => {
             const lineView = lineById.get(li.id);
@@ -228,8 +229,9 @@ export function LineItemSection({
           type="button"
           onClick={() => dispatch({ type: "addLineItem", id: tempLiId() })}
           className={buttonClasses({
-            variant: "default",
-            className: "w-full border-dashed",
+            variant: "ghost",
+            className:
+              "w-full border border-dashed border-[var(--field-border)] text-[var(--ink)] max-sm:h-[52px]",
           })}
         >
           + Add Line Item

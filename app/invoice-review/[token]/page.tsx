@@ -8,6 +8,7 @@ import { parseInvoiceSnapshot } from "@/lib/invoices/parseSnapshot";
 import { round2 } from "@/lib/money";
 import {
   getInvoiceByToken,
+  getOrgBrandColor,
   getOrgStripe,
   markInvoiceViewed,
 } from "@/lib/repositories";
@@ -56,7 +57,12 @@ export default async function PublicInvoicePage({
 
   // Check whether this org has an active Stripe Connect account so we can
   // surface the Pay now button. We already know the invoice isn't void.
-  const orgStripe = await getOrgStripe(invoice.orgId);
+  // The brand colour is read live: the frozen snapshot doesn't carry it, and
+  // it's presentation, not part of what was billed.
+  const [orgStripe, brandColor] = await Promise.all([
+    getOrgStripe(invoice.orgId),
+    getOrgBrandColor(invoice.orgId),
+  ]);
   const canPayOnline =
     orgStripe.stripeConnectStatus === "active" &&
     balanceDue > 0 &&
@@ -87,6 +93,7 @@ export default async function PublicInvoicePage({
       phone: snap.org.phone,
       address: snap.org.address,
       logo: snap.org.logoUrl,
+      brandColor,
     },
     customer: snap.customer,
     lines: snap.lines,

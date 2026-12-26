@@ -25,7 +25,7 @@ export function SearchInput({
     >
       <MagnifyingGlassIcon
         aria-hidden="true"
-        className="absolute left-3 top-1/2 -translate-y-1/2 size-[16px] text-[var(--muted)] pointer-events-none"
+        className="absolute left-3.5 top-1/2 -translate-y-1/2 size-[18px] text-[var(--muted)] pointer-events-none"
       />
       <input
         type="text"
@@ -33,7 +33,7 @@ export function SearchInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder ?? "Search"}
-        className="field min-h-[38px] h-[38px] pl-9 pr-9 bg-[var(--surface)]"
+        className="field min-h-11 h-11 rounded-full pl-10 pr-10"
       />
       {value.length > 0 && (
         <button
@@ -41,8 +41,8 @@ export function SearchInput({
           onClick={() => onChange("")}
           aria-label="Clear search"
           className={cn(
-            "absolute right-1.5 top-1/2 -translate-y-1/2",
-            "size-7 rounded-[var(--r-in)]",
+            "absolute right-0.5 top-1/2 -translate-y-1/2",
+            "size-10 rounded-full",
             "text-[var(--muted)] cursor-pointer",
             "flex items-center justify-center",
             "hover:text-[var(--ink)] hover:bg-[var(--hover)]"

@@ -8,20 +8,19 @@ interface Props {
 
 export function TotalsBlock(props: Props) {
   return (
-    <div className="mt-6 flex flex-col sm:items-end">
-      <div className="w-full sm:w-auto sm:min-w-[300px] flex items-baseline justify-between gap-6 pt-1">
-        <div className="text-[15px] font-[650]">Total due</div>
-        <div className="type-stat text-[32px] sm:text-[40px] text-[var(--ink)] text-right">
+    <div className="pt-4 border-t border-[var(--line-2)]">
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="text-[15px] leading-[22px] font-semibold">
+          Total due
+        </div>
+        <div className="type-stat text-[28px] sm:text-[32px] text-[var(--brand-ink)] text-right whitespace-nowrap">
           {fmtDollar(props.total)}
         </div>
       </div>
       {props.depositPct > 0 && (
-        <div className="mt-2 text-[13.5px] text-[var(--muted)] sm:text-right">
+        <div className="mt-2 text-[15px] leading-[22px] text-[var(--ink-2)]">
           Deposit due:{" "}
-          <span className="type-figure text-[var(--ink-2)]">
-            {fmtDollar(props.deposit)}
-          </span>{" "}
-          (
+          <span className="type-figure">{fmtDollar(props.deposit)}</span> (
           <span className="type-figure">
             {Math.round(props.depositPct * 100)}%
           </span>

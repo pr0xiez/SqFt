@@ -1,12 +1,28 @@
 import { cn } from "@/lib/cn";
+import { getInitials } from "@/lib/nav/initials";
 
 type Size = "sm" | "md" | "lg";
 
 const SIZES: Record<Size, string> = {
-  sm: "size-[18px] text-[10px]",
-  md: "size-[22px] text-[11.5px]",
-  lg: "size-[26px] text-[12.5px]",
+  sm: "size-6 text-[11px]",
+  md: "size-7 text-[12px]",
+  lg: "size-8 text-[13px]",
 };
+
+// A soft tint per person, picked from the name so it stays stable. Uses the
+// token washes so it holds in dark mode.
+const TINTS = [
+  "bg-[var(--accent-wash)] text-[var(--accent-ink)]",
+  "bg-[var(--ok-wash)] text-[var(--ok)]",
+  "bg-[var(--warn-wash)] text-[var(--warn)]",
+  "bg-[var(--surface-2)] text-[var(--ink-2)]",
+];
+
+function tintFor(name: string): string {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return TINTS[h % TINTS.length];
+}
 
 interface CrewAvatarProps {
   name: string;
@@ -15,18 +31,19 @@ interface CrewAvatarProps {
 }
 
 export function CrewAvatar({ name, size = "md", className }: CrewAvatarProps) {
-  const initial = name.trim().charAt(0).toUpperCase() || "?";
+  const initials = getInitials(name);
   return (
     <span
       className={cn(
         "inline-flex items-center justify-center rounded-full shrink-0",
-        "bg-[var(--ink)] text-[var(--bg)] font-[700] leading-none",
+        "ring-2 ring-[var(--surface)] font-semibold leading-none",
+        tintFor(name.trim()),
         SIZES[size],
         className
       )}
       aria-hidden="true"
     >
-      {initial}
+      {initials}
     </span>
   );
 }

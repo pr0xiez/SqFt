@@ -13,19 +13,9 @@ import {
 const cellBase = cn(
   "relative flex flex-col items-center justify-center gap-1",
   "min-h-[52px] px-1 rounded-[var(--r)] no-underline",
-  "text-[11.5px] font-[560] whitespace-nowrap",
+  "text-[12px] font-medium whitespace-nowrap",
   "transition-colors duration-150"
 );
-
-/** The tape-blade sliver over the active tab. */
-function ActiveMark() {
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute -top-[7px] left-1/2 -translate-x-1/2 w-7 h-[3px] bg-[var(--accent)]"
-    />
-  );
-}
 
 /** The center "New" cell: the quick-create launcher, one tap from any screen. */
 function NewCell({ onNew }: { onNew: () => void }) {
@@ -36,13 +26,13 @@ function NewCell({ onNew }: { onNew: () => void }) {
       aria-haspopup="dialog"
       className={cn(
         cellBase,
-        "bg-transparent border-none cursor-pointer text-[var(--ink)] active:scale-[0.96]"
+        "bg-transparent border-none cursor-pointer text-[var(--ink)] active:scale-[0.98]"
       )}
     >
-      <span className="size-[30px] -my-[3px] rounded-[var(--r)] bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center">
-        <PlusIcon aria-hidden="true" weight="bold" className="size-[17px]" />
+      <span className="size-12 rounded-full bg-[var(--ink)] text-[var(--surface)] flex items-center justify-center shadow-[var(--shadow-sm)]">
+        <PlusIcon aria-hidden="true" weight="bold" className="size-[22px]" />
       </span>
-      <span>New</span>
+      <span className="sr-only">New</span>
     </button>
   );
 }
@@ -68,12 +58,11 @@ export function MobileTabBar({
         aria-current={active ? "page" : undefined}
         className={cn(
           cellBase,
-          active ? "text-[var(--ink)]" : "text-[var(--muted)]"
+          active ? "text-[var(--accent-ink)]" : "text-[var(--muted)]"
         )}
       >
-        {active && <ActiveMark />}
         <span className={active ? "text-[var(--accent)]" : undefined}>
-          <NavIcon icon={s.icon} active={active} size={23} />
+          <NavIcon icon={s.icon} active={active} size={24} />
         </span>
         <span>{s.label}</span>
       </Link>
@@ -84,7 +73,7 @@ export function MobileTabBar({
       aria-label="Primary"
       className={cn(
         "md:hidden order-3 shrink-0 relative z-[60]",
-        "bg-[color-mix(in_oklab,var(--bg)_92%,transparent)] backdrop-blur-md",
+        "bg-[color-mix(in_oklab,var(--paper)_94%,transparent)] backdrop-blur-md",
         "border-t border-[var(--line)]",
         "pt-1.5 px-1 pb-[calc(6px+env(safe-area-inset-bottom,0px))]"
       )}
@@ -106,12 +95,11 @@ export function MobileTabBar({
           className={cn(
             cellBase,
             "bg-transparent border-none cursor-pointer",
-            moreActive ? "text-[var(--ink)]" : "text-[var(--muted)]"
+            moreActive ? "text-[var(--accent-ink)]" : "text-[var(--muted)]"
           )}
         >
-          {moreActive && <ActiveMark />}
           <span className={moreActive ? "text-[var(--accent)]" : undefined}>
-            <NavIcon icon="more" active={moreActive} size={23} />
+            <NavIcon icon="more" active={moreActive} size={24} />
           </span>
           <span>More</span>
         </button>

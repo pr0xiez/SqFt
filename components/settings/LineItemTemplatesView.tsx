@@ -14,9 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { useToast } from "@/components/ui/Toast";
 import {
   CELL,
-  CELL_FIGURE,
   CELL_PRIMARY,
-  TABLE_HEAD,
   TABLE_HEAD_CELL,
   TABLE_SHELL,
 } from "@/components/ui/table";
@@ -30,7 +28,7 @@ import {
 } from "@/lib/hooks/useLineItemTemplates";
 import { fmtDollar } from "@/lib/utils";
 
-const TEMPLATE_GRID = "md:grid-cols-[minmax(0,1fr)_150px_auto]";
+const TEMPLATE_GRID = "@[560px]:grid-cols-[minmax(0,1fr)_150px_auto]";
 
 export function LineItemTemplatesView() {
   const { data: all = [], isLoading } = useLineItemTemplates({
@@ -51,7 +49,11 @@ export function LineItemTemplatesView() {
         meta="Predefined line items your team can drop into any estimate. Editing a template does not change estimates that already used it."
         actions={
           !adding && (
-            <Button variant="primary" onClick={() => setAdding(true)}>
+            <Button
+              variant="primary"
+              className="max-sm:w-full max-sm:h-[52px] max-sm:text-[16px]"
+              onClick={() => setAdding(true)}
+            >
               <PlusIcon aria-hidden="true" />
               Add template
             </Button>
@@ -87,7 +89,7 @@ export function LineItemTemplatesView() {
           />
         </div>
       ) : (
-        <div className={TABLE_SHELL}>
+        <div className={cn(TABLE_SHELL, "@container")}>
           <TemplateTableHead />
           <ul>
             {active.map((t) => (
@@ -114,7 +116,7 @@ export function LineItemTemplatesView() {
             Archived (<span className="type-figure">{archived.length}</span>)
           </Button>
           {showArchived && (
-            <div className={cn(TABLE_SHELL, "mt-2")}>
+            <div className={cn(TABLE_SHELL, "@container mt-2")}>
               <ul>
                 {archived.map((t) => (
                   <TemplateRow key={t.id} template={t} archived />
@@ -130,7 +132,12 @@ export function LineItemTemplatesView() {
 
 function TemplateTableHead() {
   return (
-    <div className={cn(TABLE_HEAD, TEMPLATE_GRID)}>
+    <div
+      className={cn(
+        "hidden @[560px]:grid border-b border-[var(--line)]",
+        TEMPLATE_GRID
+      )}
+    >
       <div className={TABLE_HEAD_CELL}>Template</div>
       <div className={cn(TABLE_HEAD_CELL, "text-right")}>Rate</div>
       <div className={TABLE_HEAD_CELL}>
@@ -156,8 +163,8 @@ type FieldsProps = {
 function TemplateFields(p: FieldsProps) {
   const id = useId();
   return (
-    <div className="grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_140px_110px] gap-3">
-      <div className="col-span-2 md:col-span-1">
+    <div className="grid grid-cols-2 @[480px]:grid-cols-[minmax(0,1fr)_140px_110px] gap-3">
+      <div className="col-span-2 @[480px]:col-span-1">
         <label htmlFor={`${id}-name`} className="field-label">
           Name
         </label>
@@ -205,7 +212,7 @@ function TemplateFields(p: FieldsProps) {
           className="field"
         />
       </div>
-      <div className="col-span-2 md:col-span-3">
+      <div className="col-span-2 @[480px]:col-span-3">
         <label htmlFor={`${id}-description`} className="field-label">
           Description
         </label>
@@ -236,7 +243,7 @@ function AddRow(props: {
   const [rate, setRate] = useState<number | null>(0);
   const [unitLabel, setUnitLabel] = useState("sqft");
   return (
-    <div className="card p-5 md:p-6 mb-4">
+    <div className="card @container p-4 md:p-6 mb-4">
       <h2 className="type-heading mb-4">New template</h2>
       <TemplateFields
         isNew
@@ -324,7 +331,7 @@ function TemplateRow({
 
   if (editing) {
     return (
-      <li className="px-3.5 md:px-5 py-4 border-b border-[var(--line)] last:border-b-0">
+      <li className="px-4 md:px-5 py-4 border-b border-[var(--line)] last:border-b-0">
         <TemplateFields
           name={name}
           setName={setName}
@@ -359,21 +366,23 @@ function TemplateRow({
   return (
     <li
       className={cn(
-        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 py-3.5 border-b border-[var(--line)] last:border-b-0",
+        "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-2 py-4 @[560px]:py-3 border-b border-[var(--line)] last:border-b-0",
         TEMPLATE_GRID,
         archived && "text-[var(--ink-2)]"
       )}
     >
-      <div className={cn(CELL, "col-span-2 md:col-span-1 min-w-0")}>
-        <div className={CELL_PRIMARY}>{template.name}</div>
+      <div className={cn(CELL, "col-span-2 @[560px]:col-span-1 min-w-0")}>
+        <div className={cn(CELL_PRIMARY, "@max-[560px]:text-[16px]")}>
+          {template.name}
+        </div>
         {template.description && (
-          <div className="mt-1 text-[13.5px] text-[var(--muted)] whitespace-pre-wrap">
+          <div className="mt-1 text-[14px] leading-5 text-[var(--muted)] whitespace-pre-wrap">
             {template.description}
           </div>
         )}
       </div>
-      <div className={cn(CELL, "md:text-right whitespace-nowrap")}>
-        <span className={cn(CELL_FIGURE, "font-[600]")}>
+      <div className={cn(CELL, "@[560px]:text-right whitespace-nowrap")}>
+        <span className="type-figure text-[15px]">
           {fmtDollar(template.rate)}
         </span>
         <span className="text-[13px] text-[var(--muted)]">
@@ -390,11 +399,6 @@ function TemplateRow({
         <Button
           size="sm"
           variant={archived ? "default" : "ghost"}
-          className={
-            archived
-              ? undefined
-              : "hover:text-[var(--accent-ink)] hover:bg-[var(--accent-wash)]"
-          }
           onClick={toggleArchive}
         >
           {archived ? "Restore" : "Archive"}

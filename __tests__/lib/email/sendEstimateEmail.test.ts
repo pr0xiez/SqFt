@@ -16,7 +16,12 @@ describe("sendEstimateEmail", () => {
       message: "Hi Janet — please review.",
       publicUrl: "https://app.sqft.dev/q/abc123",
       customerName: "Janet",
-      org: { name: "Acme Floors", phone: "555-1234", logo: null },
+      org: {
+        name: "Acme Floors",
+        phone: "555-1234",
+        logo: null,
+        brandColor: "#2E6B4F",
+      },
       estimateNumber: 5001,
       totalDollars: 6326.22,
       replyTo: "alex@acme.com",
@@ -34,7 +39,9 @@ describe("sendEstimateEmail", () => {
     // the formatted total, recipient, and — most importantly — a correct
     // public review link built from `publicUrl`.
     const html = await render(sent[0].react);
-    expect(html).toContain("$6326.22");
+    expect(html).toContain("$6,326.22");
+    // The button takes the contractor's colour, with text that passes 4.5:1.
+    expect(html).toContain("background-color:#2E6B4F;color:#FFFFFF");
     expect(html).toContain("Janet");
     expect(html).toContain("Acme Floors");
     expect(html).toContain('href="https://app.sqft.dev/q/abc123"');

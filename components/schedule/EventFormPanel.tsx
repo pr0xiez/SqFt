@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { CrewAvatar } from "@/components/ui/CrewAvatar";
-import { CheckIcon } from "@/components/ui/icons";
+import { CheckIcon, WarningCircleIcon } from "@/components/ui/icons";
 import { SlidePanel } from "@/components/ui/SlidePanel";
 import { cn } from "@/lib/cn";
 import { useAssignableUsers } from "@/lib/hooks/useAssignableUsers";
@@ -172,7 +172,7 @@ export function EventFormPanel({
               type="button"
               aria-pressed={type === t}
               onClick={() => setType(t)}
-              className="flex-1 min-h-[34px] capitalize"
+              className="flex-1 min-h-11 md:min-h-9 capitalize"
             >
               {t}
             </button>
@@ -197,11 +197,11 @@ export function EventFormPanel({
         <div>
           <label htmlFor={`${fid}-customer`} className="field-label">
             Customer{" "}
-            {type !== "other" && (
-              <span className="text-[var(--accent-ink)]">*</span>
-            )}
+            {type !== "other" && <span className="text-[var(--bad)]">*</span>}
             {type === "other" && (
-              <span className="text-[var(--muted)] font-[400]">(optional)</span>
+              <span className="text-[var(--muted)] font-normal">
+                (optional)
+              </span>
             )}
           </label>
           <select
@@ -230,7 +230,7 @@ export function EventFormPanel({
         {type === "job" && (
           <div>
             <label htmlFor={`${fid}-estimate`} className="field-label">
-              Estimate <span className="text-[var(--accent-ink)]">*</span>
+              Estimate <span className="text-[var(--bad)]">*</span>
             </label>
             <select
               id={`${fid}-estimate`}
@@ -327,7 +327,12 @@ export function EventFormPanel({
             />
           </div>
           {timeInvalid && (
-            <div className="col-span-2 field-error -mt-1.5">
+            <div className="col-span-2 field-error -mt-1.5 flex items-center gap-1.5">
+              <WarningCircleIcon
+                aria-hidden="true"
+                weight="bold"
+                className="size-4 shrink-0"
+              />
               End time must be after start time.
             </div>
           )}
@@ -337,7 +342,7 @@ export function EventFormPanel({
         <div>
           <div className="field-label">
             Crew{" "}
-            <span className="text-[var(--muted)] font-[400]">
+            <span className="text-[var(--muted)] font-normal">
               (tap to assign, multiple OK)
             </span>
           </div>
@@ -346,12 +351,12 @@ export function EventFormPanel({
               {[0, 1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-10 rounded-[var(--r)] bg-[var(--surface-2)] animate-pulse"
+                  className="h-11 md:h-10 rounded-full bg-[var(--surface-2)] animate-pulse"
                 />
               ))}
             </div>
           ) : crew.length === 0 ? (
-            <div className="text-[13.5px] text-[var(--muted)]">
+            <div className="text-[14px] text-[var(--muted)]">
               No people to assign yet.
             </div>
           ) : (
@@ -370,19 +375,15 @@ export function EventFormPanel({
                       setCrewMemberIds(next);
                     }}
                     className={cn(
-                      "inline-flex items-center gap-2 min-h-10 px-2.5 rounded-[var(--r)] min-w-0",
-                      "text-[14px] font-[560] text-left cursor-pointer border",
-                      "transition-[background-color,border-color,color,transform] duration-200 ease-[var(--ease)] active:scale-[0.98]",
+                      "inline-flex items-center gap-2 min-h-11 md:min-h-10 pl-1.5 pr-3 rounded-full min-w-0",
+                      "text-[14px] font-medium text-left cursor-pointer border",
+                      "transition-[background-color,border-color,color,transform] duration-[160ms] ease-[var(--ease)] active:scale-[0.98]",
                       active
-                        ? "bg-[var(--ink)] text-[var(--bg)] border-[var(--ink)]"
-                        : "bg-transparent text-[var(--ink-2)] border-[var(--line-2)] hover:border-[var(--ink-2)] hover:text-[var(--ink)]"
+                        ? "bg-[var(--ink)] text-[var(--surface)] border-[var(--ink)]"
+                        : "bg-[var(--surface)] text-[var(--ink-2)] border-[var(--line)] hover:border-[var(--line-2)] hover:text-[var(--ink)]"
                     )}
                   >
-                    <CrewAvatar
-                      name={m.name}
-                      size="lg"
-                      className={active ? "ring-1 ring-[var(--bg)]" : undefined}
-                    />
+                    <CrewAvatar name={m.name} size="md" />
                     <span className="truncate">{m.name}</span>
                     {active && (
                       <CheckIcon

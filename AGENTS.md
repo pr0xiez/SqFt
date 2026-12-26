@@ -46,6 +46,11 @@ with the file that owns it.
   management** — add user, change role, archive/restore — via
   `/api/admin/orgs/[orgId]/users[/[userId]]`, all gated by
   `apiRoute({ superAdmin: true })`.
+- **Error boundaries** — `app/error.tsx` (root: auth + public review pages),
+  `app/(app)/error.tsx` and `app/(admin)/error.tsx` (render inside the group
+  layout so the nav survives) all delegate to `components/ui/RouteError.tsx`
+  (retry via Next's `unstable_retry` + a safe link home); `app/global-error.tsx`
+  is the self-contained root-layout fallback. `app/not-found.tsx` is the 404.
 - **Navigation** is defined once in `lib/nav/items.ts` (grouped destinations,
   role-gating via `navGroupsFor`, the mobile bottom-bar shortcuts, and the
   `isItemActive`/`isMoreActive` helpers) and rendered by
@@ -71,7 +76,10 @@ with the file that owns it.
 - `lib/estimateDraft/` — **pure edit reducer** (`reduceEstimateDraft`); the
   save policy lives here, not in the React layer.
 - `lib/invoices/` — **billing math** (`computeEstimateBilling`,
-  `prorateInvoice`) plus invoice `snapshot.ts` / `schema.ts`.
+  `prorateInvoice`) plus invoice `snapshot.ts` / `schema.ts`, and `status.ts`
+  (typed `InvoiceStatus` + `canSend`/`canResend`/`canPay`/`canVoid`/`isTerminal`
+  action gating, consumed by `InvoiceDetail`; `voidInvoice` enforces the same
+  `canVoid` rule: no void once any payment is recorded).
 - `lib/send/` — **the send pipeline**: `runSendPipeline` (the one spine behind
   "email a customer-facing document") plus the per-document `Sendable`
   adapters (`sendEstimate.ts`, `sendInvoice.ts`). Both send routes are thin
@@ -171,8 +179,15 @@ with the file that owns it.
 - `lib/env.ts` — validated server configuration for DB, email, Stripe, public URLs,
   address lookup, and the admin allowlist. Blank optional values retain disabled
   feature behavior; Auth.js reads `AUTH_SECRET` itself.
-- `lib/email/` — React-Email templates + Resend senders.
-- `lib/tokens.ts` — `isValidTokenShape` (the 43-char base64url shape check for
+- `lib/email/` — React-Email templates + Resend senders; `studio.tsx` holds
+  the shared Studio email shell.
+- `lib/brand/brandTokens.ts` — **the contractor's colour on customer-facing
+  pages and emails**: `brandTokens(Organization.brandColor)` derives
+  `--brand`/`--on-brand`/`--brand-wash`/`--brand-ink` (light + dark, OKLCH,
+  contrast-checked; no colour → ink), and `brandStyleSheet()` scopes them to
+  `[data-brand-root]` on the review pages, re-pointing `--accent*`/`--focus`
+  so shared components take the brand colour there. Pure, no dependencies.
+- `lib/tokens.ts` — `generateToken` (the one public-token generator) and `isValidTokenShape` (the 43-char base64url shape check for
   `generateToken()` output) and `trackPublicView`, the shared status-gated
   view-tracking spine used by `estimate-review`/`invoice-review`; request
   metadata is read during render, and writes finish via Next's `after()` with
@@ -189,15 +204,22 @@ with the file that owns it.
   `lib/utils.ts` — `fmtDollar` and friends.
 - `components/` — UI grouped by domain (`estimates`, `invoices`,
   `siteMeasures`, …) plus shared `components/ui/` (`Modal`, `Button`, `Toast`).
-- **Design system** — the app shares the marketing site's (`www/`) language:
-  Archivo (variable, wide display via `font-stretch`) + JetBrains Mono for
-  figures only, neutral `--bg`/`--surface`/`--ink` tokens, one safety-orange
-  accent (`--accent` fills with dark `--on-accent` text; `--accent-ink` for
-  orange text), one 6px radius (`--r`). Tokens, the `type-*` utilities and the
-  `field`/`seg`/`card` classes live in `app/globals.css`; the rules and the
-  shared primitives (`PageHeader`, `Card`, `Stat`, `StatusBadge`, `TapeMeter`,
-  `ListToolbar`, `table.ts`, …) are documented in **`docs/design-system.md`** —
-  read it before building UI. Icons are Phosphor via `components/ui/icons.ts`
+- **Design system** — **Studio**, shared by the App and the marketing site
+  (`www/`); spec in `docs/superpowers/specs/2026-12-15-studio-system.md`.
+  Geist + Geist Mono (figures only), warm `--bg` with white `--surface` cards
+  (soft shadow in light, a line in dark), one rationed blueprint accent
+  (`--accent` fills with `--on-accent` text; `--accent-ink` for blue text),
+  status colours (`--ok`/`--warn`/`--bad` + `-wash`) for status only, pill
+  buttons/badges, radii `--r` 12 / `--r-in` 8 / `--r-card` 16 / `--r-sheet` 24.
+  Customer-facing pages use the contractor's colour instead (see
+  *Customer-facing pages* in the design-system doc). Tokens, the `type-*`
+  utilities and the `field`/`seg`/`card` classes live in `app/globals.css`;
+  the rules and the shared primitives (`PageHeader`, `Card`, `Stat`,
+  `StatusBadge`, `TapeMeter`, `ListToolbar`, `ListTable`, …) are documented in
+  **`docs/design-system.md`** —
+  read it before building UI. It also links the **design canvas**, where
+  screens are reviewed and edited outside the app; refresh it with
+  `.claude/skills/design-canvas/SKILL.md`. Icons are Phosphor via `components/ui/icons.ts`
   (deep SSR imports; no hand-drawn SVGs or text-glyph icons). Theme follows the
   OS unless `ThemeToggle` stored a choice (`<html data-theme>`).
 - `prisma/` — schema, migrations, `seed.ts`. Design docs and plans live in
@@ -209,7 +231,8 @@ with the file that owns it.
 - `npm run dev` — dev server.
 - `npm run lint:ci` (`biome ci .`) — **must pass before any commit/PR**;
   `npm run lint:fix` auto-fixes.
-- `npm run typecheck` — `tsc --noEmit`.
+- `npm run typecheck` — `next typegen && tsc --noEmit` (typegen writes the
+  gitignored `next-env.d.ts` + route types, so it works on a clean checkout/CI).
 - `npm test` (`vitest run`) — unit + component tests.
 - `npm run test:e2e` — Playwright. **Run with `--workers=1` locally** to match
   CI and avoid known parallel-contention flakiness.
@@ -217,9 +240,18 @@ with the file that owns it.
   `npm run seed:dev` — seed the dev DB.
 - `scripts/ignore-app-deploy.sh` — shared Vercel/CI app-change detection;
   checks both merge parents so a no-op merge from main cannot hide PR changes.
+- `scripts/wait-for-vercel-preview.cjs` — the E2E job's preview wait (via
+  `github-script`): reads all of a deployment's GitHub statuses, fails fast on
+  failure/error, waits out Vercel's cancel→rebuild `inactive` status, and
+  outputs the successful build's URL. Tested in `__tests__/scripts/`.
 
 ## Gotchas
 
+- **Size grids to their container, not the window.** The open sidebar takes 236px
+  that `md:`/`lg:` can't see, so columns collide. Lists of records use
+  `ListTable`; other grids use `@container` (see *Width* in
+  `docs/design-system.md`). A Vitest guard and `narrow-layout.spec.ts` enforce it;
+  add new pages to that spec.
 - **Never squash migrations.** Vercel runs `prisma migrate deploy` at deploy;
   squashing breaks the deploy (and E2E). Add new migrations on top.
 - `ADD COLUMN NOT NULL` passes on an empty dev DB but **fails the populated

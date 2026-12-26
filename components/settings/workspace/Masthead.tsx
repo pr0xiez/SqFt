@@ -10,7 +10,7 @@ export function Masthead({ companyName, licenseNumber: _ }: Props) {
       meta={
         <span className="max-w-[62ch]">
           How{" "}
-          <strong className="text-[var(--ink)] font-[600]">
+          <strong className="text-[var(--ink)] font-semibold">
             {companyName || "your business"}
           </strong>{" "}
           shows up to customers, what your defaults look like, and who can do

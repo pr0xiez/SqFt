@@ -64,7 +64,7 @@ export function AdminOrgDetailView({
             active
           </span>
         }
-        className="mb-4 overflow-hidden"
+        className="@container mb-4 overflow-hidden"
       >
         {active.map((row) => (
           <AdminMemberRow
@@ -82,7 +82,7 @@ export function AdminOrgDetailView({
         <Card
           flush
           title={`Archived (${archived.length})`}
-          className="mt-8 overflow-hidden"
+          className="@container mt-8 overflow-hidden"
         >
           <div className="opacity-80">
             {archived.map((row) => (

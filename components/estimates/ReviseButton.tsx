@@ -8,10 +8,12 @@ import { useReviseEstimate } from "@/lib/hooks/useEstimates";
 export function ReviseButton({
   estimateId,
   variant = "ink",
+  className,
 }: {
   estimateId: number;
   /** "primary" when revising is the page's next step (a declined estimate). */
   variant?: ButtonVariant;
+  className?: string;
 }) {
   const router = useRouter();
   const revise = useReviseEstimate();
@@ -30,6 +32,7 @@ export function ReviseButton({
     <Button
       type="button"
       variant={variant}
+      className={className}
       onClick={onClick}
       disabled={revise.isPending || revise.isSuccess}
     >

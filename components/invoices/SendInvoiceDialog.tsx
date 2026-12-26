@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  DIALOG_ACTIONS,
+  DIALOG_BUTTON,
+} from "@/components/invoices/dialogLayout";
 import { Button } from "@/components/ui/Button";
 import { PaperPlaneTiltIcon } from "@/components/ui/icons";
 import { Modal } from "@/components/ui/Modal";
@@ -88,8 +92,13 @@ export function SendInvoiceDialog({
         </div>
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 mt-6">
-        <Button variant="default" onClick={onClose} type="button">
+      <div className={`${DIALOG_ACTIONS} mt-6`}>
+        <Button
+          variant="default"
+          onClick={onClose}
+          type="button"
+          className={DIALOG_BUTTON}
+        >
           Cancel
         </Button>
         <Button
@@ -97,6 +106,7 @@ export function SendInvoiceDialog({
           onClick={onSend}
           disabled={!canSend}
           type="button"
+          className={DIALOG_BUTTON}
         >
           {send.isPending ? "Sending…" : alreadySent ? "Resend" : "Send"}
           {send.isPending ? null : <PaperPlaneTiltIcon aria-hidden="true" />}
