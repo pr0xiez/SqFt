@@ -83,8 +83,10 @@ for patches the self-demote/self-archive guards differ, injected into
 The editable **Schedule Manager** grid (`/schedule`, **lead+ only** — crew is
 redirected to `/my-schedule`) and the read-only, mobile-first **My Schedule**
 day view (`/my-schedule`, any role incl. crew — crew's home page) both read the
-same events list. `eventRepo.listEvents` enriches that payload with a derived
-`address` (estimate's site-measure location → customer's first location;
+same events list. `GET /api/events` returns team summaries to crew, adding
+site details and notes only on their assignments. Assigned jobs get
+`canOpenWorkOrder` in place of office links. `eventRepo.listEvents` enriches the
+list with a derived `address` (estimate's site-measure location → customer's first location;
 resolver in `lib/events/serialize.ts`) and `customer.phone`, so the agenda
 card and job-card detail sheet need no extra fetch. Agenda sectioning
 (My/Team × Day/Week) is pure logic in `lib/schedule/agenda.ts`; the grid's
@@ -102,6 +104,15 @@ zod refines what a payload can prove in `lib/events/schema.ts`, and
 stored ∪ incoming state — a partial PATCH can otherwise invert times the refine
 never sees. A `job` event requires an estimate (server rule in `eventRepo`,
 mirrored client-side).
+
+A **work order** (`app/(app)/my-schedule/[id]/page.tsx`) is the read-only
+installer view of one scheduled job. `getWorkOrder` in
+`lib/repositories/workOrderRepo.ts` checks the event ID, org and crew assignment
+on every read. It projects the decision snapshot when available, otherwise
+the measured rooms and current scope. Only the fields in `WorkOrder`
+(`lib/schedule/workOrder.ts`) reach the page. Both the agenda and work
+order filter financial text with `crewText`. Organization settings reads
+and invoice detail pages require lead or admin access.
 
 The schedule page also shows the **unscheduled-jobs backlog**: approved
 estimates with **no linked `job` event**, oldest approval first. The rule is

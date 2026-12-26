@@ -33,27 +33,27 @@ Login lands crew on `/my-schedule`, everyone else on `/` (`homePathFor`).
 | Feature / Page | crew | lead | admin |
 |----------------|:----:|:----:|:-----:|
 | **My Schedule** (`/my-schedule`) — own day view | 👁 | ✓ | ✓ |
+| **Work order** (`/my-schedule/[id]`) — crew only on assigned jobs, no pricing | 👁 | 👁 | 👁 |
 | **Schedule Manager** (`/schedule`) — edit events grid | ✗ | ✓ | ✓ |
 | **Dashboard / KPIs** (`/`) | ✗ | ✓ | ✓ |
 | **Customers** (`/customers`) — list, create, edit, delete | ✗ | ✓ | ✓ |
 | **Site Measures** (`/site-measures`) — create, edit, delete | ✗ | ✓ | ✓ |
 | **Estimates** (`/estimates`) — build, send, revise, delete | ✗ | ✓ | ✓ |
-| **Invoices** (`/invoices/[id]`) — view, send, record payment, void | ✗¹ | ✓ | ✓ |
+| **Invoices** (`/invoices/[id]`) — view, send, record payment, void | ✗ | ✓ | ✓ |
 | **Line item templates** (`/settings/line-item-templates`) | ✗ | ✓ | ✓ |
 | **Settings** home (`/settings`) | ✗ | ✓ | ✓ |
 | **Workspace settings** (`/settings/workspace`) — brand, estimate defaults | ✗ | ✗ | ✓ |
 | **Members** (`/settings/members`) — add/edit teammates, set roles, archive | ✗ | ✗ | ✓ |
-| **Platform admin** (`/admin/*`) | ✗ | ✗ | ✗² |
+| **Platform admin** (`/admin/*`) | ✗ | ✗ | ✗¹ |
 
-¹ The invoice **view page** has no role gate, but the only way to reach an invoice
-is through estimates/customers, which are lead+. Treat invoices as lead+ in practice.
-² Platform admin is super-admin only — even an org admin gets a 403.
+¹ Platform admin is super-admin only — even an org admin gets a 403.
 
 ### Notes on a few rows
 
 - **crew is read-only on the schedule.** `GET /api/events` is open to all
   authenticated users; creating/editing/deleting events is lead+. Crew sees the
-  day view but can't change it.
+  team schedule with site details and notes restricted to assignments. The
+  work order checks the event's org and assignment on the server.
 - **Self-service guards on Members** (admin-only page): you can't demote
   yourself (`CANNOT_DEMOTE_SELF`) and you can't remove/demote the last admin in
   an org (`LAST_ADMIN`).
@@ -68,13 +68,12 @@ How each endpoint is gated. "auth only" = any logged-in user regardless of role.
 | Method | Endpoint |
 |--------|----------|
 | GET | `/api/events` |
-| GET | `/api/org` |
-| GET | `/api/invoices/[id]` |
-| GET | `/api/estimates/[id]/invoices` |
 
 ### Require **lead** (lead + admin)
 | Method | Endpoint |
 |--------|----------|
+| GET | `/api/org` |
+| GET | `/api/invoices`, `/api/invoices/[id]`, `/api/estimates/[id]/invoices` |
 | GET/POST | `/api/customers` · `/api/customers/[id]` (GET/PATCH/DELETE) |
 | GET/POST | `/api/site-measures` · `/api/site-measures/[id]` (GET/PATCH/DELETE) |
 | GET/POST | `/api/estimates` · `/api/estimates/[id]` (GET/PATCH/DELETE) |

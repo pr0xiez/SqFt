@@ -9,7 +9,7 @@ import { BrandMark } from "@/components/ui/BrandMark";
 import { SidebarSimpleIcon } from "@/components/ui/icons";
 import { NavMenu } from "@/components/ui/NavMenu";
 import { NavIcon } from "@/components/ui/nav-icons";
-import { hasMinRole } from "@/lib/auth/permissions";
+import { hasMinRole, homePathFor } from "@/lib/auth/permissions";
 import { cn } from "@/lib/cn";
 import { useSidebarCollapsed } from "@/lib/hooks/useSidebarCollapsed";
 import {
@@ -45,7 +45,7 @@ export function SideNav() {
       >
         {!collapsed && (
           <Link
-            href="/"
+            href={homePathFor(role)}
             aria-label="SqFt home"
             className="no-underline rounded-[var(--r-in)] py-1"
           >

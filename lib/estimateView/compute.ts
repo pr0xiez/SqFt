@@ -42,7 +42,10 @@ export function computeEstimateView(input: EstimateInput): EstimateView {
   };
 }
 
-function resolveQty(li: LineItemCalc, rooms: RoomItem[]): number | null {
+export function resolveQty(
+  li: Pick<LineItemCalc, "qtyMode" | "qty" | "wastePct" | "linkedRoomIds">,
+  rooms: RoomItem[]
+): number | null {
   if (isLinkedQtyMode(li.qtyMode)) {
     const linked = rooms.filter(
       (r) => r.type === "room" && li.linkedRoomIds.includes(r.id)

@@ -26,8 +26,11 @@ with the file that owns it.
   (`app/(app)/my-schedule`, `components/schedule/MyScheduleView` +
   `EventCard`/`JobCard`/`DayAgenda`, pure logic in `lib/schedule/agenda.ts`)
   lives alongside the editable **Schedule Manager** grid (`/schedule`, lead+
-  only; crew is redirected here); both read `useEvents`. The grid's geometry
-  (overlap lanes, 7a–7p clamping, click-to-time snap, now-line) is pure logic
+  only). Crew are redirected to My Schedule. Both read `useEvents`.
+  Assigned installers open a read-only work order at `/my-schedule/[id]`
+  (event ID). Keep the server projection in `lib/repositories/workOrderRepo.ts`
+  price-free. The grid's geometry (overlap lanes, 7a–7p clamping,
+  click-to-time snap, now-line) is pure logic
   in `lib/schedule/grid.ts`, and its **unscheduled-jobs backlog** (approved
   estimates with no job event; `components/schedule/BacklogStrip`) projects
   via `lib/schedule/backlog.ts` from `GET /api/estimates/schedulable`.
