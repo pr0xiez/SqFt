@@ -102,9 +102,10 @@ jobs:
     # PR-only. Self-contained: a throwaway Postgres in the job plus a production
     # build served locally, so it needs no secrets, preview deployment or hosted
     # DB. Service containers need a Linux runner, so unlike the other jobs this
-    # one can't run on a macOS self-hosted runner (CI_RUNNER).
+    # one can't run on a macOS self-hosted runner (CI_RUNNER). Pinned because
+    # our Playwright version has no Chromium for ubuntu-latest (26.04).
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       postgres:
