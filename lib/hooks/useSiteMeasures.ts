@@ -135,7 +135,7 @@ export function useUpdateSiteMeasure(id: number) {
       ),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["siteMeasures"] });
-      qc.invalidateQueries({ queryKey: ["siteMeasures", id] });
+      qc.invalidateQueries({ queryKey: ["estimates"] });
       qc.invalidateQueries({ queryKey: ["customers"] });
     },
   });

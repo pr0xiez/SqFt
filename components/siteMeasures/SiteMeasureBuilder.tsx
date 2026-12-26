@@ -141,10 +141,12 @@ export function SiteMeasureBuilderView({ siteMeasureId }: Props) {
               siteMeasure={siteMeasure}
               onSave={async (items) => {
                 try {
-                  await updateSiteMeasure.mutateAsync({ items });
+                  const saved = await updateSiteMeasure.mutateAsync({ items });
                   showToast("Saved");
+                  return saved.items;
                 } catch {
                   showToast("Save failed");
+                  return undefined;
                 }
               }}
             />

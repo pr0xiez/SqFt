@@ -18,12 +18,12 @@ const invoiceCount = vi.fn();
 const itemFindMany = vi.fn();
 const itemUpdate = vi.fn();
 const txEstimateFindMany = vi.fn();
-const txEstimateFindFirst = vi.fn();
+const lockMeasure = vi.fn();
 const txEstimateUpdate = vi.fn();
-const lineItemFindMany = vi.fn();
 const lineItemUpdate = vi.fn();
 
 const txMock = {
+  $queryRaw: lockMeasure,
   siteMeasure: {
     updateMany: estimateUpdateMany,
     count: estimateCount,
@@ -41,10 +41,9 @@ const txMock = {
   },
   estimate: {
     findMany: txEstimateFindMany,
-    findFirst: txEstimateFindFirst,
     update: txEstimateUpdate,
   },
-  lineItem: { findMany: lineItemFindMany, update: lineItemUpdate },
+  lineItem: { update: lineItemUpdate },
   organization: {
     findUnique: organizationFindUnique,
     update: organizationUpdate,
@@ -341,7 +340,7 @@ describe("saveSiteMeasure", () => {
   });
 
   it("returns null when items-only update targets nonexistent siteMeasure", async () => {
-    estimateCount.mockResolvedValue(0);
+    lockMeasure.mockResolvedValue([]);
     const result = await saveSiteMeasure(99, "org1", {
       items: [
         {
@@ -359,7 +358,7 @@ describe("saveSiteMeasure", () => {
   });
 
   it("creates new rooms and deletes none when nothing existed", async () => {
-    estimateCount.mockResolvedValue(1);
+    lockMeasure.mockResolvedValue([{ id: 1 }]);
     estimateFindFirst.mockResolvedValue({ id: 1 });
 
     await saveSiteMeasure(1, "org1", {
@@ -381,17 +380,43 @@ describe("saveSiteMeasure", () => {
     });
   });
 
-  it("preserves ids of surviving rooms, strips removed ids from links, resyncs totals", async () => {
-    estimateCount.mockResolvedValue(1);
-    itemFindMany.mockResolvedValue([{ id: 10 }, { id: 11 }]);
-    txEstimateFindMany.mockResolvedValue([{ id: 5 }]);
-    lineItemFindMany.mockResolvedValue([{ id: 70, linkedRoomIds: [10, 11] }]);
-    txEstimateFindFirst.mockResolvedValue({
-      markupPct: 0,
-      depositPct: 0,
-      lineItems: [],
-      siteMeasure: { items: [] },
+  it("updates a room note in place without rewriting estimates", async () => {
+    lockMeasure.mockResolvedValue([{ id: 1 }]);
+    const room = { id: 10, type: "room", w: 12, l: 20, segments: null };
+    itemFindMany.mockResolvedValue([room]);
+    await saveSiteMeasure(1, "org1", {
+      items: [{ ...room, note: "Protect trim" }],
     });
+    expect(itemUpdate).toHaveBeenCalledWith({
+      where: { id: 10, siteMeasureId: 1 },
+      data: expect.objectContaining({ note: "Protect trim" }),
+    });
+    expect(estimateItemDeleteMany).not.toHaveBeenCalled();
+    expect(estimateItemCreateMany).not.toHaveBeenCalled();
+    expect(txEstimateFindMany).not.toHaveBeenCalled();
+  });
+
+  it("preserves ids of surviving rooms, strips removed ids from links, resyncs totals", async () => {
+    lockMeasure.mockResolvedValue([{ id: 1 }]);
+    const kitchen = { id: 10, type: "room", w: 5, l: 6, segments: null };
+    itemFindMany.mockResolvedValue([kitchen, { id: 11 }]);
+    txEstimateFindMany.mockResolvedValue([
+      {
+        id: 5,
+        markupPct: 0,
+        depositPct: 0,
+        lineItems: [
+          {
+            id: 70,
+            linkedRoomIds: [10, 11],
+            qtyMode: "linked_area",
+            rate: 6.25,
+            wastePct: 10,
+          },
+        ],
+        siteMeasure: { items: [kitchen] },
+      },
+    ]);
     estimateFindFirst.mockResolvedValue({ id: 1 });
 
     await saveSiteMeasure(1, "org1", {
@@ -410,7 +435,7 @@ describe("saveSiteMeasure", () => {
     });
 
     expect(itemUpdate).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 10 } })
+      expect.objectContaining({ where: { id: 10, siteMeasureId: 1 } })
     );
     expect(estimateItemDeleteMany).toHaveBeenCalledWith({
       where: { siteMeasureId: 1, id: { in: [11] } },
@@ -419,17 +444,20 @@ describe("saveSiteMeasure", () => {
       data: [expect.objectContaining({ name: "New" })],
     });
     expect(lineItemUpdate).toHaveBeenCalledWith({
-      where: { id: 70 },
+      where: { id: 70, estimateId: 5 },
       data: { linkedRoomIds: [10] },
     });
     expect(txEstimateUpdate).toHaveBeenCalledWith({
       where: { id: 5 },
-      data: { total: null },
+      data: { total: 206.25 },
     });
     expect(txEstimateFindMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          status: { notIn: ["approved", "declined"] },
+          orgId: "org1",
+          siteMeasureId: 1,
+          status: { in: ["draft", "sent", "viewed"] },
+          lineItems: { some: { linkedRoomIds: { hasSome: [11] } } },
         }),
       })
     );

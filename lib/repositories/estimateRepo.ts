@@ -65,38 +65,37 @@ export async function reconcileEstimatesForRoomChange(
   tx: Prisma.TransactionClient,
   siteMeasureId: number,
   orgId: string,
-  removedRoomIds: number[]
+  removedRoomIds: number[],
+  resizedRoomIds: number[]
 ): Promise<void> {
+  const affected = [...removedRoomIds, ...resizedRoomIds];
   const estimates = await tx.estimate.findMany({
     where: {
       siteMeasureId,
       orgId,
-      status: { notIn: ["approved", "declined"] },
+      status: { in: [...OPEN_ESTIMATE_STATUSES] },
+      lineItems: { some: { linkedRoomIds: { hasSome: affected } } },
     },
-    select: { id: true },
+    select: {
+      id: true,
+      markupPct: true,
+      depositPct: true,
+      lineItems: true,
+      siteMeasure: { select: { items: true } },
+    },
   });
-  for (const { id } of estimates) {
-    if (removedRoomIds.length > 0) {
-      const stale = await tx.lineItem.findMany({
-        where: { estimateId: id, linkedRoomIds: { hasSome: removedRoomIds } },
-        select: { id: true, linkedRoomIds: true },
+  const removed = new Set(removedRoomIds);
+  for (const estimate of estimates) {
+    for (const line of estimate.lineItems) {
+      const kept = line.linkedRoomIds.filter((id) => !removed.has(id));
+      if (kept.length === line.linkedRoomIds.length) continue;
+      line.linkedRoomIds = kept;
+      await tx.lineItem.update({
+        where: { id: line.id, estimateId: estimate.id },
+        data: { linkedRoomIds: kept },
       });
-      for (const li of stale) {
-        await tx.lineItem.update({
-          where: { id: li.id },
-          data: {
-            linkedRoomIds: li.linkedRoomIds.filter(
-              (r) => !removedRoomIds.includes(r)
-            ),
-          },
-        });
-      }
     }
-    const hydrated = await tx.estimate.findFirst({
-      where: { id, orgId },
-      select: ESTIMATE_DETAILS_SELECT,
-    });
-    if (hydrated) await syncEstimateTotal(tx, id, hydrated);
+    await syncEstimateTotal(tx, estimate.id, estimate);
   }
 }
 

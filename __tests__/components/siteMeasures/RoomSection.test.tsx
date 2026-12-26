@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RoomSection } from "@/components/siteMeasures/RoomSection";
 import type { SiteMeasure } from "@/lib/hooks/useSiteMeasures";
@@ -30,9 +36,7 @@ const room = (over: Partial<RoomItem> = {}): RoomItem => ({
 
 /** Render RoomSection with a fake onSave; returns the spy for assertions. */
 function renderSection(items: RoomItem[] = []) {
-  const onSave = vi.fn<(items: RoomItem[]) => Promise<void>>(() =>
-    Promise.resolve()
-  );
+  const onSave = vi.fn(async (items: RoomItem[]) => items);
   render(<RoomSection siteMeasure={siteMeasure(items)} onSave={onSave} />);
   return { onSave };
 }
@@ -85,6 +89,24 @@ describe("RoomSection", () => {
     const saved = onSave.mock.calls[0][0];
     expect(saved).toHaveLength(1);
     expect(saved[0]).toMatchObject({ type: "room", name: "New Room" });
+  });
+
+  it("uses assigned ids for edits queued while a new room is saving", async () => {
+    const { onSave } = renderSection([room()]);
+    onSave.mockResolvedValueOnce([room(), room({ id: 42, name: "New Room" })]);
+    // Dispatch both edits before the first save's promise settles.
+    fireEvent.click(screen.getByText("+ Add Room"));
+    const input = screen.getByDisplayValue("New Room");
+    fireEvent.change(input, { target: { value: "Ha" } });
+    fireEvent.change(input, { target: { value: "Hall" } });
+    expect(onSave).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(2));
+    expect(onSave.mock.calls[1][0]).toMatchObject([
+      { id: 1, sortOrder: 0 },
+      { id: 42, sortOrder: 1, name: "Hall" },
+    ]);
+    expect(document.activeElement).toBe(input);
   });
 
   it("edits width/length: derived sqft and gross-area total update on commit", () => {
