@@ -119,7 +119,8 @@ export function EstimateBuilderView({ estimateId }: Props) {
   // hold the action until both have loaded rather than flash a wrong one.
   const progressReady =
     !approved || (invoices !== undefined && allEvents !== undefined);
-  const next = progressReady ? progress.next : null;
+  const next =
+    progressReady && !estimate.hasApprovedRevision ? progress.next : null;
 
   const customer = estimate.siteMeasure.location?.customer;
   const address = estimate.siteMeasure.location?.address;

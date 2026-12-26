@@ -66,8 +66,10 @@ export function isEstimateLocked(
 export function canInvoiceEstimate(estimate: {
   status: string;
   revisedFromId?: number | null;
+  hasApprovedRevision?: boolean;
 }) {
   return (
+    !estimate.hasApprovedRevision &&
     estimate.status !== "superseded" &&
     (estimate.revisedFromId == null || estimate.status === "approved")
   );

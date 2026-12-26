@@ -9,6 +9,7 @@ import {
   getEstimateApproval,
 } from "@/lib/repositories/estimateApprovalRepo";
 import {
+  declineEstimateByToken,
   deleteEstimate,
   listInvoiceableEstimates,
   listSchedulableEstimates,
@@ -307,6 +308,48 @@ function price(orgId: string, id: number, rate: number) {
 }
 
 describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("approved revisions", () => {
+  it("counts a declined original's draft deposit through a declined intermediate revision", async () => {
+    const { orgId, estimateId } = await makeSentEstimate();
+    try {
+      const decline = (id: number) =>
+        declineEstimateByToken(id, { reason: null, ip: null, userAgent: null });
+      await price(orgId, estimateId, 5752.58);
+      await decline(estimateId);
+      const deposit = await createInvoice(orgId, { estimateId, pct: 0.3 });
+      expect(deposit).toMatchObject({ amount: 1725.77, status: "draft" });
+      const second = await reviseEstimate(estimateId, orgId);
+      if (!second) throw new Error("Missing second revision");
+      await decline(second.id);
+      const third = await reviseEstimate(second.id, orgId);
+      if (!third) throw new Error("Missing third revision");
+      await price(orgId, third.id, 5952.58);
+      const candidates = async () =>
+        (await listInvoiceableEstimates(orgId, "Pat")).items;
+      expect(await candidates()).toMatchObject([
+        { id: estimateId, unbilled: 4026.81 },
+      ]);
+      await approve(third.id);
+      expect(await candidates()).toMatchObject([
+        { id: third.id, unbilled: 4226.81 },
+      ]);
+      expect(await listInvoicesForEstimate(third.id, orgId)).toMatchObject([
+        { id: deposit?.id, estimateId, amount: 1725.77 },
+      ]);
+      for (const id of [estimateId, second.id]) {
+        await expect(
+          createInvoice(orgId, { estimateId: id, amount: 1 })
+        ).rejects.toMatchObject({ status: 409 });
+      }
+      await expect(
+        createInvoice(orgId, { estimateId: third.id, amount: 4226.82 })
+      ).rejects.toMatchObject({ code: "INVOICE_OVERBILL" });
+      await createInvoice(orgId, { estimateId: third.id, amount: 4226.81 });
+      expect(await candidates()).toEqual([]);
+    } finally {
+      await prisma.organization.delete({ where: { id: orgId } });
+    }
+  });
+
   it("carries a deposit, payments and a scheduled job through two replacements without rebilling", async () => {
     const { orgId, estimateId, customerId } = await makeSentEstimate();
     try {

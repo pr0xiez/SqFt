@@ -47,6 +47,18 @@ describe("toInvoiceableCandidates", () => {
     ).toEqual([]);
   });
 
+  it.each([
+    "draft",
+    "sent",
+    "viewed",
+    "declined",
+    "approved",
+  ])("excludes a %s original once a revision has been approved", (status) => {
+    expect(
+      toInvoiceableCandidates([row({ status, hasApprovedRevision: true })])
+    ).toEqual([]);
+  });
+
   it("excludes a fully-invoiced estimate (unbilled <= 0)", () => {
     const out = toInvoiceableCandidates([
       row({ invoices: [{ amount: 5000, status: "sent" }] }),

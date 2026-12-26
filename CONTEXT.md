@@ -394,10 +394,14 @@ status transition (`nextInvoiceStatus`), and the Stripe overpayment flag
 `0.005` literal is ever inlined a second time.
 
 Invoices, including deposits, stay on their original estimates so their
-pricing source, snapshots and payments are preserved. For an approved
-revision, `lib/repositories/estimateRevisions.ts` includes superseded versions
-in the invoice list, quick-create balance and locked create check. A price
-below prior billing leaves zero unbilled and requires manual reconciliation.
+pricing source, snapshots and payments are preserved. `revisionBilling` in
+`lib/repositories/estimateRevisions.ts` resolves the current approved revision
+by family links. Once a revision is approved, the original keeps its decision
+history and loses billing eligibility. The revision includes family invoices in its
+invoice list, quick-create balance and locked create check. Only non-void
+amounts reduce the cap. A price below prior billing leaves zero unbilled and
+requires manual reconciliation. `components/estimates/JobProgressStrip.tsx`
+shows any amount paid above the revised total.
 No invoice is automatically voided and no payment is refunded.
 
 Invoices are emailed via a public token page (`/invoice-review/[token]`),
@@ -803,8 +807,8 @@ Domain codes:
 
 - `ESTIMATE_LOCKED` (409) — caller tried to mutate an estimate whose status is
   `approved`, `declined` or `superseded` (including re-sending it), or to
-  invoice a superseded estimate. An unapproved revision returns `CONFLICT`
-  on invoice creation.
+  invoice a superseded estimate. An unapproved revision or an original
+  with an approved revision returns `CONFLICT` on invoice creation.
 - `ESTIMATE_HAS_EVENTS` (409) — caller tried to delete an estimate (or a site
   measure / customer above it — the cascade reaches descendant estimates) that
   still has scheduled Events (jobs) referencing it.

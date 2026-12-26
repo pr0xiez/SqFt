@@ -84,6 +84,7 @@ export interface EstimateDetail {
   org?: { name: string; defaultDepositPct: number } | null;
   estimateEvents?: EstimateDeclineEvent[];
   revisedFromId?: number | null;
+  hasApprovedRevision?: boolean;
   revisedFrom?: { id: number; estimateNumber: number } | null;
   revisedBy?: { id: number; estimateNumber: number }[];
 }

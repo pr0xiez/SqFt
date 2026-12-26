@@ -1,10 +1,30 @@
-import { expect, test } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 import { loginAsFreshOrg, loginAsSecondaryOrg } from "./fixtures/org";
 import {
   createCustomerAndEstimate,
   createEstimate,
   getApprovalToken,
 } from "./fixtures/seed";
+
+async function priceAndSend(api: APIRequestContext, id: number, rate: number) {
+  const saved = await api.patch(`/api/estimates/${id}`, {
+    data: {
+      status: "sent",
+      markupPct: 0,
+      lineItems: [
+        {
+          name: "Floor installation",
+          qtyMode: "manual",
+          qty: 1,
+          rate,
+          unitLabel: "job",
+        },
+      ],
+    },
+  });
+  expect(saved.ok()).toBeTruthy();
+  return getApprovalToken(api, id);
+}
 
 test("an approved revision replaces one booked job and its billing option", async ({
   browser,
@@ -16,23 +36,7 @@ test("an approved revision replaces one booked job and its billing option", asyn
   const original = await createEstimate(api, siteMeasureId);
   const customer = await browser.newPage();
   async function priceAndApprove(id: number, rate: number) {
-    const saved = await api.patch(`/api/estimates/${id}`, {
-      data: {
-        status: "sent",
-        markupPct: 0,
-        lineItems: [
-          {
-            name: "Floor installation",
-            qtyMode: "manual",
-            qty: 1,
-            rate,
-            unitLabel: "job",
-          },
-        ],
-      },
-    });
-    expect(saved.ok()).toBeTruthy();
-    const token = await getApprovalToken(api, id);
+    const token = await priceAndSend(api, id, rate);
     await customer.goto(`/estimate-review/${token}`);
     await customer
       .getByRole("button", { name: /Approve & get on the schedule/i })
@@ -114,3 +118,66 @@ test("an approved revision replaces one booked job and its billing option", asyn
   ).toBe(404);
   await other.close();
 });
+
+for (const deposit of [0, 1725.77]) {
+  test(`approved revision replaces a declined original with $${deposit} already drafted`, async ({
+    browser,
+    context,
+  }) => {
+    const { page } = await loginAsFreshOrg(browser, context);
+    const api = context.request;
+    const { siteMeasureId } = await createCustomerAndEstimate(api);
+    const original = await createEstimate(api, siteMeasureId);
+    const customer = await browser.newContext();
+    const token = await priceAndSend(api, original.id, 5752.58);
+    expect(
+      (
+        await customer.request.post(`/api/estimate-review/${token}/decline`, {
+          data: { reason: "Please revise" },
+        })
+      ).status()
+    ).toBe(200);
+    const invoice = (id: number, amount: number) =>
+      api.post(`/api/estimates/${id}/invoices`, { data: { amount } });
+    if (deposit)
+      expect((await invoice(original.id, deposit)).status()).toBe(201);
+    const revision = await (
+      await api.post(`/api/estimates/${original.id}/revise`)
+    ).json();
+    const revisedToken = await priceAndSend(api, revision.id, 5952.58);
+    expect(
+      (
+        await customer.request.post(
+          `/api/estimate-review/${revisedToken}/approve`
+        )
+      ).status()
+    ).toBe(200);
+    await customer.close();
+
+    await page.goto(`/estimates/${original.id}`);
+    await expect(
+      page.getByRole("heading", { name: "Estimate #1" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Create invoice" })
+    ).toHaveCount(0);
+    await page.getByRole("button", { name: "New", exact: true }).click();
+    await page.getByRole("menuitem", { name: "New invoice" }).click();
+    const panel = page.getByRole("dialog");
+    await panel.getByPlaceholder("Search customers…").fill("Test Customer");
+    const options = panel.getByRole("button", { name: /№ / });
+    await expect(options).toHaveCount(1);
+    await expect(options).toHaveAccessibleName(
+      deposit ? /№ 2 .*\$4,226\.81 unbilled/ : /№ 2 .*\$5,952\.58 unbilled/
+    );
+    expect((await invoice(original.id, deposit ? 1 : 5752.58)).status()).toBe(
+      409
+    );
+    if (deposit)
+      expect((await invoice(revision.id, 5952.58)).status()).toBe(409);
+    expect(
+      (await invoice(revision.id, deposit ? 4226.81 : 5952.58)).status()
+    ).toBe(201);
+    expect((await invoice(revision.id, 0.01)).status()).toBe(409);
+  });
+}

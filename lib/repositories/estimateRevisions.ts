@@ -36,23 +36,29 @@ export function revisionFamily<T extends Revision>(
   return siblings.filter((row) => root(row) === familyId);
 }
 
+type BillingEstimate = Revision & { revisedBy?: { id: number }[] };
+type RevisionBilling = { replaced: boolean; prior: BilledVersion[] };
+
 // Keep each invoice on the document that priced it (including on resend).
 // Batch the lookup for quick-create, and skip it entirely for ordinary estimates.
-export async function priorBilling(
+export async function revisionBilling(
   db: Prisma.TransactionClient,
   orgId: string,
-  estimates: Revision[]
+  estimates: BillingEstimate[]
 ) {
   const revisions = estimates.filter(
-    (e) => e.status === "approved" && e.revisedFromId != null
+    (e) =>
+      (e.status === "approved" && e.revisedFromId != null) ||
+      e.revisedBy?.length
   );
-  const prior = new Map<number, BilledVersion[]>();
-  if (!revisions.length) return prior;
+  const billing = new Map<number, RevisionBilling>();
+  if (!revisions.length) return billing;
   const rows = await db.estimate.findMany({
     where: {
       orgId,
       siteMeasureId: { in: revisions.map((e) => e.siteMeasureId) },
     },
+    orderBy: [{ approvedAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       siteMeasureId: true,
@@ -62,25 +68,36 @@ export async function priorBilling(
     },
   });
   for (const revision of revisions) {
-    prior.set(
-      revision.id,
-      revisionFamily(revision, rows).filter((e) => e.status === "superseded")
+    // Declined originals retain their history. Approval of a descendant
+    // transfers billing even if the original never had an approval to replace.
+    const family = revisionFamily(revision, rows);
+    const active = family.find(
+      (e) => e.status === "approved" && e.revisedFromId != null
     );
+    if (!active) continue;
+    billing.set(revision.id, {
+      replaced: active.id !== revision.id,
+      prior:
+        active.id === revision.id
+          ? family.filter((e) => e.id !== active.id)
+          : [],
+    });
   }
-  return prior;
+  return billing;
 }
 
-export async function includePriorInvoices<T extends Revision & BilledVersion>(
-  db: Prisma.TransactionClient,
-  orgId: string,
-  rows: T[]
-) {
-  const prior = await priorBilling(db, orgId, rows);
+export async function includePriorInvoices<
+  T extends BillingEstimate & BilledVersion,
+>(db: Prisma.TransactionClient, orgId: string, rows: T[]) {
+  const billing = await revisionBilling(db, orgId, rows);
   return rows.map((row) => ({
     ...row,
+    hasApprovedRevision: billing.get(row.id)?.replaced ?? false,
     invoices: [
       ...row.invoices,
-      ...(prior.get(row.id) ?? []).flatMap((version) => version.invoices),
+      ...(billing.get(row.id)?.prior ?? []).flatMap(
+        (version) => version.invoices
+      ),
     ],
   }));
 }

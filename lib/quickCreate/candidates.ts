@@ -11,6 +11,7 @@ export interface InvoiceableEstimateRow {
   estimateNumber: number;
   status: string;
   revisedFromId?: number | null;
+  hasApprovedRevision?: boolean;
   /** Denormalized estimate total (null until the estimate has priced lines). */
   total: number | null;
   siteMeasure: {

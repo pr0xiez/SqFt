@@ -33,7 +33,7 @@ import {
 import { buildSearchWhere, computeFacets } from "@/lib/repositories/search";
 import type { SortDirection } from "@/lib/sort";
 import { generateToken } from "@/lib/tokens";
-import { includePriorInvoices, priorBilling } from "./estimateRevisions";
+import { includePriorInvoices, revisionBilling } from "./estimateRevisions";
 
 /** Hydrated estimate shape the proration source needs (matches fromPrismaEstimate input). */
 type HydratedEstimate = Parameters<typeof fromPrismaEstimate>[0];
@@ -166,8 +166,8 @@ export async function listInvoicesForEstimate(
     },
   });
   if (!estimate) return [];
-  const prior = await priorBilling(prisma, orgId, [estimate]);
-  const ids = (prior.get(estimateId) ?? []).map((e) => e.id);
+  const billing = await revisionBilling(prisma, orgId, [estimate]);
+  const ids = (billing.get(estimateId)?.prior ?? []).map((e) => e.id);
   return prisma.invoice.findMany({
     where: { orgId, estimateId: { in: [estimateId, ...ids] } },
     orderBy: { createdAt: "asc" },
@@ -228,14 +228,18 @@ export async function createInvoice(orgId: string, input: CreateInvoiceInput) {
       include: {
         lineItems: { orderBy: { sortOrder: "asc" } },
         siteMeasure: { select: { items: { orderBy: { sortOrder: "asc" } } } },
+        revisedBy: { where: { orgId }, select: { id: true }, take: 1 },
         invoices: { where: { orgId }, select: { amount: true, status: true } },
       },
     });
     if (!estimate) return null;
     if (estimate.status === "superseded")
       throw new EstimateLockedError(estimate.status);
-    if (!canInvoiceEstimate(estimate))
-      throw new ConflictError("Only an approved revision can be invoiced.");
+    const [job] = await includePriorInvoices(tx, orgId, [estimate]);
+    if (!canInvoiceEstimate(job))
+      throw new ConflictError(
+        "Only the current approved revision can be invoiced."
+      );
 
     const view = viewFromPrisma(estimate);
     const estimateTotal = view.total;
@@ -246,7 +250,6 @@ export async function createInvoice(orgId: string, input: CreateInvoiceInput) {
       pct: input.pct,
     });
 
-    const [job] = await includePriorInvoices(tx, orgId, [estimate]);
     const billing = computeEstimateBilling(
       estimateTotal,
       job.invoices.map((i) => ({ ...i, paidAmount: 0 }))

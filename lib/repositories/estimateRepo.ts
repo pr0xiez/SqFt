@@ -27,7 +27,7 @@ import {
 } from "@/lib/schedule/backlog";
 import type { SortDirection } from "@/lib/sort";
 import { generateToken } from "@/lib/tokens";
-import { includePriorInvoices } from "./estimateRevisions";
+import { includePriorInvoices, revisionBilling } from "./estimateRevisions";
 
 /** Minimal hydrate shape `syncEstimateTotal` needs — matches the input of
  *  `fromPrismaEstimate` (markup/deposit rates + lineItems + siteMeasure
@@ -241,7 +241,7 @@ export type EstimateWithSiteMeasureSummary = Prisma.EstimateGetPayload<{
 
 export type EstimateWithDetails = Prisma.EstimateGetPayload<{
   select: typeof ESTIMATE_DETAILS_SELECT;
-}>;
+}> & { hasApprovedRevision?: boolean };
 
 /** Server-only payload for the send pipeline — carries `approvalToken`.
  *  See {@link ESTIMATE_SEND_INCLUDE}; never return this from an API route. */
@@ -391,6 +391,7 @@ export async function listInvoiceableEstimates(
       estimateNumber: true,
       status: true,
       revisedFromId: true,
+      revisedBy: { where: { orgId }, select: { id: true }, take: 1 },
       siteMeasureId: true,
       total: true,
       siteMeasure: {
@@ -462,10 +463,16 @@ export async function getEstimate(
   id: number,
   orgId: string
 ): Promise<EstimateWithDetails | null> {
-  return prisma.estimate.findFirst({
+  const estimate = await prisma.estimate.findFirst({
     where: { id, orgId },
     select: ESTIMATE_DETAILS_SELECT,
   });
+  if (!estimate?.revisedBy.length) return estimate;
+  const billing = await revisionBilling(prisma, orgId, [estimate]);
+  return {
+    ...estimate,
+    hasApprovedRevision: billing.get(id)?.replaced ?? false,
+  };
 }
 
 /** Server-only load for the send pipeline — see {@link ESTIMATE_SEND_INCLUDE}.
