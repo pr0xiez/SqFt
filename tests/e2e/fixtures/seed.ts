@@ -1,5 +1,6 @@
 import {
   type APIRequestContext,
+  type Browser,
   type BrowserContext,
   expect,
   type Page,
@@ -221,20 +222,29 @@ export async function getApprovalToken(
   return approvalToken;
 }
 
-/**
- * Seed an estimate and drive it to approved via the public one-click approve
- * endpoint (no body — approval requires no signature).
- */
+/** Approve with exactly the version rendered to a logged-out customer. */
+export async function approveAsCustomer(browser: Browser, token: string) {
+  const page = await browser.newPage();
+  try {
+    await page.goto(`/estimate-review/${token}`);
+    const response = page.waitForResponse((r) => r.url().endsWith("/approve"));
+    await page.getByRole("button", { name: /Approve &/ }).click();
+    const approved = await response;
+    expect(approved.status()).toBe(200);
+    return approved.request().headers()["x-estimate-version"];
+  } finally {
+    await page.close();
+  }
+}
+
 export async function seedApprovedEstimate(
+  browser: Browser,
   request: APIRequestContext,
   siteMeasureId: number
 ): Promise<{ estimateId: number; approvalToken: string }> {
   const { estimateId } = await seedEstimateWithLineItem(request, siteMeasureId);
   const approvalToken = await getApprovalToken(request, estimateId);
-  const res = await request.post(
-    `/api/estimate-review/${approvalToken}/approve`
-  );
-  expect(res.status()).toBe(200);
+  await approveAsCustomer(browser, approvalToken);
   return { estimateId, approvalToken };
 }
 

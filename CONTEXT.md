@@ -313,8 +313,18 @@ opens the grid on that day's week.
 
 Approval is **one-click**: the customer opens the public estimate-review page
 (`/estimate-review/[token]`) and presses a single button, which POSTs to
-`/api/estimate-review/[token]/approve` with no body. There is no drawn
-signature, no name/email entry, and no consent text.
+`/api/estimate-review/[token]/approve` with no body. The required
+`X-Estimate-Version` header echoes the version rendered by `PublicEstimateView`.
+`estimatePriceVersion` (`lib/estimateView/priceVersion.ts`) binds the link,
+ordered lines and linked room dimensions, markup and deposit rates, computed view and folded
+line prices. View tracking does not invalidate it. The public token remains
+the sole credential.
+
+`approveEstimateByToken` (`lib/repositories/estimateApprovalRepo.ts`) locks the
+site measure and estimate, reads again by token and checks the version before
+writing. Estimate and room saves lock the corresponding parent before replacing
+children. A mismatch leaves the estimate and siblings untouched and requires
+a reload. The snapshot and cached total come from the checked pricing data.
 
 The approve transaction flips the estimate's status to `approved`, stamps
 `approvedAt`, logs an `approved` EstimateEvent, and writes an
@@ -792,6 +802,10 @@ Standard codes:
 
 Domain codes:
 
+- `ESTIMATE_CHANGED` (409, or 428 for a missing version) — the public
+  approval route (`app/api/estimate-review/[token]/approve/route.ts`) requires
+  a fresh review. Older clients silently refresh on 409, so 428 lets them
+  display the reload instruction.
 - `ESTIMATE_LOCKED` (409) — caller tried to mutate an estimate whose status is
   `approved` or `declined` (including re-sending it).
 - `ESTIMATE_HAS_EVENTS` (409) — caller tried to delete an estimate (or a site

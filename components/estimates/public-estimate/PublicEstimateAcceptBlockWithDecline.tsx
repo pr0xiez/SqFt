@@ -6,14 +6,19 @@ import { PublicEstimateAcceptBlock } from "./PublicEstimateAcceptBlock";
 
 interface Props {
   token: string;
+  priceVersion: string;
 }
 
-export function PublicEstimateAcceptBlockWithDecline({ token }: Props) {
+export function PublicEstimateAcceptBlockWithDecline({
+  token,
+  priceVersion,
+}: Props) {
   const [declineOpen, setDeclineOpen] = useState(false);
   return (
     <>
       <PublicEstimateAcceptBlock
         token={token}
+        priceVersion={priceVersion}
         onDeclineClick={() => setDeclineOpen(true)}
       />
       <DeclineModal

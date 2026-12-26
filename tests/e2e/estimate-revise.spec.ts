@@ -16,6 +16,7 @@ test.describe("7.1 Estimate revise — API", () => {
     await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
@@ -60,6 +61,7 @@ test.describe("7.1 Estimate revise — API", () => {
     await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
@@ -85,6 +87,7 @@ test.describe("7.2 Revise button UI", () => {
     const page = await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
@@ -120,6 +123,7 @@ test.describe("7.2 Revise button UI", () => {
     const page = await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
@@ -148,6 +152,7 @@ test.describe("7.3 Revision badge", () => {
     const page = await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
