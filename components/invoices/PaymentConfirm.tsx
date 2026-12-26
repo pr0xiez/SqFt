@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import {
   CheckCircleIcon,
@@ -35,6 +36,7 @@ type ConfirmState =
  * the source of truth.
  */
 export function PaymentConfirm({ token, sessionId }: Props) {
+  const router = useRouter();
   const didRun = useRef(false);
   const [state, setState] = useState<ConfirmState>("checking");
 
@@ -49,6 +51,9 @@ export function PaymentConfirm({ token, sessionId }: Props) {
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { status?: string } | null) => {
         const s = data?.status;
+        // The server rendered the invoice before this request reconciled the
+        // charge. Refresh the ledger, status badge and Pay button together.
+        if (s === "paid" || s === "overpaid") router.refresh();
         setState(
           s === "paid"
             ? "paid"
@@ -62,7 +67,7 @@ export function PaymentConfirm({ token, sessionId }: Props) {
         );
       })
       .catch(() => setState("pending"));
-  }, [token, sessionId]);
+  }, [token, sessionId, router]);
 
   if (state === "paid") {
     return (

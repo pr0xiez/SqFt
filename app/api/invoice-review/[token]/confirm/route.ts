@@ -2,7 +2,6 @@ import { after } from "next/server";
 import { z } from "zod";
 import { NotFoundError } from "@/lib/api/errors";
 import { publicRoute } from "@/lib/api/route";
-import { round2 } from "@/lib/money";
 import { runQboSyncForOrg } from "@/lib/qbo/runner";
 import {
   getInvoiceByToken,
@@ -15,6 +14,7 @@ import {
   retryForBalance,
 } from "@/lib/stripe/chargeFees";
 import { getStripe } from "@/lib/stripe/client";
+import { usdSettlement } from "@/lib/stripe/settlement";
 
 const Body = z.object({ sessionId: z.string().min(1).max(200) });
 
@@ -22,7 +22,8 @@ export const POST = publicRoute<{ sessionId: string }, { token: string }>(
   { input: Body },
   async ({ input, params }) => {
     const invoice = await getInvoiceByToken(params.token);
-    if (!invoice || invoice.status === "void") throw new NotFoundError();
+    if (!invoice?.snapshot || invoice.status === "void")
+      throw new NotFoundError();
     const org = await getOrgStripe(invoice.orgId);
     const accountId = org.stripeConnectAccountId;
     if (!accountId) throw new NotFoundError();
@@ -69,6 +70,9 @@ export const POST = publicRoute<{ sessionId: string }, { token: string }>(
       };
     }
 
+    const amount = usdSettlement(session.currency, session.amount_total);
+    if (amount === null) throw new NotFoundError();
+
     const charge = pi?.latest_charge ?? null;
     // Require a real charge id (and its parent PI). Without it, this reconcile
     // path and the webhook would key idempotency on different strings (a synthetic
@@ -82,15 +86,16 @@ export const POST = publicRoute<{ sessionId: string }, { token: string }>(
     const fees = await retryForBalance(chargeFees(charge), () =>
       retrieveChargeFees(stripe, accountId, paymentIntentId)
     );
-    const { overpaid } = await recordStripePayment({
+    const { overpaid, unmatched } = await recordStripePayment({
       paymentIntentId,
       chargeId: charge.id,
       orgId: invoice.orgId,
       invoiceId: invoice.id,
-      amount: round2((session.amount_total ?? 0) / 100),
+      amount,
       feeAmount: fees.balanceFee,
       netAmount: fees.balanceNet,
     });
+    if (unmatched) throw new NotFoundError();
     // Mirror the payment into QBO now rather than at the next sweep — this is
     // the moment the contractor checks whether the card payment synced.
     after(() => runQboSyncForOrg(invoice.orgId));

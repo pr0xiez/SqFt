@@ -84,6 +84,53 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("recordStripePayment", () => {
     expect(inv?.payments[0]?.stripeFeeAmount).toBe(1.43);
   });
 
+  it("does not acknowledge an unrelated unique conflict as a charge replay", async () => {
+    const owner = await seedSentInvoice();
+    const other = await seedSentInvoice();
+    seededOrgIds.push(owner.orgId, other.orgId);
+    const paymentIntentId = `pi_conflict_${owner.invoiceId}`;
+    await prisma.invoice.update({
+      where: { id: owner.invoiceId },
+      data: { stripePaymentIntentId: paymentIntentId },
+    });
+    await expect(
+      recordStripePayment({
+        ...other,
+        paymentIntentId,
+        chargeId: `ch_conflict_${other.invoiceId}`,
+        feeAmount: null,
+        netAmount: null,
+      })
+    ).rejects.toMatchObject({ code: "P2002" });
+    expect(
+      (await getInvoice(other.invoiceId, other.orgId))?.payments
+    ).toHaveLength(0);
+  });
+
+  it("keeps the first charge's receipt when a later charge overpays", async () => {
+    const { orgId, invoiceId, amount } = await seedSentInvoice();
+    seededOrgIds.push(orgId);
+    const original = {
+      orgId,
+      invoiceId,
+      amount,
+      paymentIntentId: `pi_first_${invoiceId}`,
+      chargeId: `ch_first_${invoiceId}`,
+      feeAmount: null,
+      netAmount: null,
+    };
+    await recordStripePayment(original);
+    await recordStripePayment({
+      ...original,
+      paymentIntentId: `pi_later_${invoiceId}`,
+      chargeId: `ch_later_${invoiceId}`,
+    });
+    expect(await recordStripePayment(original)).toEqual({
+      recorded: false,
+      overpaid: false,
+    });
+  });
+
   it("records a charge on a voided invoice, keeps it void, and flags it for refund", async () => {
     const { orgId, invoiceId, amount } = await seedSentInvoice();
     seededOrgIds.push(orgId);
@@ -144,6 +191,16 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("recordStripePayment", () => {
 
     expect(result.recorded).toBe(true);
     expect(result.overpaid).toBe(true); // surfaced so the confirm route can warn
+    const replay = await recordStripePayment({
+      paymentIntentId: `pi_${ts}`,
+      chargeId: `ch_${ts}`,
+      orgId,
+      invoiceId,
+      amount,
+      feeAmount: 1.43,
+      netAmount: amount - 1.43,
+    });
+    expect(replay).toEqual({ recorded: false, overpaid: true });
     const inv = await getInvoice(invoiceId, orgId);
     expect(inv?.payments).toHaveLength(2);
     const events = await prisma.invoiceEvent.findMany({ where: { invoiceId } });
@@ -245,7 +302,7 @@ describe.skipIf(!process.env.VITEST_DB_AVAILABLE)("recordStripePayment", () => {
       netAmount: 485.2,
     });
 
-    expect(forged.recorded).toBe(false);
+    expect(forged).toMatchObject({ recorded: false, unmatched: true });
     const inv = await getInvoice(owner.invoiceId, owner.orgId);
     expect(inv?.payments[0]?.stripeFeeAmount).toBeNull();
     expect(inv?.payments[0]?.stripeNetAmount).toBeNull();

@@ -40,7 +40,11 @@ export async function POST(req: Request) {
           await prisma.processedStripeEvent.findUnique({ where: { id } })
         ),
       markProcessed: async (id, type) => {
-        await prisma.processedStripeEvent.create({ data: { id, type } });
+        // Two deliveries can finish before either has marked the event.
+        await prisma.processedStripeEvent.createMany({
+          data: { id, type },
+          skipDuplicates: true,
+        });
       },
       orgIdForAccount: async (accountId) => {
         const orgId = await getOrgIdByConnectAccount(accountId);

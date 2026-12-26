@@ -39,6 +39,7 @@ function recordableEvent(overrides: Record<string, unknown> = {}) {
         payment_intent: "pi_1",
         payment_status: "paid",
         metadata: { invoiceId: "77", orgId: "org_1" },
+        currency: "usd",
         amount_total: 45000,
       },
     },
@@ -57,6 +58,70 @@ describe("handleStripeEvent", () => {
         paymentIntentId: "pi_1",
         amount: 450,
       })
+    );
+  });
+
+  it.each([
+    "checkout.session.completed",
+    "payment_intent.succeeded",
+  ])("parks non-USD %s without crediting dollars", async (type) => {
+    const d = deps();
+    await handleStripeEvent(
+      recordableEvent({
+        type,
+        data: {
+          object: {
+            id: "pi_1",
+            payment_intent: "pi_1",
+            payment_status: "paid",
+            currency: "eur",
+            amount_total: 178577,
+            amount_received: 178577,
+            metadata: { invoiceId: "77" },
+          },
+        },
+      }),
+      d
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.recordAnomaly).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "invalid_settlement" })
+    );
+    expect(d.markProcessed).toHaveBeenCalled();
+  });
+
+  it.each([
+    "77.5",
+    "1e2",
+    "2147483648",
+  ])("parks invalid invoice id %s", async (invoiceId) => {
+    const d = deps();
+    await handleStripeEvent(
+      recordableEvent({
+        data: {
+          object: {
+            payment_intent: "pi_1",
+            payment_status: "paid",
+            currency: "usd",
+            amount_total: 178577,
+            metadata: { invoiceId },
+          },
+        },
+      }),
+      d
+    );
+    expect(d.record).not.toHaveBeenCalled();
+    expect(d.recordAnomaly).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "missing_invoice_metadata" })
+    );
+  });
+
+  it("parks money when the signed account does not own the invoice", async () => {
+    const d = deps();
+    d.record.mockResolvedValueOnce({ recorded: false, unmatched: true });
+    await handleStripeEvent(recordableEvent(), d);
+    expect(d.recordAnomaly).toHaveBeenCalledWith(
+      expect.objectContaining({ reason: "unmatched_invoice" })
     );
   });
 
@@ -94,6 +159,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_x",
             payment_status: "paid",
             metadata: { invoiceId: "77", orgId: "victim_org" },
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -137,6 +203,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_9",
             payment_status: "paid",
             metadata: { orgId: "org_1" }, // no invoiceId → Number(undefined) = NaN
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -163,6 +230,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_10",
             payment_status: "unpaid",
             metadata: {},
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -188,6 +256,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_1",
             payment_status: "unpaid",
             metadata: { invoiceId: "77", orgId: "org_1" },
+            currency: "usd",
             amount_total: 45000,
           },
         },
@@ -219,7 +288,9 @@ describe("handleStripeEvent", () => {
           object: {
             id: "pi_1",
             metadata: { invoiceId: "77" },
-            amount: 45000,
+            amount: 50000,
+            amount_received: 45000,
+            currency: "usd",
           },
         },
       }),
@@ -240,6 +311,7 @@ describe("handleStripeEvent", () => {
             payment_intent: "pi_1",
             payment_status: "unpaid",
             metadata: { invoiceId: "77", orgId: "org_1" },
+            currency: "usd",
             amount_total: 45000,
           },
         },

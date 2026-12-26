@@ -8,6 +8,10 @@ const useExternalServer = !!process.env.BASE_URL;
 
 export default defineConfig({
   testDir: "./tests/e2e",
+  // The deposit spec owns a loopback Stripe server. CI runs it in the
+  // disposable app even when the other specs run against a Vercel preview.
+  testIgnore:
+    localPort && !useExternalServer ? [] : ["**/invoice-deposit.spec.ts"],
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
@@ -44,7 +48,13 @@ export default defineConfig({
         // that buffer, but tests assert on sentAt / status, not email body.
         env: {
           ...(process.env as Record<string, string>),
-          ...(localPort ? { PORT: localPort } : {}),
+          ...(localPort
+            ? {
+                PORT: localPort,
+                STRIPE_SECRET_KEY: "sqft-local-fixture",
+                STRIPE_WEBHOOK_SECRET: process.env.E2E_SIGNING_FIXTURE ?? "",
+              }
+            : {}),
           RESEND_API_KEY: "",
         },
       },

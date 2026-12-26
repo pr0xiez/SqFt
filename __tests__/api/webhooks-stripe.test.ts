@@ -13,7 +13,11 @@ vi.mock("@/lib/logger", () => ({ logError: vi.fn() }));
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    processedStripeEvent: { findUnique: vi.fn(), create: vi.fn() },
+    processedStripeEvent: {
+      findUnique: vi.fn(),
+      create: vi.fn(),
+      createMany: vi.fn(),
+    },
   },
 }));
 
@@ -60,6 +64,7 @@ vi.mock("next/headers", () => ({
 
 import { POST } from "@/app/api/webhooks/stripe/route";
 import { logError } from "@/lib/logger";
+import { prisma } from "@/lib/prisma";
 import { getStripe } from "@/lib/stripe/client";
 import { constructStripeEvent, handleStripeEvent } from "@/lib/stripe/webhook";
 
@@ -97,6 +102,19 @@ describe("POST /api/webhooks/stripe", () => {
 
     expect(res.status).toBe(200);
     expect(mockLogError).not.toHaveBeenCalled();
+  });
+
+  it("acknowledges a concurrent duplicate after both handlers settle", async () => {
+    const table = prisma.processedStripeEvent;
+    vi.mocked(table.create).mockRejectedValueOnce({ code: "P2002" });
+    mockHandleStripeEvent.mockImplementationOnce(async (event, deps) => {
+      await deps.markProcessed(event.id, event.type);
+    });
+    expect((await POST(postRequest())).status).toBe(200);
+    expect(table.createMany).toHaveBeenCalledWith({
+      data: EVENT,
+      skipDuplicates: true,
+    });
   });
 
   it("logs a missing webhook secret and fails closed", async () => {

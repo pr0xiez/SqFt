@@ -466,7 +466,8 @@ surface hand-rolls its own `Math.round`. The list view's overdue rule (open
 status + elapsed due date) is likewise centralized as `isInvoiceOverdue` in
 the same file.
 
-Homeowners pay the exact invoice balance via a Stripe-hosted **Checkout
+Checkout and return confirmation require the sent invoice snapshot, just
+like the public invoice page. Homeowners pay the exact balance via a Stripe-hosted **Checkout
 Session** created on the org's Stripe Connect account (direct charge; the
 contractor bears the processing fee — no surcharge to the homeowner).
 Checkout is limited to card (incl. Apple Pay / Google Pay) + ACH debit
@@ -476,11 +477,13 @@ Checkout is limited to card (incl. Apple Pay / Google Pay) + ACH debit
 contractor switches on in their own Stripe Dashboard never appear. The
 session is created from the public `/invoice-review/[token]` page and
 resolves on the contractor's connected account (Accounts v2, full dashboard,
-Stripe as fees+losses collector). Payment is recorded into the `Payment` ledger
-by a **signature-verified webhook** (`POST /api/webhooks/stripe`) AND an
-**idempotent reconcile-on-return** endpoint (`POST
-/api/invoice-review/[token]/confirm`), both via the idempotent
-`recordStripePayment` (keyed on `Payment.stripeChargeId @unique`). Three
+Stripe as fees+losses collector). The **signature-verified webhook**
+(`POST /api/webhooks/stripe`) and **reconcile-on-return** endpoint
+(`POST /api/invoice-review/[token]/confirm`) both call `recordStripePayment`
+(keyed on `Payment.stripeChargeId @unique`). `usdSettlement`
+(`lib/stripe/settlement.ts`) accepts only positive whole USD cents and converts
+them to dollars for storage. PaymentIntent events use `amount_received` and
+Checkout uses `amount_total`. Three
 load-bearing invariants live here: (1) the webhook resolves the owning org from
 the **signed `event.account`** (`getOrgIdByConnectAccount`), never from
 attacker-controllable `metadata.orgId`, so one connected account can't mark
@@ -507,15 +510,20 @@ the PaymentIntent status (`requires_payment_method` / `canceled`) and returns
 records it even when the invoice was voided after checkout (`orphaned`) or already
 covered (`overpaid`), flagging the anomaly with a `refundNeeded` `InvoiceEvent`
 + `logError`; a charge never resurrects a `void` invoice. `recordStripePayment`
-returns `{ overpaid }` so the confirm endpoint can return `overpaid` (refund
-notice) rather than a plain "Payment received". Paid money that can't be
-attributed at all — unknown `event.account`, or missing/non-numeric `invoiceId`
-metadata — is parked in the queryable **`StripeAnomaly`** table (`recordAnomaly`,
-keyed on the Stripe event id) + `logError` before the event is marked processed,
-so it's reconcilable, never lost. The stale-session double-collection window is
+preserves the refund warning on replay by checking payments through the original
+payment ID. A charge belonging to another invoice cannot confirm this one.
+`components/invoices/PaymentConfirm.tsx` refreshes the page after reconciliation
+so the badge, balance and Pay button reflect the committed ledger even when
+the browser beats the webhook. For unknown accounts, invalid invoice IDs,
+unmatched invoices and invalid settlements, `recordAnomaly`
+(`lib/stripe/webhook.ts`) logs and stores a **`StripeAnomaly`** keyed on the
+event ID before marking the event processed. An invalid amount or currency
+has no usable USD value, so the anomaly stores zero and the Stripe identifiers
+for reconciliation. The stale-session double-collection window is
 capped by a 30-min-bucketed Checkout `expires_at`; the idempotency key carries
-the same bucket (`inv-{id}-bal-{cents}-{bucket}-{CHECKOUT_PARAMS_VERSION}`) so re-clicks replay one session
-while a new bucket or changed balance mints a fresh one. `Payment` carries
+the same bucket, balance, parameter version and a hash of the return URL
+(`app/api/invoice-review/[token]/checkout/route.ts`). Re-clicks reuse the
+session while a rotated link gets a fresh one. `Payment` carries
 `stripeFeeAmount` / `stripeNetAmount` (dollars, captured from the charge's balance
 transaction on the connected account) — eventually: that balance transaction can
 trail the charge by seconds, so both paths re-read briefly (`retryForBalance`,
@@ -547,9 +555,8 @@ since Checkout offers whichever method is live. `unsupported` is terminal
 type) and is deliberately *not* folded into `pending`, which the settings page
 presents as a retryable "Continue setup". The column is a **write-through cache
 for the public pay path only** — `/invoice-review/[token]` gates its Pay button
-on it — so both the admin settings route and the checkout route re-read Stripe
-live: a cached `active` that is never re-checked hides a later restriction from
-the contractor until a customer's payment fails. `restricted` alone is
+on it. Admin settings always refresh it. Checkout refreshes it when inactive
+or after session creation fails, so later restrictions are reflected. `restricted` alone is
 ambiguous — Stripe also reports a brand-new account as restricted while its
 onboarding requirements are due or being verified — so
 `Organization.stripeConnectOnboardedAt` is the **"ever active" stamp**:

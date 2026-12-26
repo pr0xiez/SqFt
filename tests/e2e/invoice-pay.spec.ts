@@ -9,12 +9,7 @@
  * context would mask a missing allowlist entry in lib/publicRoutes.ts
  * (the auth proxy would redirect the visitor to /login, hiding the bug).
  *
- * NOTE: The "Pay now" button only renders when the org has
- * `stripeConnectStatus = "active"`. There is no E2E API to set that,
- * so the button-click test uses page.route to stub the checkout endpoint
- * and a soft assertion that skips gracefully when Stripe is not wired up
- * in the test environment. The banner tests (success/cancelled) run
- * unconditionally via query-param injection.
+ * Full checkout and signed delivery run in invoice-deposit.spec.ts.
  */
 
 import { type BrowserContext, expect, test } from "@playwright/test";
@@ -72,8 +67,7 @@ test.describe
       const anonCtx = await browser.newContext();
       const page = await anonCtx.newPage();
       // The banner renders only after the confirm endpoint verifies the session
-      // (no real Stripe in E2E, so stub it to report paid — mirrors the checkout
-      // stub in the Pay-now test below).
+      // (no real Stripe in E2E, so stub it to report paid).
       await page.route(`**/api/invoice-review/${token}/confirm`, (route) =>
         route.fulfill({
           status: 200,
@@ -117,58 +111,6 @@ test.describe
       await expect(
         page.getByText("Payment cancelled", { exact: false })
       ).toBeVisible();
-      await anonCtx.close();
-    });
-
-    // The Pay now button is only rendered when the org has stripeConnectStatus='active'.
-    // No E2E fixture can set that yet, so when the button is absent this test
-    // reports as SKIPPED (not a silent pass) to keep CI coverage honest.
-    // In a Stripe-connected test/CI environment this exercises the full click→POST
-    // path, with the checkout endpoint stubbed so no real Stripe hosted page opens.
-    test("Pay now button issues checkout POST and follows redirect URL", async ({
-      browser,
-    }) => {
-      const anonCtx = await browser.newContext();
-      const page = await anonCtx.newPage();
-
-      // Stub the checkout endpoint — return a synthetic Stripe URL so we can
-      // assert the redirect without hitting real Stripe infrastructure.
-      const STUB_URL = "https://checkout.stripe.com/test-stub-session";
-      await page.route(`**/api/invoice-review/${token}/checkout`, (route) =>
-        route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify({ url: STUB_URL }),
-        })
-      );
-
-      await page.goto(`/invoice-review/${token}`);
-
-      const payBtn = page.getByRole("button", { name: /pay now/i });
-
-      // If the button isn't visible the org lacks Stripe connect. Report this as
-      // a skip (visible in the CI report) instead of passing vacuously.
-      const payBtnVisible = await payBtn
-        .isVisible({ timeout: 2000 })
-        .catch(() => false);
-      if (!payBtnVisible) {
-        await anonCtx.close();
-        test.skip(
-          true,
-          "requires a Stripe-connected test org (stripeConnectStatus='active')"
-        );
-      }
-
-      // Set up the navigation wait only now that we know we'll click. Creating
-      // it before the skip check above left a pending waitForRequest that
-      // rejected with "Target page has been closed" when the skip path closed
-      // the context — which failed this test whenever the org lacked Stripe.
-      const navPromise = page.waitForRequest((req) => req.url() === STUB_URL, {
-        timeout: 5000,
-      });
-      await payBtn.click();
-      await navPromise;
-
       await anonCtx.close();
     });
   });

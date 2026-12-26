@@ -70,7 +70,7 @@ describe("recordStripePayment invoice row lock", () => {
   it("records nothing when the locked invoice is not in the org", async () => {
     queryRaw.mockResolvedValueOnce([]);
     const res = await recordStripePayment(input);
-    expect(res).toEqual({ recorded: false, overpaid: false });
+    expect(res).toEqual({ recorded: false, overpaid: false, unmatched: true });
     expect(invoiceFindFirst).not.toHaveBeenCalled();
     expect(tx.payment.create).not.toHaveBeenCalled();
   });

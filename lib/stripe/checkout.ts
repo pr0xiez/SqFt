@@ -64,7 +64,7 @@ export const EXCLUDED_PAYMENT_METHOD_TYPES: readonly Stripe.Checkout.SessionCrea
 
 /**
  * Version of the Checkout Session create params, appended to the idempotency
- * key the checkout route sends (`inv-{id}-bal-{cents}-{bucket}-{version}`).
+ * key the checkout route sends (`inv-{id}-bal-{cents}-{bucket}-{version}-{linkHash}`).
  * Stripe answers a reused key whose params differ with an idempotency_error,
  * so without it a deploy that changes what Checkout is asked for would
  * collide, for the rest of the current 30-minute bucket, with keys the

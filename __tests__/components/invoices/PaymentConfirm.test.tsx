@@ -4,6 +4,9 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PaymentConfirm } from "@/components/invoices/PaymentConfirm";
 
+const refresh = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+
 const CONFIRMED = "Payment received. Thank you!";
 
 function stubFetch(
@@ -26,6 +29,7 @@ describe("PaymentConfirm", () => {
     render(<PaymentConfirm token="tok123" sessionId="cs_1" />);
 
     expect(await screen.findByText(CONFIRMED)).toBeDefined();
+    expect(refresh).toHaveBeenCalledTimes(1);
     expect(global.fetch).toHaveBeenCalledWith(
       "/api/invoice-review/tok123/confirm",
       expect.objectContaining({ method: "POST" })
