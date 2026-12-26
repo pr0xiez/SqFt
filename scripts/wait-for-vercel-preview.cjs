@@ -1,11 +1,11 @@
 // Waits for the Vercel preview of a PR's head commit by reading the GitHub
 // deployments Vercel creates for it. Run from the E2E job in
-// .github/workflows/pr.yml via actions/github-script; sets the `url` output.
+// .github/workflows/pr.yml via actions/github-script; sets `url` or `local`.
 //
 // Status semantics observed on this repo (statuses are listed newest first):
 // - `success`: the preview is up. A later status can follow it on the same
 //   deployment, but the success URL keeps serving that commit.
-// - `failure` / `error`: the build failed; fail at once.
+// - `failure` / `error`: report the failed build and test the same SHA locally.
 // - `inactive` ("Canceled from the Vercel Dashboard", carrying the cancelled
 //   build's URL): Vercel usually posts a `success` for a rebuild on the same
 //   deployment a minute or two later, but a skipped build (ignoreCommand)
@@ -131,11 +131,11 @@ async function waitForVercelPreview({
     }
     if (verdict.kind === "failed") {
       const { status } = verdict;
-      core.setFailed(
-        `Vercel ${label} reported "${status.state}", so there is nothing to run E2E against. ` +
-          `Vercel says: "${status.description || "(no description)"}". ` +
+      core.warning(
+        `Vercel ${label} reported "${status.state}". Running E2E on the runner. ` +
           `Deployment: ${status.log_url || statusUrl(status) || "(none)"}`
       );
+      core.setOutput("local", "true");
       return;
     }
     if (verdict.kind === "canceled") {

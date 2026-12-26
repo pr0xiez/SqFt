@@ -13,6 +13,7 @@ import { timeToMinutes } from "@/lib/utils";
 export interface EstimateOption {
   id: number;
   estimateNumber: number;
+  status?: string;
   siteMeasure: {
     location?: { customer?: { id: number } | null } | null | undefined;
   };
@@ -71,7 +72,9 @@ export function EventFormPanel({
     () =>
       customerId
         ? estimates.filter(
-            (q) => q.siteMeasure.location?.customer?.id === customerId
+            (q) =>
+              q.status !== "superseded" &&
+              q.siteMeasure.location?.customer?.id === customerId
           )
         : [],
     [customerId, estimates]

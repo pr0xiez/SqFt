@@ -150,6 +150,7 @@ describe("listEstimates (paginated)", () => {
       viewed: 0,
       approved: 3,
       declined: 0,
+      superseded: 0,
     });
   });
 

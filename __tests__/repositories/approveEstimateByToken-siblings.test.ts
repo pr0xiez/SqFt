@@ -4,7 +4,15 @@ import { approveEstimateByToken } from "@/lib/repositories/estimateApprovalRepo"
 
 vi.mock("@/lib/prisma", () => {
   const tx = {
-    $queryRaw: vi.fn().mockResolvedValue([{ id: 7 }]),
+    $queryRaw: vi.fn().mockResolvedValue([
+      {
+        id: 7,
+        orgId: "org",
+        siteMeasureId: 42,
+        revisedFromId: null,
+        status: "sent",
+      },
+    ]),
     estimate: {
       findUnique: vi.fn(),
       findMany: vi.fn(),

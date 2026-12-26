@@ -132,23 +132,25 @@ function assertSameDayTimesOrdered(
  * values actually being written are validated.
  */
 async function assertFksInOrg(
+  tx: Prisma.TransactionClient,
   orgId: string,
   customerId: number | null | undefined,
   estimateId: number | null | undefined
 ) {
   if (customerId != null) {
-    const customer = await prisma.customer.findFirst({
+    const customer = await tx.customer.findFirst({
       where: { id: customerId, orgId },
       select: { id: true },
     });
     if (!customer) throw new ValidationError("Invalid customer");
   }
   if (estimateId != null) {
-    const estimate = await prisma.estimate.findFirst({
-      where: { id: estimateId, orgId },
-      select: { id: true },
-    });
-    if (!estimate) throw new ValidationError("Invalid estimate");
+    // Hold through the event write. Approval will either move this event
+    // or finish first and make this estimate ineligible.
+    const [estimate] = await tx.$queryRaw<{ status: string }[]>`
+      SELECT status FROM "Estimate" WHERE id = ${estimateId} AND "orgId" = ${orgId} FOR SHARE`;
+    if (!estimate || estimate.status === "superseded")
+      throw new ValidationError("Invalid estimate");
   }
 }
 
@@ -186,18 +188,20 @@ export async function createEvent(orgId: string, data: EventCreateInput) {
     data.startTime,
     data.endTime
   );
-  await assertFksInOrg(orgId, data.customerId, data.estimateId);
   await assertAssigneesInOrg(orgId, data.assigneeIds);
   const { assigneeIds, ...rest } = data;
-  return prisma.event.create({
-    data: {
-      ...rest,
-      orgId,
-      ...(assigneeIds && assigneeIds.length > 0
-        ? { assignees: { connect: assigneeIds.map((id) => ({ id })) } }
-        : {}),
-    },
-    include: includeRelations,
+  return prisma.$transaction(async (tx) => {
+    await assertFksInOrg(tx, orgId, data.customerId, data.estimateId);
+    return tx.event.create({
+      data: {
+        ...rest,
+        orgId,
+        ...(assigneeIds && assigneeIds.length > 0
+          ? { assignees: { connect: assigneeIds.map((id) => ({ id })) } }
+          : {}),
+      },
+      include: includeRelations,
+    });
   });
 }
 
@@ -232,28 +236,31 @@ export async function updateEvent(
     scalarOr(data.endTime, current.endTime)
   );
   // Unwrap Prisma's `{ set }` shape the same way as above: assertFksInOrg
-  // only validates fields actually being written, so an untouched field
-  // must resolve to `null` (skip) rather than the already-valid stored
-  // value — unlike nextEstimateId's merge above, this must not fall back
-  // to `current.*`.
-  await assertFksInOrg(
-    orgId,
-    scalarOr<number | null>(data.customerId, null),
-    scalarOr<number | null>(data.estimateId, null)
-  );
+  // checks supplied FKs. Switching to a job must also recheck a stored
+  // estimate because it may have been superseded since the visit.
   await assertAssigneesInOrg(orgId, data.assigneeIds);
+  return prisma.$transaction(async (tx) => {
+    await assertFksInOrg(
+      tx,
+      orgId,
+      scalarOr<number | null>(data.customerId, null),
+      data.type === "job"
+        ? nextEstimateId
+        : scalarOr<number | null>(data.estimateId, null)
+    );
 
-  const { assigneeIds, ...rest } = data;
+    const { assigneeIds, ...rest } = data;
 
-  return prisma.event.update({
-    where: { id },
-    data: {
-      ...rest,
-      ...(assigneeIds !== undefined
-        ? { assignees: { set: assigneeIds.map((uid) => ({ id: uid })) } }
-        : {}),
-    },
-    include: includeRelations,
+    return tx.event.update({
+      where: { id },
+      data: {
+        ...rest,
+        ...(assigneeIds !== undefined
+          ? { assignees: { set: assigneeIds.map((uid) => ({ id: uid })) } }
+          : {}),
+      },
+      include: includeRelations,
+    });
   });
 }
 

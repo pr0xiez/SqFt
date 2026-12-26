@@ -62,6 +62,7 @@ export interface CreateEventInput {
 export function useEvents() {
   return useQuery({
     queryKey: ["events"],
+    staleTime: 0,
     queryFn: () =>
       apiFetch<CalEvent[]>("/api/events", undefined, "Failed to fetch events"),
   });

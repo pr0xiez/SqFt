@@ -9,6 +9,7 @@ export type { DashboardKpis };
 export function useDashboardKPIs() {
   return useQuery({
     queryKey: ["dashboard", "kpis"],
+    staleTime: 0,
     queryFn: () =>
       apiFetch<DashboardKpis>(
         "/api/dashboard/kpis",

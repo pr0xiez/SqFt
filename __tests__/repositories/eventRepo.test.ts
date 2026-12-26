@@ -8,7 +8,7 @@ const eventCreate = vi.fn();
 const eventUpdate = vi.fn();
 const eventDeleteMany = vi.fn();
 const customerFindFirst = vi.fn();
-const estimateFindFirst = vi.fn();
+const lockEstimate = vi.fn();
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
@@ -21,7 +21,10 @@ vi.mock("@/lib/prisma", () => ({
     },
     user: { count: userCount },
     customer: { findFirst: customerFindFirst },
-    estimate: { findFirst: estimateFindFirst },
+    $queryRaw: lockEstimate,
+    $transaction(callback: (tx: unknown) => unknown) {
+      return callback(this);
+    },
   },
 }));
 
@@ -34,7 +37,7 @@ beforeEach(() => {
   userCount.mockImplementation(async ({ where }) => where.id.in.length);
   // In-org FKs resolve by default; org-validation tests override with null.
   customerFindFirst.mockResolvedValue({ id: 1 });
-  estimateFindFirst.mockResolvedValue({ id: 1 });
+  lockEstimate.mockResolvedValue([{ status: "approved" }]);
 });
 
 /**
@@ -147,7 +150,7 @@ describe("createEvent", () => {
   });
 
   it("rejects an estimateId that isn't in the caller's org", async () => {
-    estimateFindFirst.mockResolvedValueOnce(null);
+    lockEstimate.mockResolvedValueOnce([]);
     await expect(
       createEvent("org1", {
         type: "job",
@@ -158,9 +161,7 @@ describe("createEvent", () => {
         endTime: "16:00",
       })
     ).rejects.toBeInstanceOf(ValidationError);
-    expect(estimateFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 42, orgId: "org1" } })
-    );
+    expect(lockEstimate).toHaveBeenCalledWith(expect.anything(), 42, "org1");
     expect(eventCreate).not.toHaveBeenCalled();
   });
 
@@ -174,7 +175,7 @@ describe("createEvent", () => {
       endTime: "11:00",
     });
     expect(customerFindFirst).not.toHaveBeenCalled();
-    expect(estimateFindFirst).not.toHaveBeenCalled();
+    expect(lockEstimate).not.toHaveBeenCalled();
   });
 
   it("rejects a same-day event that ends before it starts", async () => {
@@ -248,7 +249,7 @@ describe("updateEvent", () => {
     eventFindFirst.mockResolvedValueOnce(
       storedEvent({ type: "job", estimateId: 1 })
     );
-    estimateFindFirst.mockResolvedValueOnce(null);
+    lockEstimate.mockResolvedValueOnce([]);
     await expect(
       updateEvent(1, "org1", { estimateId: 42 })
     ).rejects.toBeInstanceOf(ValidationError);
@@ -276,13 +277,11 @@ describe("updateEvent", () => {
     eventFindFirst.mockResolvedValueOnce(
       storedEvent({ type: "job", estimateId: 1 })
     );
-    estimateFindFirst.mockResolvedValueOnce(null);
+    lockEstimate.mockResolvedValueOnce([]);
     await expect(
       updateEvent(1, "org1", { estimateId: { set: 42 } })
     ).rejects.toBeInstanceOf(ValidationError);
-    expect(estimateFindFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 42, orgId: "org1" } })
-    );
+    expect(lockEstimate).toHaveBeenCalledWith(expect.anything(), 42, "org1");
     expect(eventUpdate).not.toHaveBeenCalled();
   });
 
@@ -291,7 +290,7 @@ describe("updateEvent", () => {
     eventUpdate.mockResolvedValue({ id: 1 });
     await updateEvent(1, "org1", { title: "Renamed" });
     expect(customerFindFirst).not.toHaveBeenCalled();
-    expect(estimateFindFirst).not.toHaveBeenCalled();
+    expect(lockEstimate).not.toHaveBeenCalled();
   });
 
   // `eventUpdateSchema` can't refine a partial PATCH — it never sees the

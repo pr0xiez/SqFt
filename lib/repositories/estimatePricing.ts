@@ -1,3 +1,5 @@
+import type { Prisma } from "@/app/generated/prisma/client";
+
 /** Use the same ordered lines and rooms for customer and automatic declines. */
 export const pricingInputs = {
   markupPct: true,
@@ -9,7 +11,7 @@ export const pricingInputs = {
 export const pricingDecision = {
   approval: { select: { snapshot: true } },
   estimateEvents: {
-    where: { type: "declined" },
+    where: { type: { in: ["declined", "superseded"] } },
     orderBy: { createdAt: "desc" },
     take: 1,
     select: {
@@ -20,4 +22,4 @@ export const pricingDecision = {
       metadata: true,
     },
   },
-} as const;
+} satisfies Prisma.EstimateSelect;

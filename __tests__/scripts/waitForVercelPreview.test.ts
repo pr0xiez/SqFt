@@ -96,7 +96,9 @@ describe("waitForVercelPreview", () => {
     let t = 0;
     let poll = 0;
     const out: Record<string, string> = {};
-    const result: { failed?: string; info: string[] } = { info: [] };
+    const result: { failed?: string; warning?: string; info: string[] } = {
+      info: [],
+    };
     const current = () => snapshots[Math.min(poll, snapshots.length - 1)];
     const github = {
       rest: {
@@ -119,6 +121,9 @@ describe("waitForVercelPreview", () => {
     };
     const core = {
       info: (m: string) => result.info.push(m),
+      warning: (m: string) => {
+        result.warning = m;
+      },
       setFailed: (m: string) => {
         result.failed = m;
       },
@@ -140,11 +145,15 @@ describe("waitForVercelPreview", () => {
     }).then(() => ({ ...result, out, elapsedMs: t }));
   }
 
-  it("fails on the first poll when the preview build failed", async () => {
-    const r = await run([[{ id: 1, statuses: [st(1, "failure")] }]]);
+  it.each([
+    "failure",
+    "error",
+  ])("warns and selects local E2E immediately on preview %s", async (state) => {
+    const r = await run([[{ id: 1, statuses: [st(1, state)] }]]);
     expect(r.elapsedMs).toBe(0);
-    expect(r.failed).toMatch(/reported "failure".*Deployment: https:\/\/dpl-1/);
-    expect(r.out.url).toBeUndefined();
+    expect(r.failed).toBeUndefined();
+    expect(r.warning).toContain("https://dpl-1");
+    expect(r.out).toEqual({ local: "true" });
   });
 
   it("waits through cancel → rebuild and outputs the rebuilt URL (PR #369's sequence)", async () => {
@@ -155,7 +164,7 @@ describe("waitForVercelPreview", () => {
       [{ id: 1, statuses: [st(2, "success", "https://rebuilt"), cancelled] }],
     ]);
     expect(r.failed).toBeUndefined();
-    expect(r.out.url).toBe("https://rebuilt");
+    expect(r.out).toEqual({ url: "https://rebuilt" });
   });
 
   it("is ready immediately when a success was later superseded by inactive", async () => {

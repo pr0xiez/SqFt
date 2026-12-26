@@ -243,9 +243,11 @@ with the file that owns it.
 - `scripts/ignore-app-deploy.sh` — shared Vercel/CI app-change detection;
   checks both merge parents so a no-op merge from main cannot hide PR changes.
 - `scripts/wait-for-vercel-preview.cjs` — the E2E job's preview wait (via
-  `github-script`): reads all of a deployment's GitHub statuses, fails fast on
-  failure/error, waits out Vercel's cancel→rebuild `inactive` status, and
-  outputs the successful build's URL. Tested in `__tests__/scripts/`.
+  `github-script`) reads deployment statuses and waits out cancel→rebuild.
+  An explicit Vercel failure/error selects `bash scripts/test-e2e-local.sh`
+  instead of a preview URL. The fallback builds the PR with disposable
+  PostgreSQL, seeds test data and runs muted Chromium with the QBO mock.
+  Timeouts and Playwright failures still fail CI.
 
 ## Gotchas
 

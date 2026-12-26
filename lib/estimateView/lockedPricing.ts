@@ -25,7 +25,7 @@ export function lockedPricing(
   if (!estimate.status || !isEstimateLocked(estimate.status)) return null;
   const metadata = estimate.estimateEvents?.[0]?.metadata;
   const snapshot = parsePricing(
-    estimate.status === "approved"
+    estimate.status === "approved" || estimate.status === "superseded"
       ? estimate.approval?.snapshot
       : metadata && typeof metadata === "object" && "pricing" in metadata
         ? metadata.pricing

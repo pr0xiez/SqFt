@@ -1,7 +1,8 @@
 import { CheckCircleIcon, XCircleIcon } from "@/components/ui/icons";
+import type { LockedEstimateStatus } from "@/lib/estimateStatus";
 
 interface Props {
-  status: "approved" | "declined";
+  status: LockedEstimateStatus;
   approvedAt?: Date | string | null;
   declinedAt?: Date | string | null;
   declineReason?: string | null;
@@ -17,6 +18,20 @@ export function EstimateLockBanner({
   declineSource,
   supersededByEstimateNumber,
 }: Props) {
+  if (status === "superseded") {
+    return (
+      <div className="mb-6 rounded-[var(--r-in)] bg-[var(--surface-2)] px-4 py-3.5 text-[var(--ink-2)]">
+        <strong className="font-semibold">
+          Superseded
+          {supersededByEstimateNumber
+            ? ` by Estimate #${supersededByEstimateNumber}`
+            : ""}
+          .
+        </strong>{" "}
+        Use the latest approved revision for scheduling and invoices.
+      </div>
+    );
+  }
   if (status === "approved") {
     const date = approvedAt
       ? new Date(approvedAt).toLocaleDateString("en-US", {
