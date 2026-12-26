@@ -167,7 +167,11 @@ column through `parseRoomSegments` (`lib/utils.ts`) — never a bare cast.
 `LineItem.linkedRoomIds` with no FK, so they must stay stable); only rooms
 absent from the payload are deleted. `RoomSection` keeps stable local keys,
 debounces full-list saves for 500 ms and flushes on editor blur, page hide,
-unmount and before creating an estimate. A new room or note carries a temporary
+unmount and before creating an estimate. On Back, `useSiteMeasure`
+(`lib/hooks/useSiteMeasures.ts`) waits for pending saves of that measure
+before initializing the editor, so its room list and starting revision come
+from the same response. Saves started in the current editor leave it mounted.
+A new room or note carries a temporary
 id outside the DB integer range. Its returned `clientKey` (editor UUID plus
 temporary id, unique within the measure) maps it to its assigned DB id even
 if the response arrives after another edit, removal or reorder.

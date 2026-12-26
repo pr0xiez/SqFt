@@ -678,3 +678,76 @@ test("reload flushes the last focused dimension before the debounce expires", as
     "120 sqft"
   );
 });
+
+test("Back during a slow room save keeps Kitchen and lets Hall save without a conflict", async ({
+  browser,
+  context,
+}) => {
+  const page = await loginAsWorkerOrg(browser, context);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { siteMeasureId, customerId } = await createCustomerAndEstimate(
+    context.request
+  );
+  const path = `/site-measures/${siteMeasureId}`;
+  const url = `/api${path}`;
+  await page.goto(path);
+  const add = page.getByRole("button", { name: /add room/i });
+  const names = page.getByPlaceholder("Room name");
+  async function enterRoom(name: string, l: string, w: string) {
+    await add.click();
+    await names.last().fill(name);
+    await page.getByPlaceholder("L", { exact: true }).last().fill(l);
+    await page.getByPlaceholder("W", { exact: true }).last().fill(w);
+  }
+  await expect(add).toBeVisible();
+  const nextSave = () =>
+    page.waitForResponse(
+      (r) => r.url().endsWith(url) && r.request().method() === "PATCH"
+    );
+  // Keep the first PATCH in flight across Back even on slower preview builds.
+  let returned!: () => void;
+  const back = new Promise<void>((resolve) => {
+    returned = resolve;
+  });
+  await page.route(
+    `**${url}`,
+    async (route) => {
+      if (route.request().method() === "PATCH") {
+        await Promise.all([
+          back,
+          new Promise((resolve) => setTimeout(resolve, 900)),
+        ]);
+      }
+      await route.continue();
+    },
+    { times: 1 }
+  );
+  const kitchenSave = nextSave();
+  await enterRoom("Kitchen", "12", "9");
+  await page.getByRole("button", { name: "View customer" }).click();
+  await page.waitForURL(`/customers/${customerId}`);
+  await page.goBack();
+  await page.waitForURL(path);
+  returned();
+  const kitchen = await kitchenSave;
+  expect(kitchen.status()).toBe(200);
+  const { items } = await kitchen.json();
+  await expect(
+    page.locator("header").filter({ hasText: "Site Measure #" })
+  ).toContainText("108 sqft");
+  await expect.soft(names.first()).toHaveValue("Kitchen");
+  const hallSave = nextSave();
+  await enterRoom("Hall", "5", "10");
+  await page.getByPlaceholder("W", { exact: true }).last().blur();
+  const hall = await hallSave;
+  expect.soft(hall.status()).toBe(200);
+  await page.reload();
+  await expect(names).toHaveCount(2);
+  await expect(names.first()).toHaveValue("Kitchen");
+  await expect(names.last()).toHaveValue("Hall");
+  await expect(page.getByText("Gross area").locator("..")).toContainText(
+    "158 sqft"
+  );
+  const saved = await (await context.request.get(url)).json();
+  expect(saved.items[0].id).toBe(items[0].id);
+});

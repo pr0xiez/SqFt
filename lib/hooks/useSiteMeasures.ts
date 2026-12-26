@@ -2,10 +2,12 @@
 
 import {
   keepPreviousData,
+  useIsMutating,
   useMutation,
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/hooks/apiFetch";
 import type { RoomSave } from "@/lib/siteMeasures/schema";
 import type { SortDirection } from "@/lib/sort";
@@ -91,16 +93,26 @@ export function useSiteMeasures(params: SiteMeasureListParams) {
 }
 
 export function useSiteMeasure(id: number) {
-  return useQuery({
-    queryKey: ["siteMeasures", id],
-    queryFn: () =>
+  const queryKey = ["siteMeasures", id];
+  // Back can remount the builder while the previous editor is still flushing.
+  // Wait only on entry: hiding an active editor on its own saves loses drafts.
+  const saving = useIsMutating({ mutationKey: queryKey }) > 0;
+  const [opening, setOpening] = useState(saving);
+  useEffect(() => {
+    if (!saving) setOpening(false);
+  }, [saving]);
+
+  const { data, isLoading } = useQuery({
+    queryKey,
+    queryFn: ({ signal }) =>
       apiFetch<SiteMeasure>(
         `/api/site-measures/${id}`,
-        undefined,
+        { signal },
         "Failed to fetch siteMeasure"
       ),
-    enabled: !!id,
+    enabled: !!id && !opening,
   });
+  return { data, isLoading: opening || isLoading };
 }
 
 export function useCreateSiteMeasure() {
@@ -126,6 +138,7 @@ export function useCreateSiteMeasure() {
 export function useUpdateSiteMeasure(id: number) {
   const qc = useQueryClient();
   return useMutation({
+    mutationKey: ["siteMeasures", id],
     mutationFn: (data: UpdateSiteMeasureInput) => {
       const body = JSON.stringify(data);
       return apiFetch<SiteMeasure>(
