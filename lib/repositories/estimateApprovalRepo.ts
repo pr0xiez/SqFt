@@ -1,6 +1,9 @@
-import type { Prisma } from "@/app/generated/prisma/client";
 import { OPEN_ESTIMATE_STATUSES } from "@/lib/estimateStatus";
+import { fromPrismaEstimate } from "@/lib/estimateView";
+import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
+import { snapshotEstimate } from "@/lib/estimateView/snapshot";
 import { prisma } from "@/lib/prisma";
+import { getEstimateByToken } from "./estimateRepo";
 
 /**
  * Stored in EstimateApproval.ip/userAgent (NOT NULL) when client metadata is
@@ -10,7 +13,8 @@ import { prisma } from "@/lib/prisma";
 export const APPROVAL_META_FALLBACK = "unknown";
 
 export interface ApproveEstimateInput {
-  estimateId: number;
+  token: string;
+  priceVersion: string | null;
   // Client metadata is nullable (see lib/http/clientMeta.ts) to match the
   // nullable EstimateEvent.ip/userAgent columns. EstimateApproval.ip/
   // userAgent are NOT NULL, so a missing value is coerced to a fallback
@@ -18,11 +22,11 @@ export interface ApproveEstimateInput {
   // real null so approve/decline log identically when metadata is absent.
   ip: string | null;
   userAgent: string | null;
-  snapshot: Prisma.InputJsonValue;
 }
 
 export type ApproveEstimateResult =
   | "ok"
+  | "changed"
   | "already_approved"
   | "declined"
   | "not_found";
@@ -31,62 +35,71 @@ export type ApproveEstimateResult =
  * Atomically record a one-click customer approval: write the EstimateApproval
  * row, flip Estimate.status to "approved", append an "approved" EstimateEvent,
  * and supersede (auto-decline) any open sibling estimates on the same site
- * measure. Concurrent calls for the same estimate fail at the
- * EstimateApproval.estimateId @unique constraint and return "already_approved".
+ * measure. Lock the shared measure first to serialize sibling approvals,
+ * then the estimate. Both editor save paths lock the corresponding parent
+ * before replacing children. Re-read by token after waiting for any writer.
  */
 export async function approveEstimateByToken(
   input: ApproveEstimateInput
 ): Promise<ApproveEstimateResult> {
   return prisma.$transaction(async (tx) => {
-    const e = await tx.estimate.findFirst({
-      where: { id: input.estimateId },
-      select: {
-        id: true,
-        status: true,
-        siteMeasureId: true,
-        estimateNumber: true,
-      },
-    });
-    if (!e) return "not_found" as const;
+    const [locked] = await tx.$queryRaw<{ id: number }[]>`
+      SELECT e.id FROM "SiteMeasure" sm
+      JOIN "Estimate" e ON e."siteMeasureId" = sm.id AND e."orgId" = sm."orgId"
+      WHERE e."approvalToken" = ${input.token}
+      FOR NO KEY UPDATE OF sm, e
+    `;
+    if (!locked) return "not_found";
+    const e = await getEstimateByToken(input.token, tx);
+    if (!e || e.id !== locked.id) return "not_found";
     if (e.status === "approved") return "already_approved" as const;
     if (e.status === "declined") return "declined" as const;
 
-    try {
-      await tx.estimateApproval.create({
-        data: {
-          estimateId: input.estimateId,
-          // NOT NULL columns (changing them needs a migration): the one
-          // place a missing value becomes a sentinel; see the constant.
-          ip: input.ip ?? APPROVAL_META_FALLBACK,
-          userAgent: input.userAgent ?? APPROVAL_META_FALLBACK,
-          snapshot: input.snapshot,
-        },
-      });
-    } catch (err) {
-      // EstimateApproval.estimateId is @unique, so a concurrent double-approval
-      // races to insert and one loses with P2002. Match on the stable error
-      // code, not the human-readable message.
-      if (
-        typeof err === "object" &&
-        err !== null &&
-        (err as { code?: string }).code === "P2002"
-      ) {
-        return "already_approved" as const;
-      }
-      throw err;
+    const pricing = {
+      ...fromPrismaEstimate(e),
+      terms: e.terms,
+      validityDays: e.validityDays,
+    };
+    if (input.priceVersion !== estimatePriceVersion(input.token, pricing)) {
+      return "changed";
     }
+    const snapshot = snapshotEstimate(pricing, {
+      estimateNumber: e.estimateNumber,
+      terms: pricing.terms,
+      validityDays: pricing.validityDays,
+      date: e.date,
+      customer: e.siteMeasure.location.customer
+        ? {
+            name: e.siteMeasure.location.customer.name,
+            address: e.siteMeasure.location.address,
+            email: e.siteMeasure.location.customer.email,
+            phone: e.siteMeasure.location.customer.phone,
+          }
+        : null,
+      org: e.org,
+    });
 
-    await tx.estimate.updateMany({
-      where: {
-        id: input.estimateId,
-        status: { in: [...OPEN_ESTIMATE_STATUSES] },
+    await tx.estimateApproval.create({
+      data: {
+        estimateId: e.id,
+        ip: input.ip ?? APPROVAL_META_FALLBACK,
+        userAgent: input.userAgent ?? APPROVAL_META_FALLBACK,
+        snapshot,
       },
-      data: { status: "approved", approvedAt: new Date() },
+    });
+
+    await tx.estimate.update({
+      where: { id: e.id },
+      data: {
+        status: "approved",
+        approvedAt: new Date(),
+        total: e.lineItems.length ? snapshot.totals.total : null,
+      },
     });
 
     await tx.estimateEvent.create({
       data: {
-        estimateId: input.estimateId,
+        estimateId: e.id,
         type: "approved",
         source: "customer",
         ip: input.ip ?? undefined,
@@ -100,6 +113,7 @@ export async function approveEstimateByToken(
     // cannot be overwritten or receive a false supersede event.
     const superseded = await tx.estimate.updateManyAndReturn({
       where: {
+        orgId: e.orgId,
         siteMeasureId: e.siteMeasureId,
         id: { not: e.id },
         status: { in: [...OPEN_ESTIMATE_STATUSES] },

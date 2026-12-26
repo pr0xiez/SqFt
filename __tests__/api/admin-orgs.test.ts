@@ -29,7 +29,13 @@ const mockCreate = vi.mocked(createOrganization);
 function asSuperAdmin() {
   process.env.SUPER_ADMIN_EMAILS = "boss@sqft.dev";
   mockAuth.mockResolvedValue({
-    user: { id: "u1", orgId: "o1", role: "admin", email: "boss@sqft.dev" },
+    user: {
+      id: "u1",
+      orgId: "o1",
+      role: "admin",
+      email: "boss@sqft.dev",
+      isSuperAdmin: true,
+    },
     // biome-ignore lint/suspicious/noExplicitAny: test stub
   } as any);
 }

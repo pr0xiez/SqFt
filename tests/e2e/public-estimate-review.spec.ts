@@ -138,6 +138,8 @@ test.describe("Public estimate review view", () => {
     }
 
     await approve.click();
+    await expect(page.getByText("Approved", { exact: true })).toBeVisible();
+    await page.reload();
     await expect(approve).toHaveCount(0);
     for (const detail of [scope, conditions, validity])
       await expect(detail).toBeVisible();

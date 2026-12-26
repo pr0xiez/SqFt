@@ -1,25 +1,28 @@
 import { prisma } from "@/lib/prisma";
 
-export function findCredentialsUser(email: string) {
-  return prisma.user.findUnique({
-    where: { email },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      password: true,
-      orgId: true,
-      role: true,
-      archived: true,
-      failedLoginCount: true,
-      lockedUntil: true,
-    },
-  });
+export function findCredentialsUser(email: string, orgSlug?: string) {
+  const select = {
+    id: true,
+    name: true,
+    email: true,
+    password: true,
+    orgId: true,
+    role: true,
+    archived: true,
+    failedLoginCount: true,
+    lockedUntil: true,
+  } as const;
+  if (orgSlug) {
+    return prisma.user.findFirst({
+      where: { email, org: { slug: orgSlug } },
+      select,
+    });
+  }
+  return prisma.user.findUnique({ where: { loginEmail: email }, select });
 }
 
 /** One row-locked statement: concurrent failures cannot overwrite each other.
- * Expired lockouts start a fresh budget; attempts during a lock cannot extend it.
- * Email lookup is intentionally global because sign-in precedes org scoping. */
+ * Expired lockouts start a fresh budget; attempts during a lock cannot extend it. */
 export function recordFailedLogin(
   userId: string,
   now: Date,

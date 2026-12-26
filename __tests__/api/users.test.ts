@@ -185,6 +185,11 @@ describe("POST /api/users", () => {
     const callArg = mockCreate.mock.calls[0]?.[0] as {
       data: { email: string; password: string; orgId: string; role: string };
     };
+    expect(mockFindUnique).toHaveBeenCalledExactlyOnceWith({
+      where: { orgId_email: { orgId: "org1", email: "jane@test.dev" } },
+      select: { id: true },
+    });
+    expect(callArg.data).toMatchObject({ loginEmail: null });
     expect(callArg.data.email).toBe("jane@test.dev");
     expect(callArg.data.orgId).toBe("org1");
     expect(callArg.data.role).toBe("crew");
@@ -222,9 +227,9 @@ describe("POST /api/users", () => {
     expect(res.status).toBe(400);
   });
 
-  // Issue #230: the pre-flight findByEmail check above is racy under
+  // Issue #230: the pre-flight findByEmailInOrg check above is racy under
   // concurrency — two requests can both pass it and race to insert, and the
-  // loser hits the User.email unique index (Prisma P2002). Simulate that
+  // loser hits the (orgId, email) unique index (Prisma P2002). Simulate that
   // race directly (no real DB concurrency) by having the pre-flight check
   // pass but the create call reject with P2002, and assert it still comes
   // back as 409 EMAIL_TAKEN rather than a 500.
@@ -233,7 +238,7 @@ describe("POST /api/users", () => {
     mockFindUnique.mockResolvedValueOnce(null);
     const p2002 = Object.assign(new Error("Unique constraint failed"), {
       code: "P2002",
-      meta: { target: ["email"] },
+      meta: { target: ["orgId", "email"] },
     });
     mockCreate.mockRejectedValueOnce(p2002);
 

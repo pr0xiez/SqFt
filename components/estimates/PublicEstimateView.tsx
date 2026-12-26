@@ -6,11 +6,8 @@ import {
   type EstimateView,
   foldMarkupIntoLines,
 } from "@/lib/estimateView";
-import type {
-  RoomItem as _RoomItem,
-  LineItemCalc,
-  RoomItem,
-} from "@/lib/utils";
+import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
+import type { LineItemCalc, RoomItem } from "@/lib/utils";
 import { Letterhead } from "./public-estimate/Letterhead";
 import { LineItemsTable } from "./public-estimate/LineItemsTable";
 import { PartiesBlock } from "./public-estimate/PartiesBlock";
@@ -35,7 +32,7 @@ export interface PublicEstimate {
     address: string | null;
     email: string | null;
   } | null;
-  items: _RoomItem[];
+  items: RoomItem[];
   lineItems: LineItemCalc[];
   org: {
     name: string;
@@ -66,14 +63,7 @@ interface Props {
 
 export function PublicEstimateView({ estimate, token, frozenView }: Props) {
   const rooms = estimate.items.filter((i): i is RoomItem => i.type === "room");
-  const view =
-    frozenView ??
-    computeEstimateView({
-      lineItems: estimate.lineItems,
-      items: estimate.items,
-      markupPct: estimate.markupPct,
-      depositPct: estimate.depositPct,
-    });
+  const view = frozenView ?? computeEstimateView(estimate);
   const { total, deposit } = view;
   const foldedLineAmounts = foldMarkupIntoLines(view);
 
@@ -128,7 +118,10 @@ export function PublicEstimateView({ estimate, token, frozenView }: Props) {
             </section>
           )}
           {isEstimateLocked(estimate.status) ? null : (
-            <PublicEstimateAcceptBlockWithDecline token={token} />
+            <PublicEstimateAcceptBlockWithDecline
+              token={token}
+              priceVersion={estimatePriceVersion(token, estimate, view)}
+            />
           )}
           {estimate.status === "declined" && (
             <section className="mt-8 pt-6 border-t border-[var(--line)]">

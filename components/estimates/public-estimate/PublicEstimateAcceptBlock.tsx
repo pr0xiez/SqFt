@@ -8,12 +8,18 @@ import { readApiError } from "@/lib/api/errors";
 
 interface Props {
   token: string;
+  priceVersion: string;
   onDeclineClick: () => void;
 }
 
-export function PublicEstimateAcceptBlock({ token, onDeclineClick }: Props) {
+export function PublicEstimateAcceptBlock({
+  token,
+  priceVersion,
+  onDeclineClick,
+}: Props) {
   const router = useRouter();
   const [submitting, setSubmitting] = useState(false);
+  const [changed, setChanged] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function onApprove() {
@@ -23,16 +29,47 @@ export function PublicEstimateAcceptBlock({ token, onDeclineClick }: Props) {
     try {
       const res = await fetch(`/api/estimate-review/${token}/approve`, {
         method: "POST",
+        headers: { "X-Estimate-Version": priceVersion },
       });
-      if (!res.ok && res.status !== 409) {
-        const { message } = await readApiError(res, `Failed (${res.status})`);
-        throw new Error(message);
+      if (!res.ok) {
+        const { code, message } = await readApiError(
+          res,
+          `Failed (${res.status})`
+        );
+        if (code === "ESTIMATE_CHANGED") {
+          setChanged(true);
+          return;
+        }
+        if (res.status !== 409) throw new Error(message);
       }
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to submit");
       setSubmitting(false);
     }
+  }
+
+  if (changed) {
+    return (
+      <section className="card mt-8 p-5 sm:p-6 print:hidden">
+        <div role="alert">
+          <h2 className="type-title">This estimate was updated</h2>
+          <p className="mt-2 text-[16px] leading-6 text-[var(--ink-2)]">
+            Your approval wasn’t recorded. Reload to review the changes before
+            approving.
+          </p>
+        </div>
+        <Button
+          type="button"
+          variant="primary"
+          size="lg"
+          className="mt-5 w-full"
+          onClick={() => window.location.reload()}
+        >
+          Reload estimate
+        </Button>
+      </section>
+    );
   }
 
   return (

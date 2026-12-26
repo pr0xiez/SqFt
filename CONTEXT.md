@@ -50,6 +50,16 @@ DB on every request after sign-in (`lib/auth.ts`'s `jwt` callback, via
 `userRepo.findAuthState`): archiving a user or changing their role takes effect
 on their next request, not just their next login, and `session.maxAge` is 7
 days (not the NextAuth default of 30).
+Member emails are unique within an organization, including archived rows.
+`POST /api/users` checks only that org and creates a member with null
+`loginEmail`. Local conflicts, including insert races, return 409
+`EMAIL_TAKEN` (`lib/repositories/userRepo.ts`). Members created here need
+the organization code (slug) shown on Members to sign in. With a code,
+`lib/repositories/loginRepo.ts` selects only that org’s account. Without one,
+it selects only by unique `loginEmail`, preserved for existing accounts and
+set by platform provisioning. Only this field can qualify for the super-admin
+allowlist (`lib/auth.ts`). Password checks and lockouts target one user ID.
+
 Credential login (`lib/auth/authorize.ts` → `lib/auth/login.ts`) uses
 `loginRepo`'s atomic database statement to lock after five failed attempts
 for 15 minutes. An expired lock starts a fresh attempt budget, and attempts
@@ -67,7 +77,7 @@ the caller's session. The self-org and super-admin user create/patch routes
 share one request-validation schema (`lib/users/schema.ts` —
 `userCreateSchema` / `userPatchSchema`) and one orchestration helper
 (`applyUserPatch` in `userRepo.ts`, role → profile → archived → re-fetch);
-only the self-demote/self-archive guards differ, injected into
+for patches the self-demote/self-archive guards differ, injected into
 `applyUserPatch` as callback hooks.
 
 The editable **Schedule Manager** grid (`/schedule`, **lead+ only** — crew is
@@ -165,10 +175,25 @@ multi-box room persists `segments` (scalars NULL). Reads narrow the JSON
 column through `parseRoomSegments` (`lib/utils.ts`) — never a bare cast.
 `saveSiteMeasure` **upserts rooms by id** (room ids are referenced by
 `LineItem.linkedRoomIds` with no FK, so they must stay stable); only rooms
-absent from the payload are deleted. `RoomSection` serializes full-list saves
-and matches the returned ids by the submitted `sortOrder` so newly added rooms
-keep their database ids across edits. In the same transaction as a resize or
-removal, `reconcileEstimatesForRoomChange` (`lib/repositories/estimateRepo.ts`)
+absent from the payload are deleted. `RoomSection` keeps stable local keys,
+debounces full-list saves for 500 ms and flushes on editor blur, page hide,
+unmount and before creating an estimate. On Back, `useSiteMeasure`
+(`lib/hooks/useSiteMeasures.ts`) waits for pending saves of that measure
+before initializing the editor, so its room list and starting revision come
+from the same response. Saves started in the current editor leave it mounted.
+A new room or note carries a temporary
+id outside the DB integer range. Its returned `clientKey` (editor UUID plus
+temporary id, unique within the measure) maps it to its assigned DB id even
+if the response arrives after another edit, removal or reorder.
+
+The PATCH `roomSave` metadata (`lib/siteMeasures/schema.ts`) identifies an
+editor, its starting revision and the submitted revision. Under the org-scoped
+parent lock, `saveSiteMeasure` (`lib/repositories/siteMeasureRepo.ts`) ignores
+replayed or superseded revisions from that editor, including a page-exit
+flush overtaking autosave. A different editor must start from the current
+revision or gets `CONFLICT`. Legacy item writes advance the revision too.
+In the same transaction as a resize or removal,
+`reconcileEstimatesForRoomChange` (`lib/repositories/estimateRepo.ts`)
 strips deleted ids and re-syncs the stored `total` of affected draft, sent and
 viewed estimates. Name and note edits alone do not recalculate prices.
 Rooms are rectangles-only: the `shape` column is a legacy no-op (the old
@@ -311,8 +336,19 @@ period that the customer did not see.
 
 Approval is **one-click**: the customer opens the public estimate-review page
 (`/estimate-review/[token]`) and presses a single button, which POSTs to
-`/api/estimate-review/[token]/approve` with no body. There is no drawn
-signature, no name/email entry, and no consent text.
+`/api/estimate-review/[token]/approve` with no body. The required
+`X-Estimate-Version` header echoes the version rendered by `PublicEstimateView`.
+`estimatePriceVersion` (`lib/estimateView/priceVersion.ts`) binds the link,
+ordered lines including descriptions, saved terms, validity days, linked room
+dimensions, markup and deposit rates, computed view and folded line prices.
+View tracking does not invalidate it. The public token remains the sole
+credential.
+
+`approveEstimateByToken` (`lib/repositories/estimateApprovalRepo.ts`) locks the
+site measure and estimate, reads again by token and checks the version before
+writing. Estimate and room saves lock the corresponding parent before replacing
+children. A mismatch leaves the estimate and siblings untouched and requires
+a reload. The snapshot and cached total come from the checked pricing data.
 
 The approve transaction flips the estimate's status to `approved`, stamps
 `approvedAt`, logs an `approved` EstimateEvent, and writes an
@@ -790,6 +826,10 @@ Standard codes:
 
 Domain codes:
 
+- `ESTIMATE_CHANGED` (409, or 428 for a missing version) — the public
+  approval route (`app/api/estimate-review/[token]/approve/route.ts`) requires
+  a fresh review. Older clients silently refresh on 409, so 428 lets them
+  display the reload instruction.
 - `ESTIMATE_LOCKED` (409) — caller tried to mutate an estimate whose status is
   `approved` or `declined` (including re-sending it).
 - `ESTIMATE_HAS_EVENTS` (409) — caller tried to delete an estimate (or a site

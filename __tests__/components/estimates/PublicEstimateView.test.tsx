@@ -219,7 +219,32 @@ describe("accept / decline actions", () => {
     await waitFor(() => expect(refresh).toHaveBeenCalled());
     expect(fetchMock).toHaveBeenCalledWith("/api/estimate-review/tok/approve", {
       method: "POST",
+      headers: {
+        "X-Estimate-Version": expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
+      },
     });
+  });
+
+  it("offers reload instead of silently refreshing an outdated price", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        {
+          error: {
+            code: "ESTIMATE_CHANGED",
+            message: "Estimate updated. Reload to review the new price.",
+          },
+        },
+        { status: 409 }
+      )
+    );
+    renderView();
+    fireEvent.click(screen.getByRole("button", { name: /Approve &/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /updated.*reload/i
+    );
+    expect(screen.getByRole("button", { name: /reload/i })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /Approve &/ })).toBeNull();
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("surfaces an approve error and does not refresh", async () => {

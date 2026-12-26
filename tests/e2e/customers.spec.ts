@@ -256,7 +256,7 @@ test.describe("10.3 Customers list — server-driven pagination", () => {
     // drives a draft estimate to approved via the public one-click endpoint.
     const wonCust = await createCustomer(ctx.request, { name: wonName });
     const wonSm = await createSiteMeasure(ctx.request, wonCust.id);
-    await seedApprovedEstimate(ctx.request, wonSm.id);
+    await seedApprovedEstimate(browser, ctx.request, wonSm.id);
 
     // "Cold" bucket: a customer with no estimates at all.
     await createCustomer(ctx.request, { name: coldName });

@@ -14,6 +14,7 @@ test.describe("9.1 PATCH lockdown", () => {
     await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );
@@ -55,6 +56,7 @@ test.describe("9.2 Lock banners", () => {
     const page = await loginAsWorkerOrg(browser, ctx);
     const { siteMeasureId } = await createCustomerAndEstimate(ctx.request);
     const { estimateId } = await seedApprovedEstimate(
+      browser,
       ctx.request,
       siteMeasureId
     );

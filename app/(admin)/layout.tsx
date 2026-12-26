@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { AppNav } from "@/components/ui/AppNav";
 import { LockSimpleIcon } from "@/components/ui/icons";
 import { Providers } from "@/components/ui/Providers";
-import { isSuperAdmin } from "@/lib/auth/superAdmin";
 import { requireSession } from "@/lib/tenant";
 
 export const metadata = { title: "Admin · SqFt" };
@@ -13,7 +12,7 @@ export default async function AdminLayout({
   children: ReactNode;
 }) {
   const session = await requireSession();
-  const allowed = isSuperAdmin(session.user.email);
+  const allowed = session.user.isSuperAdmin;
 
   return (
     <Providers>
@@ -40,12 +39,8 @@ function ForbiddenPanel() {
       <div className="type-label mb-1.5">403 · Forbidden</div>
       <h1 className="type-title mb-2">Super-admin only</h1>
       <p className="text-[15px] leading-[22px] text-[var(--ink-2)]">
-        This page is reserved for SqFt operators. If you believe you should have
-        access, your email needs to be added to{" "}
-        <code className="type-figure text-[13px] text-[var(--ink-2)]">
-          SUPER_ADMIN_EMAILS
-        </code>
-        .
+        This page is reserved for SqFt operators. Contact your platform
+        administrator if you need access.
       </p>
     </div>
   );

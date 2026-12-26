@@ -16,6 +16,7 @@ import { createOrg, loginViaForm, type OrgCreds } from "./org";
 export type Role = "admin" | "lead" | "crew";
 
 export type TestUser = {
+  orgSlug?: string;
   id: string;
   email: string;
   password: string;
@@ -65,7 +66,7 @@ export async function addUserToOrg(
       );
     }
     const user = (await res.json()) as { id: string };
-    return { id: user.id, email, password, role };
+    return { orgSlug: org.slug, id: user.id, email, password, role };
   } finally {
     await ctx.close();
   }
@@ -80,6 +81,7 @@ export async function loginAsTestUser(
   user: TestUser
 ): Promise<void> {
   await page.goto("/login");
+  if (user.orgSlug) await page.fill("#orgSlug", user.orgSlug);
   await page.fill("#email", user.email);
   await page.fill("#password", user.password);
   await Promise.all([
