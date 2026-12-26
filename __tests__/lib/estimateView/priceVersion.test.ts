@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeEstimateView, type EstimateInput } from "@/lib/estimateView";
+import { computeEstimateView } from "@/lib/estimateView";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { QtyMode } from "@/lib/utils";
 
@@ -22,7 +22,9 @@ const tax = {
   unitLabel: "ea",
   linkedRoomIds: [],
 };
-const input: EstimateInput = {
+const input: Parameters<typeof estimatePriceVersion>[1] = {
+  estimateNumber: 5001,
+  customer: { name: "Test customer", address: "1 Main St" },
   lineItems: [flooring, tax],
   items: [
     { id: 1, type: "room", w: 10, l: 12 },
@@ -34,7 +36,17 @@ const input: EstimateInput = {
 const version = estimatePriceVersion("link", input);
 
 describe("estimatePriceVersion", () => {
-  it.each<[string, Partial<EstimateInput>]>([
+  it.each<[string, Partial<typeof input>]>([
+    ["estimate number", { estimateNumber: 5002 }],
+    [
+      "job address",
+      { customer: { name: "Test customer", address: "2 Main St" } },
+    ],
+    [
+      "customer",
+      { customer: { name: "Other customer", address: "1 Main St" } },
+    ],
+    ["unlinked room removed", { items: input.items.slice(0, 1) }],
     ["scope", { lineItems: [{ ...flooring, description: "3 doorways" }, tax] }],
     ["quantity", { lineItems: [flooring, { ...tax, qty: 2 }] }],
     ["tax line rate", { lineItems: [flooring, { ...tax, rate: 46 }] }],
@@ -81,6 +93,15 @@ describe("estimatePriceVersion", () => {
       computeEstimateView(input).total
     );
     expect(estimatePriceVersion("link", edited)).not.toBe(version);
+  });
+
+  it.each([
+    1, 2,
+  ])("invalidates a rename of displayed room %i, linked or not", (id) => {
+    const items = input.items.map((room) =>
+      room.id === id ? { ...room, name: "Bedroom" } : room
+    );
+    expect(estimatePriceVersion("link", { ...input, items })).not.toBe(version);
   });
 
   it("ignores private room notes", () => {

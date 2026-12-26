@@ -1,8 +1,9 @@
 import { OPEN_ESTIMATE_STATUSES } from "@/lib/estimateStatus";
 import { fromPrismaEstimate } from "@/lib/estimateView";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
-import { snapshotEstimate } from "@/lib/estimateView/snapshot";
+import { snapshotEstimate, snapshotPricing } from "@/lib/estimateView/snapshot";
 import { prisma } from "@/lib/prisma";
+import { pricingInputs, reviewFromPrisma } from "./estimatePricing";
 import { getEstimateByToken } from "./estimateRepo";
 
 /**
@@ -55,27 +56,16 @@ export async function approveEstimateByToken(
     if (e.status === "approved") return "already_approved" as const;
     if (e.status === "declined") return "declined" as const;
 
-    const pricing = {
-      ...fromPrismaEstimate(e),
-      terms: e.terms,
-      validityDays: e.validityDays,
-    };
-    if (input.priceVersion !== estimatePriceVersion(input.token, pricing)) {
+    const review = reviewFromPrisma(e);
+    if (input.priceVersion !== estimatePriceVersion(input.token, review)) {
       return "changed";
     }
-    const snapshot = snapshotEstimate(pricing, {
-      estimateNumber: e.estimateNumber,
-      terms: pricing.terms,
-      validityDays: pricing.validityDays,
+    const snapshot = snapshotEstimate(review, {
+      estimateNumber: review.estimateNumber,
+      terms: review.terms,
+      validityDays: review.validityDays,
       date: e.date,
-      customer: e.siteMeasure.location.customer
-        ? {
-            name: e.siteMeasure.location.customer.name,
-            address: e.siteMeasure.location.address,
-            email: e.siteMeasure.location.customer.email,
-            phone: e.siteMeasure.location.customer.phone,
-          }
-        : null,
+      customer: review.customer,
       org: e.org,
     });
 
@@ -122,12 +112,17 @@ export async function approveEstimateByToken(
       select: { id: true },
     });
     if (superseded.length > 0) {
+      const siblings = await tx.estimate.findMany({
+        where: { orgId: e.orgId, id: { in: superseded.map((row) => row.id) } },
+        select: { id: true, ...pricingInputs },
+      });
       await tx.estimateEvent.createMany({
-        data: superseded.map(({ id }) => ({
-          estimateId: id,
+        data: siblings.map((sibling) => ({
+          estimateId: sibling.id,
           type: "declined",
           source: "system_supersede",
           metadata: {
+            pricing: snapshotPricing(fromPrismaEstimate(sibling)),
             supersededByEstimateId: e.id,
             supersededByEstimateNumber: e.estimateNumber,
           },

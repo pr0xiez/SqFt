@@ -37,7 +37,7 @@ beforeEach(() => {
 });
 
 describe("reviseEstimate", () => {
-  it("clones a estimate into a new draft with revisedFromId set", async () => {
+  it("copies the original terms and validity into the linked draft", async () => {
     // First findFirst → the original estimate being revised.
     tx.estimate.findFirst.mockResolvedValueOnce({
       id: 7,
@@ -45,6 +45,8 @@ describe("reviseEstimate", () => {
       siteMeasureId: 42,
       estimateNumber: 5001,
       status: "approved",
+      terms: "Deposit required.\nBalance due on completion.",
+      validityDays: 35,
       markupPct: 35,
       depositPct: 0.5,
       items: [{ id: "r1", type: "room", name: "Kitchen", area: 200 }],
@@ -78,6 +80,10 @@ describe("reviseEstimate", () => {
     const createArgs = tx.estimate.create.mock.calls[0][0];
     expect(createArgs.data.status).toBe("draft");
     expect(createArgs.data.revisedFromId).toBe(7);
+    expect(createArgs.data.terms).toBe(
+      "Deposit required.\nBalance due on completion."
+    );
+    expect(createArgs.data.validityDays).toBe(35);
     expect(createArgs.data.approvedAt).toBeUndefined();
     expect(createArgs.data.declinedAt).toBeUndefined();
     expect(createArgs.data.approvalToken).toBeDefined();

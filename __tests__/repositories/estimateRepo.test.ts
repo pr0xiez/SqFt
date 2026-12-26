@@ -30,6 +30,7 @@ const txMock: {
     update: typeof estimateUpdate;
     count: typeof estimateCount;
     findUnique: typeof estimateFindUnique;
+    findUniqueOrThrow: ReturnType<typeof vi.fn>;
     findFirst: typeof estimateFindFirst;
     create: typeof txEstimateCreate;
     deleteMany: typeof estimateDeleteMany;
@@ -53,6 +54,7 @@ const txMock: {
     update: estimateUpdate,
     count: estimateCount,
     findUnique: estimateFindUnique,
+    findUniqueOrThrow: vi.fn(),
     findFirst: estimateFindFirst,
     create: txEstimateCreate,
     deleteMany: estimateDeleteMany,
@@ -509,7 +511,7 @@ describe("saveEstimate — total denormalization", () => {
     await saveEstimate(1, "org1", { markupPct: 0 });
 
     expect(estimateUpdate).toHaveBeenCalledWith({
-      where: { id: 1 },
+      where: { id: 1, status: { in: ["draft", "sent", "viewed"] } },
       data: { total: 50 },
     });
   });
@@ -527,7 +529,7 @@ describe("saveEstimate — total denormalization", () => {
     await saveEstimate(1, "org1", { markupPct: 0 });
 
     expect(estimateUpdate).toHaveBeenCalledWith({
-      where: { id: 1 },
+      where: { id: 1, status: { in: ["draft", "sent", "viewed"] } },
       data: { total: null },
     });
   });
@@ -761,6 +763,13 @@ describe("markEstimateViewed", () => {
 
 describe("declineEstimateByToken", () => {
   it("flips draft|sent|viewed → declined and writes event", async () => {
+    txMock.estimate.findUniqueOrThrow.mockResolvedValue({
+      total: 100,
+      markupPct: 0,
+      depositPct: 0.3,
+      lineItems: [],
+      siteMeasure: { items: [] },
+    });
     estimateUpdateMany.mockResolvedValue({ count: 1 });
     const eventCreate = vi.fn();
     txMock.estimateEvent = { create: eventCreate };
@@ -782,11 +791,18 @@ describe("declineEstimateByToken", () => {
         declineReason: "went with another vendor",
       },
     });
+    expect(estimateUpdate).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { total: null },
+    });
     expect(eventCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           type: "declined",
-          metadata: { reason: "went with another vendor" },
+          metadata: {
+            reason: "went with another vendor",
+            pricing: expect.objectContaining({ items: [], lineItems: [] }),
+          },
         }),
       })
     );

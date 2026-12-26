@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { fromPrismaEstimate } from "@/lib/estimateView";
 import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { prisma } from "@/lib/prisma";
 import {
@@ -7,6 +6,7 @@ import {
   approveEstimateByToken,
   getEstimateApproval,
 } from "@/lib/repositories/estimateApprovalRepo";
+import { reviewFromPrisma } from "@/lib/repositories/estimatePricing";
 import {
   declineEstimateByToken,
   getEstimateByToken,
@@ -19,11 +19,7 @@ async function reviewInput(token: string) {
   if (!estimate) throw new Error("Missing test estimate");
   return {
     token,
-    priceVersion: estimatePriceVersion(token, {
-      ...fromPrismaEstimate(estimate),
-      terms: estimate.terms,
-      validityDays: estimate.validityDays,
-    }),
+    priceVersion: estimatePriceVersion(token, reviewFromPrisma(estimate)),
     ip: null,
     userAgent: null,
   };

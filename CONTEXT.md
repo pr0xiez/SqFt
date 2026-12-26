@@ -339,8 +339,9 @@ Approval is **one-click**: the customer opens the public estimate-review page
 `/api/estimate-review/[token]/approve` with no body. The required
 `X-Estimate-Version` header echoes the version rendered by `PublicEstimateView`.
 `estimatePriceVersion` (`lib/estimateView/priceVersion.ts`) binds the link,
-ordered lines including descriptions, saved terms, validity days, linked room
-dimensions, markup and deposit rates, computed view and folded line prices.
+estimate number, customer name, job address, ordered lines including descriptions,
+saved terms, validity days, every displayed room's name and dimensions (even
+unlinked rooms), markup and deposit rates, computed view and folded line prices.
 View tracking does not invalidate it. The public token remains the sole
 credential.
 
@@ -361,12 +362,24 @@ this snapshot, never from the live rows**: `parseEstimateSnapshot` /
 `estimateViewFromSnapshot` (`lib/estimateView/parseSnapshot.ts`) validate the
 stored JSON and rebuild the frozen `EstimateView` (per-line qty/subtotal +
 signed totals), which the page passes to `PublicEstimateView` as `frozenView`
-so no money is recomputed. A snapshot that fails validation logs and falls
-back to the live render. Pre-approval (`sent`/`viewed`) estimates still render
-live — they are editable, and the page is the authoritative thing the customer
+so no money is recomputed. If the full snapshot fails validation the page logs
+the failure and uses the same fallback as the builder. Pre-approval
+(`sent`/`viewed`) estimates still render live — they are editable, and the page is the authoritative thing the customer
 approves. Approving an estimate also supersedes any other open
 estimates under the same site measure (they're marked `declined` with a
 "Superseded" reason and a `system_supersede` event).
+
+**Locked prices** — `lib/estimateView/lockedPricing.ts` supplies rooms, line
+items, percentages, and the frozen Estimate View to the builder, invoice
+creation and proration, and public review. Approval stores these in the signed
+snapshot. Customer declines and superseded siblings save each estimate's own
+`snapshotPricing` (`lib/estimateView/snapshot.ts`) in the decline event's
+`metadata.pricing` inside the decision transaction
+(`lib/repositories/estimateRepo.ts` and `estimateApprovalRepo.ts`). An old
+record without usable pricing keeps its stored total as a single amount if
+manual lines cannot explain it. Never reconstruct locked prices from current
+rooms. Dashboard revenue (`lib/dashboard/approvedRevenue.ts`) reads the stored
+total, as do lists and quick invoicing. The backfill only updates open estimates.
 
 **`approved`/`declined` are reachable only through the token routes.** The
 general-purpose builder PATCH (`app/api/estimates/[id]/route.ts` →
@@ -394,8 +407,9 @@ template unit labels remain round-trippable through `lineItemSchema`
 rate/quantity must be finite and nonnegative; waste is between 0 and 100.
 
 An approved or declined estimate can be **revised**: `reviseEstimate`
-(`lib/repositories/estimateRepo.ts`) clones it (line items, markup/deposit
-pct) into a new `draft` estimate on the same site measure, linked back via
+(`lib/repositories/estimateRepo.ts`) copies the parent's line items, markup,
+deposit, terms and validity into a new `draft` on the same site measure.
+The revision keeps these values even if workspace defaults changed. It links back via
 `revisedFromId`. The `approved | declined` source-status guard is enforced
 **inside `reviseEstimate`'s transaction** (throws `ConflictError` — "Only
 approved or declined estimates can be revised") rather than only in the route
