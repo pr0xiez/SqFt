@@ -11,7 +11,8 @@ import {
   type OperatorEstimateStatus,
 } from "@/lib/estimateStatus";
 import type { EstimateStatusFilter } from "@/lib/estimates/statusFilter";
-import { type fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
+import { fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
+import { snapshotPricing } from "@/lib/estimateView/snapshot";
 import type { Paginated } from "@/lib/pagination/types";
 import { prisma } from "@/lib/prisma";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/lib/schedule/backlog";
 import type { SortDirection } from "@/lib/sort";
 import { generateToken } from "@/lib/tokens";
+import { pricingDecision, pricingInputs } from "./estimatePricing";
 
 /** Minimal hydrate shape `syncEstimateTotal` needs — matches the input of
  *  `fromPrismaEstimate` (markup/deposit rates + lineItems + siteMeasure
@@ -51,7 +53,11 @@ async function syncEstimateTotal(
 ): Promise<number | null> {
   const total =
     hydrated.lineItems.length === 0 ? null : viewFromPrisma(hydrated).total;
-  await tx.estimate.update({ where: { id: estimateId }, data: { total } });
+  // If a decision raced this write, roll back the entire edit (including links).
+  await tx.estimate.update({
+    where: { id: estimateId, status: { in: [...OPEN_ESTIMATE_STATUSES] } },
+    data: { total },
+  });
   return total;
 }
 
@@ -213,7 +219,7 @@ const ESTIMATE_PUBLIC_INCLUDE = {
       },
     },
   },
-  approval: true,
+  ...pricingDecision,
 } satisfies Prisma.EstimateInclude;
 
 const ESTIMATE_LIST_SELECT = {
@@ -443,13 +449,10 @@ export async function listEstimatesForSiteMeasure(
   });
 }
 
-export async function getEstimate(
-  id: number,
-  orgId: string
-): Promise<EstimateWithDetails | null> {
+export async function getEstimate(id: number, orgId: string) {
   return prisma.estimate.findFirst({
     where: { id, orgId },
-    select: ESTIMATE_DETAILS_SELECT,
+    select: { ...ESTIMATE_DETAILS_SELECT, ...pricingDecision },
   });
 }
 
@@ -838,21 +841,24 @@ export async function declineEstimateByToken(
   return prisma.$transaction(async (tx) => {
     const q = await tx.estimate.findFirst({
       where: { id: estimateId },
-      select: { status: true },
+      select: { status: true, ...pricingInputs },
     });
     if (!q) return "not_found";
     if (q.status === "approved") return "already_approved";
     if (q.status === "declined") return "already_declined";
 
-    await tx.estimate.updateMany({
+    const pricing = snapshotPricing(fromPrismaEstimate(q));
+    const changed = await tx.estimate.updateMany({
       where: { id: estimateId, status: { in: [...OPEN_ESTIMATE_STATUSES] } },
       data: {
         status: "declined",
         declinedAt: new Date(),
         declineReason: input.reason,
+        total: pricing.lineItems.length ? pricing.totals.total : null,
       },
     });
 
+    if (!changed.count) return "already_declined";
     await tx.estimateEvent.create({
       data: {
         estimateId,
@@ -860,7 +866,10 @@ export async function declineEstimateByToken(
         source: "customer",
         ip: input.ip ?? undefined,
         userAgent: input.userAgent ?? undefined,
-        metadata: input.reason ? { reason: input.reason } : undefined,
+        metadata: {
+          ...(input.reason ? { reason: input.reason } : {}),
+          pricing,
+        },
       },
     });
 

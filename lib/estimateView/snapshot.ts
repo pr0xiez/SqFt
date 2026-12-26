@@ -90,6 +90,23 @@ export function snapshotEstimate(
   input: EstimateInput,
   meta: EstimateSnapshotMeta
 ): EstimateSnapshot {
+  return {
+    estimateNumber: meta.estimateNumber,
+    date: typeof meta.date === "string" ? meta.date : meta.date.toISOString(),
+    customer: meta.customer,
+    org: meta.org,
+    ...snapshotPricing(input),
+  };
+}
+
+/** The same frozen figures and rooms for every decision. Declines need no
+ * customer or company identity in the event log. */
+export function snapshotPricing(
+  input: EstimateInput
+): Pick<
+  EstimateSnapshot,
+  "items" | "lineItems" | "markupPct" | "depositPct" | "totals"
+> {
   const view = computeEstimateView(input);
   // Re-pair each line item's computed math to its metadata BY ID, not by array
   // position. computeEstimateView is the single source of truth and its lines
@@ -101,12 +118,8 @@ export function snapshotEstimate(
   );
 
   return {
-    estimateNumber: meta.estimateNumber,
-    date: typeof meta.date === "string" ? meta.date : meta.date.toISOString(),
     markupPct: input.markupPct,
     depositPct: input.depositPct,
-    customer: meta.customer,
-    org: meta.org,
     items: input.items.map((i: RoomItem) => ({
       id: i.id,
       type: i.type,

@@ -1,6 +1,10 @@
 import type { Prisma } from "@/app/generated/prisma/client";
 import { OPEN_ESTIMATE_STATUSES } from "@/lib/estimateStatus";
+import { fromPrismaEstimate } from "@/lib/estimateView/fromPrisma";
+import { parsePricing } from "@/lib/estimateView/parseSnapshot";
+import { snapshotPricing } from "@/lib/estimateView/snapshot";
 import { prisma } from "@/lib/prisma";
+import { pricingInputs } from "./estimatePricing";
 
 /**
  * Stored in EstimateApproval.ip/userAgent (NOT NULL) when client metadata is
@@ -44,6 +48,7 @@ export async function approveEstimateByToken(
         id: true,
         status: true,
         siteMeasureId: true,
+        orgId: true,
         estimateNumber: true,
       },
     });
@@ -76,12 +81,22 @@ export async function approveEstimateByToken(
       throw err;
     }
 
+    // Lists and booked revenue read the same amount as the signed document.
+    const pricing = parsePricing(input.snapshot);
     await tx.estimate.updateMany({
       where: {
         id: input.estimateId,
         status: { in: [...OPEN_ESTIMATE_STATUSES] },
       },
-      data: { status: "approved", approvedAt: new Date() },
+      data: {
+        status: "approved",
+        approvedAt: new Date(),
+        total: pricing
+          ? pricing.lineItems.length
+            ? pricing.totals.total
+            : null
+          : undefined,
+      },
     });
 
     await tx.estimateEvent.create({
@@ -101,6 +116,7 @@ export async function approveEstimateByToken(
     const superseded = await tx.estimate.updateManyAndReturn({
       where: {
         siteMeasureId: e.siteMeasureId,
+        orgId: e.orgId,
         id: { not: e.id },
         status: { in: [...OPEN_ESTIMATE_STATUSES] },
       },
@@ -108,12 +124,17 @@ export async function approveEstimateByToken(
       select: { id: true },
     });
     if (superseded.length > 0) {
+      const siblings = await tx.estimate.findMany({
+        where: { orgId: e.orgId, id: { in: superseded.map((row) => row.id) } },
+        select: { id: true, ...pricingInputs },
+      });
       await tx.estimateEvent.createMany({
-        data: superseded.map(({ id }) => ({
-          estimateId: id,
+        data: siblings.map((sibling) => ({
+          estimateId: sibling.id,
           type: "declined",
           source: "system_supersede",
           metadata: {
+            pricing: snapshotPricing(fromPrismaEstimate(sibling)),
             supersededByEstimateId: e.id,
             supersededByEstimateNumber: e.estimateNumber,
           },

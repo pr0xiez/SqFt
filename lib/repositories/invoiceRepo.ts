@@ -5,7 +5,11 @@ import {
   InvoiceOverbillError,
   InvoiceOverpayError,
 } from "@/lib/api/errors";
-import { type fromPrismaEstimate, viewFromPrisma } from "@/lib/estimateView";
+import { viewFromPrisma } from "@/lib/estimateView";
+import {
+  lockedPricing,
+  type PricingSource,
+} from "@/lib/estimateView/lockedPricing";
 import {
   computeEstimateBilling,
   invoiceOutstanding,
@@ -30,20 +34,16 @@ import {
 import { buildSearchWhere, computeFacets } from "@/lib/repositories/search";
 import type { SortDirection } from "@/lib/sort";
 import { generateToken } from "@/lib/tokens";
+import { pricingDecision } from "./estimatePricing";
 
-/** Hydrated estimate shape the proration source needs (matches fromPrismaEstimate input). */
-type HydratedEstimate = Parameters<typeof fromPrismaEstimate>[0];
-
-/** Build the ProrationSource (estimate view + per-line metadata) from a hydrated estimate. */
+/** Line metadata and prices must come from the same version of the estimate. */
 export function buildInvoiceProrationSource(
-  estimate: HydratedEstimate & {
-    lineItems: Array<{ id: number; name: string; description: string | null }>;
-  }
+  estimate: PricingSource
 ): ProrationSource {
-  const view = viewFromPrisma(estimate);
+  const frozen = lockedPricing(estimate);
   return {
-    view,
-    lineMeta: estimate.lineItems.map((li) => ({
+    view: frozen?.view ?? viewFromPrisma(estimate),
+    lineMeta: (frozen?.lineItems ?? estimate.lineItems).map((li) => ({
       id: li.id,
       name: li.name,
       description: li.description ?? null,
@@ -223,6 +223,7 @@ export async function createInvoice(orgId: string, input: CreateInvoiceInput) {
     const estimate = await tx.estimate.findFirst({
       where: { id: input.estimateId, orgId },
       include: {
+        ...pricingDecision,
         lineItems: { orderBy: { sortOrder: "asc" } },
         siteMeasure: { select: { items: { orderBy: { sortOrder: "asc" } } } },
         invoices: {
@@ -236,8 +237,9 @@ export async function createInvoice(orgId: string, input: CreateInvoiceInput) {
     });
     if (!estimate) return null;
 
-    const view = viewFromPrisma(estimate);
-    const estimateTotal = view.total;
+    const estimateTotal = (
+      lockedPricing(estimate)?.view ?? viewFromPrisma(estimate)
+    ).total;
 
     const { amount, pct } = computeInvoiceAmount({
       estimateTotal,
@@ -903,6 +905,7 @@ export async function getInvoiceForSend(id: number, orgId: string) {
     include: {
       estimate: {
         include: {
+          ...pricingDecision,
           lineItems: { orderBy: { sortOrder: "asc" } },
           siteMeasure: {
             include: {

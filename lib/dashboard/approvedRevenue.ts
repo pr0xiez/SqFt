@@ -1,15 +1,3 @@
-// lib/dashboard/approvedRevenue.ts
-//
-// Shared query + reduction for "approved estimate revenue in a date range" —
-// the piece that `getDashboardKpis` (bookedRevenueMtd) and `getDashboardRevenue`
-// (mtdTotal + weekly buckets) both need. Extracted so the expensive
-// `viewFromPrisma(...)` reduction has exactly one
-// implementation; each caller still runs its own query (kpis.ts also needs a
-// prior-period comparison range revenue.ts doesn't), but both derive their
-// numbers from this single code path instead of two independently-maintained
-// copies.
-
-import { viewFromPrisma } from "@/lib/estimateView/viewFromPrisma";
 import { listApprovedEstimatesForRevenue } from "@/lib/repositories/estimateRepo";
 
 export { approvedRevenueSelect } from "@/lib/repositories/approvedRevenueSelect";
@@ -19,9 +7,8 @@ export interface ApprovedRevenueRow {
   total: number;
 }
 
-/** Approved estimates whose `approvedAt` falls in `[gte, lte]` (`lte` optional
- *  = open-ended), reduced to `{ approvedAt, total }` via the single-source-of-
- *  truth `computeEstimateView`. */
+/** Shared by the KPI and weekly revenue buckets. An estimate without
+ * priced lines has a null stored total and contributes no revenue. */
 export async function getApprovedEstimateRevenueRows(
   orgId: string,
   range: { gte: Date; lte?: Date }
@@ -30,7 +17,7 @@ export async function getApprovedEstimateRevenueRows(
 
   return rows.map((q) => ({
     approvedAt: q.approvedAt,
-    total: viewFromPrisma(q).total,
+    total: q.total ?? 0,
   }));
 }
 

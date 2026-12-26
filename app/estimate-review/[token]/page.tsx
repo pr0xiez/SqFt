@@ -4,6 +4,7 @@ import {
   PublicEstimateView,
 } from "@/components/estimates/PublicEstimateView";
 import { isEstimateLocked } from "@/lib/estimateStatus";
+import { lockedPricing } from "@/lib/estimateView/lockedPricing";
 import {
   estimateViewFromSnapshot,
   parseEstimateSnapshot,
@@ -40,12 +41,8 @@ export default async function PublicEstimatePage({ params }: Props) {
     { type: "estimate", id: estimate.id }
   );
 
-  // An approved estimate renders from the approval snapshot — the frozen
-  // record of what the customer signed — not from the live rows, whose
-  // computed view can still drift (the underlying site measure stays
-  // editable after approval, and the area/markup math can change between
-  // releases). A snapshot that fails validation falls back to the live
-  // render rather than crashing the customer-facing page.
+  // The full approval snapshot also preserves the signed identities. Declines
+  // and legacy records use the same frozen pricing as the builder.
   const snap =
     estimate.status === "approved" && estimate.approval
       ? parseEstimateSnapshot(estimate.approval.snapshot)
@@ -53,10 +50,11 @@ export default async function PublicEstimatePage({ params }: Props) {
   if (estimate.status === "approved" && estimate.approval && snap === null) {
     logError({
       path: "/estimate-review",
-      errorMessage: `approval snapshot for estimate ${estimate.id} failed validation; rendering live data`,
+      errorMessage: `approval snapshot for estimate ${estimate.id} failed validation; using fallback pricing`,
     });
   }
 
+  const frozen = snap ? null : lockedPricing(estimate);
   const live: PublicEstimate = {
     id: estimate.id,
     estimateNumber: estimate.estimateNumber,
@@ -142,13 +140,21 @@ export default async function PublicEstimatePage({ params }: Props) {
           logo: snap.org.logo ?? null,
         },
       }
-    : live;
+    : frozen
+      ? {
+          ...live,
+          items: frozen.items,
+          lineItems: frozen.lineItems,
+          markupPct: frozen.markupPct,
+          depositPct: frozen.depositPct,
+        }
+      : live;
 
   return (
     <PublicEstimateView
       estimate={view}
       token={token}
-      frozenView={snap ? estimateViewFromSnapshot(snap) : undefined}
+      frozenView={snap ? estimateViewFromSnapshot(snap) : frozen?.view}
     />
   );
 }

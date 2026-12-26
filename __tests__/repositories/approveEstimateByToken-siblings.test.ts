@@ -5,6 +5,7 @@ vi.mock("@/lib/prisma", () => {
   const tx = {
     estimate: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
       updateManyAndReturn: vi.fn(),
       updateMany: vi.fn(),
     },
@@ -44,6 +45,7 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
       id: 7,
       status: "sent",
       siteMeasureId: 42,
+      orgId: "org1",
       estimateNumber: 5002,
     });
     tx.estimate.updateManyAndReturn.mockResolvedValueOnce([
@@ -51,12 +53,38 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
       { id: 9 },
     ]);
 
+    tx.estimate.findMany.mockResolvedValueOnce(
+      [8, 9].map((id) => ({
+        id,
+        markupPct: 0,
+        depositPct: 0.3,
+        siteMeasure: { items: [] },
+        lineItems: [
+          {
+            id,
+            name: "Material",
+            qtyMode: "manual",
+            qty: 1,
+            rate: id * 100,
+            wastePct: 0,
+            unitLabel: "ea",
+            linkedRoomIds: [],
+          },
+        ],
+      }))
+    );
     const result = await approveEstimateByToken(baseInput);
+    expect(tx.estimate.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { orgId: "org1", id: { in: [8, 9] } },
+      })
+    );
 
     expect(result).toBe("ok");
     expect(tx.estimate.updateManyAndReturn).toHaveBeenCalledWith({
       where: {
         siteMeasureId: 42,
+        orgId: "org1",
         id: { not: 7 },
         status: { in: ["draft", "sent", "viewed"] },
       },
@@ -73,11 +101,21 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
       data: expect.arrayContaining([
         expect.objectContaining({
           estimateId: 8,
+          metadata: expect.objectContaining({
+            pricing: expect.objectContaining({
+              totals: expect.objectContaining({ total: 800 }),
+            }),
+          }),
           type: "declined",
           source: "system_supersede",
         }),
         expect.objectContaining({
           estimateId: 9,
+          metadata: expect.objectContaining({
+            pricing: expect.objectContaining({
+              totals: expect.objectContaining({ total: 900 }),
+            }),
+          }),
           type: "declined",
           source: "system_supersede",
         }),
@@ -90,6 +128,7 @@ describe("approveEstimateByToken — sibling auto-decline", () => {
       id: 7,
       status: "sent",
       siteMeasureId: 42,
+      orgId: "org1",
       estimateNumber: 5002,
     });
     tx.estimate.updateManyAndReturn.mockResolvedValueOnce([]);

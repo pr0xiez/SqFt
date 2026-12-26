@@ -506,7 +506,7 @@ describe("saveEstimate — total denormalization", () => {
     await saveEstimate(1, "org1", { markupPct: 0 });
 
     expect(estimateUpdate).toHaveBeenCalledWith({
-      where: { id: 1 },
+      where: { id: 1, status: { in: ["draft", "sent", "viewed"] } },
       data: { total: 50 },
     });
   });
@@ -524,7 +524,7 @@ describe("saveEstimate — total denormalization", () => {
     await saveEstimate(1, "org1", { markupPct: 0 });
 
     expect(estimateUpdate).toHaveBeenCalledWith({
-      where: { id: 1 },
+      where: { id: 1, status: { in: ["draft", "sent", "viewed"] } },
       data: { total: null },
     });
   });
@@ -754,7 +754,14 @@ describe("markEstimateViewed", () => {
 
 describe("declineEstimateByToken", () => {
   it("flips draft|sent|viewed → declined and writes event", async () => {
-    estimateFindFirst.mockResolvedValue({ id: 1, status: "viewed" });
+    estimateFindFirst.mockResolvedValue({
+      id: 1,
+      status: "viewed",
+      markupPct: 0,
+      depositPct: 0.3,
+      lineItems: [],
+      siteMeasure: { items: [] },
+    });
     estimateUpdateMany.mockResolvedValue({ count: 1 });
     const eventCreate = vi.fn();
     txMock.estimateEvent = { create: eventCreate };
@@ -774,13 +781,17 @@ describe("declineEstimateByToken", () => {
         status: "declined",
         declinedAt: expect.any(Date),
         declineReason: "went with another vendor",
+        total: null,
       },
     });
     expect(eventCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
           type: "declined",
-          metadata: { reason: "went with another vendor" },
+          metadata: {
+            reason: "went with another vendor",
+            pricing: expect.objectContaining({ items: [], lineItems: [] }),
+          },
         }),
       })
     );

@@ -71,8 +71,8 @@ with the file that owns it.
   `compute.ts` (`computeEstimateView`), `fromPrisma.ts` (Prisma→input adapter),
   `markup.ts` (`foldMarkupIntoLines`), `snapshot.ts` (write side of the
   approval snapshot), `parseSnapshot.ts` (read side: zod-validates the stored
-  JSON and rebuilds the frozen view the public page renders for approved
-  estimates).
+  JSON), `lockedPricing.ts` (frozen rooms, quantities and prices for approved
+  and declined estimates, shared by the builder, billing and public review).
 - `lib/estimateDraft/` — **pure edit reducer** (`reduceEstimateDraft`); the
   save policy lives here, not in the React layer.
 - `lib/invoices/` — **billing math** (`computeEstimateBilling`,
@@ -87,8 +87,8 @@ with the file that owns it.
   `CONTEXT.md`).
 - `lib/dashboard/approvedRevenue.ts` — shared **approved-revenue query**
   (`getApprovedEstimateRevenueRows`, `getMtdApprovedEstimates`): the one place
-  that queries approved estimates in a date range and reduces them via
-  `computeEstimateView`. Both `getDashboardKpis` (`lib/dashboard/kpis.ts`,
+  that queries frozen `Estimate.total` values by approval date. Both
+  `getDashboardKpis` (`lib/dashboard/kpis.ts`,
   `bookedRevenueMtd`) and `getDashboardRevenue` (`lib/dashboard/revenue.ts`,
   `mtdTotal` + weekly buckets) call it instead of each defining its own
   "what counts as MTD approved revenue" — add any future MTD-revenue logic

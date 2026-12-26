@@ -317,12 +317,24 @@ this snapshot, never from the live rows**: `parseEstimateSnapshot` /
 `estimateViewFromSnapshot` (`lib/estimateView/parseSnapshot.ts`) validate the
 stored JSON and rebuild the frozen `EstimateView` (per-line qty/subtotal +
 signed totals), which the page passes to `PublicEstimateView` as `frozenView`
-so no money is recomputed. A snapshot that fails validation logs and falls
-back to the live render. Pre-approval (`sent`/`viewed`) estimates still render
-live — they are editable, and the page is the authoritative thing the customer
+so no money is recomputed. If the full snapshot fails validation the page logs
+the failure and uses the same fallback as the builder. Pre-approval
+(`sent`/`viewed`) estimates still render live — they are editable, and the page is the authoritative thing the customer
 approves. Approving an estimate also supersedes any other open
 estimates under the same site measure (they're marked `declined` with a
 "Superseded" reason and a `system_supersede` event).
+
+**Locked prices** — `lib/estimateView/lockedPricing.ts` supplies rooms, line
+items, percentages, and the frozen Estimate View to the builder, invoice
+creation and proration, and public review. Approval stores these in the signed
+snapshot. Customer declines and superseded siblings save each estimate's own
+`snapshotPricing` (`lib/estimateView/snapshot.ts`) in the decline event's
+`metadata.pricing` inside the decision transaction
+(`lib/repositories/estimateRepo.ts` and `estimateApprovalRepo.ts`). An old
+record without usable pricing keeps its stored total as a single amount if
+manual lines cannot explain it. Never reconstruct locked prices from current
+rooms. Dashboard revenue (`lib/dashboard/approvedRevenue.ts`) reads the stored
+total, as do lists and quick invoicing. The backfill only updates open estimates.
 
 **`approved`/`declined` are reachable only through the token routes.** The
 general-purpose builder PATCH (`app/api/estimates/[id]/route.ts` →

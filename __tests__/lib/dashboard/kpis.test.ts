@@ -21,42 +21,6 @@ function daysFromNow(n: number): Date {
   return new Date(FAKE_NOW.getTime() + n * 24 * 60 * 60 * 1000);
 }
 
-interface RevenueRowOpts {
-  rate: number;
-  qty: number;
-  markupPct?: number;
-  depositPct?: number;
-}
-
-/** Minimal row shaped like the `revenueSelect` Prisma read — enough for
- *  `fromPrismaEstimate` + `computeEstimateView` to roll up a total. */
-function makeRevenueRow({
-  rate,
-  qty,
-  markupPct = 0,
-  depositPct = 0.3,
-}: RevenueRowOpts) {
-  return {
-    markupPct,
-    depositPct,
-    lineItems: [
-      {
-        id: 1,
-        name: "Flooring",
-        description: null,
-        rate,
-        qtyMode: "manual",
-        qty,
-        wastePct: 0,
-        unitLabel: "sqft",
-        linkedRoomIds: [],
-        sortOrder: 0,
-      },
-    ],
-    siteMeasure: { items: [] },
-  };
-}
-
 interface QueryOpts {
   siteMeasureTotal?: number;
   siteMeasureThisWeek?: number;
@@ -216,14 +180,14 @@ describe("getDashboardKpis", () => {
     expect(result.winRateDelta).toBe(50);
   });
 
-  it("rolls up bookedRevenueMtd and its delta via computeEstimateView totals", async () => {
+  it("rolls up bookedRevenueMtd and its delta from stored totals", async () => {
     mockQueries({
       acceptedMtd: [
-        makeRevenueRow({ rate: 5, qty: 200, markupPct: 10 }), // 1000 + 10% = 1100
-        makeRevenueRow({ rate: 10, qty: 50 }), // 500
+        { total: 1100 }, // 1000 + 10% = 1100
+        { total: 500 }, // 500
       ],
       acceptedLastMonthSamePeriod: [
-        makeRevenueRow({ rate: 4, qty: 100 }), // 400
+        { total: 400 }, // 400
       ],
     });
 
@@ -244,8 +208,8 @@ describe("getDashboardKpis", () => {
 
   it("allows bookedRevenueDelta to go negative when this month trails last month's same period", async () => {
     mockQueries({
-      acceptedMtd: [makeRevenueRow({ rate: 1, qty: 100 })], // 100
-      acceptedLastMonthSamePeriod: [makeRevenueRow({ rate: 1, qty: 900 })], // 900
+      acceptedMtd: [{ total: 100 }], // 100
+      acceptedLastMonthSamePeriod: [{ total: 900 }], // 900
     });
 
     const result = await getDashboardKpis("org1");
