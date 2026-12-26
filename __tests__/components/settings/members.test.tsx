@@ -193,6 +193,7 @@ describe("MembersView archive/restore", () => {
       .mockResolvedValueOnce(json(200, { ...r, archived: false }));
     wrap(
       <MembersView
+        orgSlug="acme"
         initial={[row({ id: "me", name: "Admin" }), r]}
         currentUserId="me"
       />

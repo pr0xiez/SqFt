@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findUnique = vi.fn();
+const findFirst = vi.fn();
 const count = vi.fn();
 
 vi.mock("@/lib/prisma", () => ({
   prisma: {
-    user: { findUnique, count },
+    user: { findUnique, findFirst, count },
   },
 }));
 
@@ -21,7 +22,18 @@ describe("findCredentialsUser", () => {
     expect(await findCredentialsUser("nobody@example.com")).toBeNull();
   });
 
-  it("looks up by email (not org-scoped — login precedes knowing the org) and includes the password hash", async () => {
+  it("never falls back to a global account when a code is provided", async () => {
+    findFirst.mockResolvedValue(null);
+    expect(await findCredentialsUser("ada@example.com", "acme")).toBeNull();
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { email: "ada@example.com", org: { slug: "acme" } },
+      })
+    );
+    expect(findUnique).not.toHaveBeenCalled();
+  });
+
+  it("uses only the login email when no organization code is supplied", async () => {
     const row = {
       id: "u1",
       name: "Ada",
@@ -34,7 +46,7 @@ describe("findCredentialsUser", () => {
     findUnique.mockResolvedValue(row);
     const result = await findCredentialsUser("ada@example.com");
     expect(findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { email: "ada@example.com" } })
+      expect.objectContaining({ where: { loginEmail: "ada@example.com" } })
     );
     expect(result).toEqual(row);
   });

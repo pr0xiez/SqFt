@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { loginAsWorkerOrg } from "./fixtures/org";
 import {
+  approveAsCustomer,
   createCustomerAndEstimate,
   createEstimate,
   getApprovalToken,
@@ -57,16 +58,7 @@ test("locked estimates and approved billing retain their prices through room cha
   const declined = await price();
   const token = await getApprovalToken(request, approved);
   const declinedToken = await getApprovalToken(request, declined);
-  const anon = await browser.newContext();
-  try {
-    expect(
-      (
-        await anon.request.post(`/api/estimate-review/${token}/approve`)
-      ).status()
-    ).toBe(200);
-  } finally {
-    await anon.close();
-  }
+  await approveAsCustomer(browser, token);
   const draft = await price();
   async function checkLocked() {
     for (const id of [approved, declined]) {

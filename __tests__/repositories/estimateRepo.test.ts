@@ -24,10 +24,13 @@ const eventCount = vi.fn();
 const invoiceCount = vi.fn();
 
 const txMock: {
+  $queryRaw: ReturnType<typeof vi.fn>;
   estimate: {
     updateMany: typeof estimateUpdateMany;
     update: typeof estimateUpdate;
     count: typeof estimateCount;
+    findUnique: typeof estimateFindUnique;
+    findUniqueOrThrow: ReturnType<typeof vi.fn>;
     findFirst: typeof estimateFindFirst;
     create: typeof txEstimateCreate;
     deleteMany: typeof estimateDeleteMany;
@@ -45,10 +48,13 @@ const txMock: {
   invoice: { count: typeof invoiceCount };
   estimateEvent: { create: ReturnType<typeof vi.fn> };
 } = {
+  $queryRaw: vi.fn().mockResolvedValue([{ status: "draft" }]),
   estimate: {
     updateMany: estimateUpdateMany,
     update: estimateUpdate,
     count: estimateCount,
+    findUnique: estimateFindUnique,
+    findUniqueOrThrow: vi.fn(),
     findFirst: estimateFindFirst,
     create: txEstimateCreate,
     deleteMany: estimateDeleteMany,
@@ -411,7 +417,7 @@ describe("saveEstimate", () => {
   });
 
   it("returns null when lineItems-only update targets a nonexistent estimate", async () => {
-    estimateCount.mockResolvedValue(0);
+    txMock.$queryRaw.mockResolvedValueOnce([]);
     const result = await saveEstimate(99, "org1", {
       lineItems: [
         {
@@ -429,7 +435,6 @@ describe("saveEstimate", () => {
   });
 
   it("replaces line items wholesale when lineItems provided", async () => {
-    estimateCount.mockResolvedValue(1);
     estimateFindFirst.mockResolvedValue({
       id: 1,
       markupPct: 0,
@@ -613,11 +618,13 @@ describe("getEstimateByToken", () => {
 
 describe("markEstimateSent", () => {
   it("updates Estimate send fields and writes a 'sent' event when first send", async () => {
-    estimateFindFirst.mockResolvedValue({
-      id: 1,
-      status: "draft",
-      sentAt: null,
-    });
+    txMock.$queryRaw.mockResolvedValueOnce([
+      {
+        id: 1,
+        status: "draft",
+        sentAt: null,
+      },
+    ]);
     estimateUpdateMany.mockResolvedValue({ count: 1 });
     const { markEstimateSent } = await import(
       "@/lib/repositories/estimateRepo"
@@ -660,11 +667,13 @@ describe("markEstimateSent", () => {
   });
 
   it("writes a 'resent' event when sentAt was already set", async () => {
-    estimateFindFirst.mockResolvedValue({
-      id: 1,
-      status: "viewed",
-      sentAt: new Date(),
-    });
+    txMock.$queryRaw.mockResolvedValueOnce([
+      {
+        id: 1,
+        status: "viewed",
+        sentAt: new Date(),
+      },
+    ]);
     estimateUpdateMany.mockResolvedValue({ count: 1 });
     const { markEstimateSent } = await import(
       "@/lib/repositories/estimateRepo"
@@ -686,7 +695,7 @@ describe("markEstimateSent", () => {
   });
 
   it("returns false when estimate not in org", async () => {
-    estimateFindFirst.mockResolvedValue(null);
+    txMock.$queryRaw.mockResolvedValueOnce([]);
     const { markEstimateSent } = await import(
       "@/lib/repositories/estimateRepo"
     );
@@ -754,9 +763,8 @@ describe("markEstimateViewed", () => {
 
 describe("declineEstimateByToken", () => {
   it("flips draft|sent|viewed → declined and writes event", async () => {
-    estimateFindFirst.mockResolvedValue({
-      id: 1,
-      status: "viewed",
+    txMock.estimate.findUniqueOrThrow.mockResolvedValue({
+      total: 100,
       markupPct: 0,
       depositPct: 0.3,
       lineItems: [],
@@ -781,8 +789,11 @@ describe("declineEstimateByToken", () => {
         status: "declined",
         declinedAt: expect.any(Date),
         declineReason: "went with another vendor",
-        total: null,
       },
+    });
+    expect(estimateUpdate).toHaveBeenCalledWith({
+      where: { id: 1 },
+      data: { total: null },
     });
     expect(eventCreate).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -798,12 +809,13 @@ describe("declineEstimateByToken", () => {
   });
 
   it("returns 'already_approved' on approved; 'already_declined' on declined", async () => {
-    estimateFindFirst.mockResolvedValueOnce({ id: 1, status: "approved" });
+    estimateUpdateMany.mockResolvedValue({ count: 0 });
+    estimateFindUnique.mockResolvedValueOnce({ id: 1, status: "approved" });
     let r = await (
       await import("@/lib/repositories/estimateRepo")
     ).declineEstimateByToken(1, { reason: null, ip: null, userAgent: null });
     expect(r).toBe("already_approved");
-    estimateFindFirst.mockResolvedValueOnce({ id: 1, status: "declined" });
+    estimateFindUnique.mockResolvedValueOnce({ id: 1, status: "declined" });
     r = await (
       await import("@/lib/repositories/estimateRepo")
     ).declineEstimateByToken(1, { reason: null, ip: null, userAgent: null });

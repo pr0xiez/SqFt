@@ -42,7 +42,13 @@ export function listAssignableUsers(orgId: string): Promise<AssignableUser[]> {
 
 export async function createUser(
   orgId: string,
-  data: { name: string; email: string; role: string; password: string }
+  data: {
+    name: string;
+    email: string;
+    role: string;
+    password: string;
+    emailOnlyLogin?: boolean;
+  }
 ): Promise<UserRow> {
   try {
     return await prisma.user.create({
@@ -50,17 +56,14 @@ export async function createUser(
         orgId,
         name: data.name,
         email: data.email,
+        loginEmail: data.emailOnlyLogin ? data.email : null,
         role: data.role,
         password: data.password,
       },
       select: USER_SELECT,
     });
   } catch (err) {
-    // Callers pre-flight-check email uniqueness via findByEmail, but that's
-    // a TOCTOU window under concurrency: two requests can both pass the
-    // check and race to insert, and the loser hits the User.email unique
-    // index. Catch that here and surface the same typed error instead of
-    // letting a raw P2002 bubble up as a 500.
+    // Concurrent inserts can lose the unique-index race after preflight.
     if (
       typeof err === "object" &&
       err !== null &&
@@ -72,8 +75,18 @@ export async function createUser(
   }
 }
 
-export function findByEmail(email: string) {
-  return prisma.user.findUnique({ where: { email }, select: { id: true } });
+export function findByEmailInOrg(orgId: string, email: string) {
+  return prisma.user.findUnique({
+    where: { orgId_email: { orgId, email } },
+    select: { id: true },
+  });
+}
+
+export function findByLoginEmail(email: string) {
+  return prisma.user.findUnique({
+    where: { loginEmail: email },
+    select: { id: true },
+  });
 }
 
 /** Platform-wide user count for the super-admin dashboard. Not org-scoped —
@@ -82,12 +95,17 @@ export function countUsersForAdmin(): Promise<number> {
   return prisma.user.count();
 }
 
-export type AuthState = { orgId: string; role: string; archived: boolean };
+export type AuthState = {
+  loginEmail: string | null;
+  orgId: string;
+  role: string;
+  archived: boolean;
+};
 
 export function findAuthState(id: string): Promise<AuthState | null> {
   return prisma.user.findUnique({
     where: { id },
-    select: { orgId: true, role: true, archived: true },
+    select: { loginEmail: true, orgId: true, role: true, archived: true },
   });
 }
 

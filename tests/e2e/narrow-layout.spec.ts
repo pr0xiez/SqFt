@@ -7,6 +7,7 @@ import {
   SUPER_ADMIN_PASSWORD,
 } from "./fixtures/org";
 import {
+  approveAsCustomer,
   createCustomer,
   createSiteMeasure,
   getApprovalToken,
@@ -82,10 +83,7 @@ test.describe("Narrow windows", () => {
     });
     expect(patched.ok()).toBeTruthy();
     const token = await getApprovalToken(ctx.request, estimateId);
-    const approved = await ctx.request.post(
-      `/api/estimate-review/${token}/approve`
-    );
-    expect(approved.ok()).toBeTruthy();
+    await approveAsCustomer(browser, token);
     const { invoiceId } = await seedInvoice(ctx.request, estimateId, {
       pct: 1,
     });

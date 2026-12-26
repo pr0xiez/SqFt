@@ -4,6 +4,7 @@ import {
   PublicEstimateView,
 } from "@/components/estimates/PublicEstimateView";
 import { isEstimateLocked } from "@/lib/estimateStatus";
+import { fromPrismaEstimate } from "@/lib/estimateView";
 import { lockedPricing } from "@/lib/estimateView/lockedPricing";
 import {
   estimateViewFromSnapshot,
@@ -14,7 +15,6 @@ import {
 import { logError } from "@/lib/logger";
 import { getEstimateByToken, markEstimateViewed } from "@/lib/repositories";
 import { isValidTokenShape, trackPublicView } from "@/lib/tokens";
-import { parseQtyMode, parseRoomSegments } from "@/lib/utils";
 
 export const metadata = {
   title: "Estimate",
@@ -60,8 +60,7 @@ export default async function PublicEstimatePage({ params }: Props) {
     estimateNumber: estimate.estimateNumber,
     status: estimate.status as PublicEstimate["status"],
     date: estimate.date,
-    markupPct: estimate.markupPct,
-    depositPct: estimate.depositPct,
+    ...fromPrismaEstimate(estimate),
     siteMeasure: {
       id: estimate.siteMeasure.id,
       siteMeasureNumber: estimate.siteMeasure.siteMeasureNumber,
@@ -73,28 +72,6 @@ export default async function PublicEstimatePage({ params }: Props) {
           email: estimate.siteMeasure.location.customer.email,
         }
       : null,
-    items: estimate.siteMeasure.items.map((i) => ({
-      id: i.id,
-      type: i.type === "room" ? "room" : "note",
-      shape: i.shape === "rect" ? "rect" : null,
-      w: i.w,
-      l: i.l,
-      segments: parseRoomSegments(i.segments),
-      name: i.name,
-      note: i.note,
-      text: i.text,
-    })),
-    lineItems: estimate.lineItems.map((li) => ({
-      id: li.id,
-      name: li.name,
-      rate: li.rate,
-      qtyMode: parseQtyMode(li.qtyMode),
-      qty: li.qty,
-      wastePct: li.wastePct,
-      unitLabel: li.unitLabel,
-      linkedRoomIds: li.linkedRoomIds,
-      sortOrder: li.sortOrder,
-    })),
     org: {
       name: estimate.org.name,
       phone: estimate.org.phone,

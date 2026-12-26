@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 import { getApprovedEstimateRevenueRows } from "@/lib/dashboard/approvedRevenue";
 import { fromPrismaEstimate } from "@/lib/estimateView";
-import { snapshotEstimate } from "@/lib/estimateView/snapshot";
+import { estimatePriceVersion } from "@/lib/estimateView/priceVersion";
 import { prisma } from "@/lib/prisma";
 import { approveEstimateByToken } from "@/lib/repositories/estimateApprovalRepo";
 import {
   declineEstimateByToken,
   getEstimate,
+  rotateApprovalToken,
   saveEstimate,
 } from "@/lib/repositories/estimateRepo";
 import {
@@ -75,23 +76,16 @@ it.skipIf(!process.env.VITEST_DB_AVAILABLE)(
       expect(
         await declineEstimateByToken(declined.id, { ...meta, reason: null })
       ).toBe("ok");
-      const snapshot = snapshotEstimate(fromPrismaEstimate(approved), {
-        estimateNumber: 1,
-        date: approved.date,
-        customer: null,
-        org: {
-          name: "Test",
-          phone: null,
-          address: null,
-          logo: null,
-          licenseNumber: null,
-        },
-      });
+      const token = await rotateApprovalToken(approved.id, orgId);
+      if (!token) throw Error("Missing review link");
       expect(
         await approveEstimateByToken({
           ...meta,
-          estimateId: approved.id,
-          snapshot,
+          token,
+          priceVersion: estimatePriceVersion(
+            token,
+            fromPrismaEstimate(approved)
+          ),
         })
       ).toBe("ok");
       const resized = { ...living, l: 21 };
